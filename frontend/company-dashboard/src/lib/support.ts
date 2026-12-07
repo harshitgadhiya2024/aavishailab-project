@@ -1,11 +1,10 @@
-import { Laptop, ShieldCheck, FileWarning, CreditCard, UserCog, HelpCircle, Database, type LucideIcon } from "lucide-react";
+import { Laptop, ShieldCheck, CreditCard, UserCog, HelpCircle, Database, type LucideIcon } from "lucide-react";
 
-export type TopicId = "agent" | "policies" | "data_protection" | "billing" | "account" | "data_residency" | "other";
+export type TopicId = "agent" | "policies" | "billing" | "account" | "data_residency" | "other";
 
 export const TOPICS: { id: TopicId; label: string; hint: string; icon: LucideIcon }[] = [
   { id: "agent", label: "Agent & devices", hint: "Installing, enrolling, a device offline or showing a warning", icon: Laptop },
   { id: "policies", label: "Policies & blocking", hint: "A site or app blocked or not blocked as expected", icon: ShieldCheck },
-  { id: "data_protection", label: "Data protection", hint: "DLP findings, false positives, sensitive data alerts", icon: FileWarning },
   { id: "billing", label: "Billing & plans", hint: "Invoices, seats, upgrading or renewing", icon: CreditCard },
   { id: "account", label: "Account & access", hint: "Signing in, admins, roles and permissions", icon: UserCog },
   { id: "data_residency", label: "Data residency & storage", hint: "Keeping data on your own database or storage, or a new provider", icon: Database },
@@ -22,7 +21,7 @@ export const STATUS: Record<string, { label: string; tone: string }> = {
 export const PRIORITIES = [
   { id: "normal", label: "Normal", hint: "A question or something that can wait a day" },
   { id: "high", label: "High", hint: "Something is broken for several people" },
-  { id: "urgent", label: "Urgent", hint: "Protection is down or sensitive data may be exposed" },
+  { id: "urgent", label: "Urgent", hint: "Protection is down or a threat is spreading" },
 ] as const;
 
 export function priorityTone(p: string) {

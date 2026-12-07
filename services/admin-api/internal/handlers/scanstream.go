@@ -8,8 +8,7 @@ import (
 // Content submitted for scanning has no size ceiling, so the request body is
 // spooled to a temp file as it arrives rather than held in memory: peak
 // memory is one copy buffer per in-flight scan whatever the file. The
-// malware path streams that file to malware-service; the DLP path streams
-// it to dlp-service, which does all extraction and detection itself.
+// malware path streams that file to malware-service.
 
 // spoolBody drains r into a temp file and returns it positioned at the start,
 // along with its length. The caller closes it; the file is unlinked

@@ -63,7 +63,6 @@ func TestEmployeeTips(t *testing.T) {
 	tips := employeeTips(
 		[]overviewDevice{dev("online", false, 1, true), stale},
 		[]controlStat{{ID: "vpn", Count: 2}},
-		1,
 		gin.H{"pending": int64(2)},
 		[]gin.H{{"domain": "linkedin.com", "count": 4, "request_status": ""}},
 	)
@@ -73,7 +72,7 @@ func TestEmployeeTips(t *testing.T) {
 	if len(tips) > 6 {
 		t.Fatalf("tips are capped at 6, got %d", len(tips))
 	}
-	if got := employeeTips(nil, nil, 0, gin.H{"pending": int64(0)}, nil); len(got) != 1 || got[0].Href != "/dashboard/download" {
+	if got := employeeTips(nil, nil, gin.H{"pending": int64(0)}, nil); len(got) != 1 || got[0].Href != "/dashboard/download" {
 		t.Fatalf("no device should produce exactly the install tip, got %+v", got)
 	}
 }

@@ -43,8 +43,6 @@ func kindNoun(k models.AccessRequestKind) string {
 		return "Browser extension"
 	case models.AccessKindDownload:
 		return "Download"
-	case models.AccessKindDLP:
-		return "Data sharing"
 	default:
 		return "Website"
 	}

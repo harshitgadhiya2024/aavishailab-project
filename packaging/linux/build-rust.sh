@@ -163,7 +163,7 @@ Depends: $RUNTIME_DEPENDS
 Conflicts: aavishield-agent-rust
 Replaces: aavishield-agent-rust
 Description: Aavishield security agent. Secure today. Enable tomorrow.
- Local enforcement proxy that applies your organisation's web, DLP and
+ Local enforcement proxy that applies your organisation's web and
  malware policy to this device. Native binary, no bundled runtime.
 CONTROL
 

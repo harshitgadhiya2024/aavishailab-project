@@ -1,7 +1,7 @@
 // Package tracing wires this service into the shared Tempo backend
 // (infra/tempo) via OpenTelemetry. Before this, the only cross-service
 // visibility was Prometheus counters per service — no way to see, for one
-// slow or failed request, the whole hop chain (admin-api -> dlp-service ->
+// slow or failed request, the whole hop chain (admin-api -> malware-service ->
 // ClamAV, or admin-api -> ai-service -> the LLM provider) in one place.
 //
 // Every service in this stack that talks to another service should call

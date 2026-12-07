@@ -22,9 +22,9 @@ import { JsonLd, SITE_URL, breadcrumbLd, faqLd } from "@/lib/seo";
 import { shots } from "@/lib/shots";
 
 export const metadata: Metadata = {
-  title: "Endpoint Security Platform: One Agent, Seven Controls",
+  title: "Endpoint Security Platform: One Agent, Six Controls",
   description:
-    "One lightweight agent for web filtering, data loss prevention, app and VPN control, malware scanning, device posture and activity monitoring.",
+    "One lightweight agent for web filtering, app and VPN control, malware scanning, device posture and activity monitoring.",
   alternates: { canonical: "/platform" },
   openGraph: { url: "/platform" },
 };
@@ -41,11 +41,11 @@ const admin = [
   { title: "Built-in assistant", body: "Ask questions about devices, alerts and reports in plain language. It reads, never changes." },
   { title: "Exports everywhere", body: "Reports and lists export to PDF, Excel or CSV for audits and leadership." },
   { title: "Two-factor sign-in", body: "Every sign-in needs an emailed code or an authenticator app. Organisations can require app-based 2FA." },
-  { title: "Email alerts", body: "Admins are emailed when malware is blocked or a high-risk DLP finding appears." },
+  { title: "Email alerts", body: "Admins are emailed when malware is blocked or a high-risk event appears." },
 ];
 
 const faq = [
-  { q: "Do I have to use all seven controls?", a: "No. Turn on the controls you need now and add others later. They all run in the same agent, so it is a policy change, not a reinstall." },
+  { q: "Do I have to use all six controls?", a: "No. Turn on the controls you need now and add others later. They all run in the same agent, so it is a policy change, not a reinstall." },
   { q: "How heavy is the agent?", a: "It is a single Rust binary designed to run quietly in the background on everyday laptops." },
   { q: "Where is policy enforced?", a: "On the device. The agent pulls a signed policy bundle and enforces it locally, so it works on any network." },
   { q: "Can employees see what is blocked?", a: "Yes. The employee portal shows their devices and what was blocked, and they can request access to a site." },
@@ -65,7 +65,7 @@ export default function PlatformPage() {
       />
 
       {/* 1. Hero */}
-      <PageHero visual={<ControlsHero />} accent={["agent."]} eyebrow="Endpoint security platform" title="Every control your devices need, in one agent." body="Seven security controls share a single lightweight agent and a single console. Turn each one on when you are ready.">
+      <PageHero visual={<ControlsHero />} accent={["agent."]} eyebrow="Endpoint security platform" title="Every control your devices need, in one agent." body="Six security controls share a single lightweight agent and a single console. Turn each one on when you are ready.">
         <Button href={trialHref()} size="lg">{CTA.trial}</Button>
         <Button href="/product-tour" size="lg" variant="ghost">Product tour</Button>
       </PageHero>
@@ -77,7 +77,7 @@ export default function PlatformPage() {
 
       {/* 3. Modules */}
       <Section>
-        <SectionHead eyebrow="The seven controls" title="Pick what you need. Add the rest later." accent={["later."]} />
+        <SectionHead eyebrow="The six controls" title="Pick what you need. Add the rest later." accent={["later."]} />
         <Stagger className="mt-12 grid gap-4 md:grid-cols-2">
           {modules.map((m, i) => (
             <StaggerItem key={m.slug} className={i === modules.length - 1 ? "md:col-span-2" : ""}>

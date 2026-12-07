@@ -1,6 +1,6 @@
 "use client";
 
-import { Cpu, Robot, ScanSmiley, UploadSimple } from "@phosphor-icons/react";
+import { Cpu, Robot } from "@phosphor-icons/react";
 import { AnimatePresence, motion } from "motion/react";
 import { modules as allModules, type ModuleSlug } from "@/lib/content";
 import { AgentTag, LiveDot, PixelPanel, POP, StatePill, UiCard, useTimeline, WIDGET_PAD, type EventState } from "./visuals";
@@ -23,7 +23,7 @@ function Stage({ children, tag, className = "" }: { children: React.ReactNode; t
 const moduleName = (slug: ModuleSlug) => allModules.find((m) => m.slug === slug)?.name ?? slug;
 
 // Controls that record rather than block.
-const WATCH_ONLY: ModuleSlug[] = ["data-loss-prevention", "activity-monitoring", "device-posture"];
+const WATCH_ONLY: ModuleSlug[] = ["activity-monitoring", "device-posture"];
 
 /* Solution pages: the page's own threats arrive one by one and get caught. */
 export function ThreatQueueWidget({ items, modules }: { items: { title: string }[]; modules: ModuleSlug[] }) {
@@ -63,43 +63,8 @@ export function ThreatQueueWidget({ items, modules }: { items: { title: string }
   );
 }
 
-/* Industry pages: an outgoing upload is scanned and this industry's data types are recognised. */
-export function DataScanWidget({ items }: { items: string[] }) {
-  const rows = items.slice(0, 6);
-  const STEP = 6;
-  const end = 8 + rows.length * STEP;
-  const { ref, t } = useTimeline(end + 26, end + 25);
-  return (
-    <div ref={ref} className="h-full">
-      <Stage tag={<AgentTag tone="tint" className="left-6 top-1">Recorded, never blocked</AgentTag>}>
-        <UiCard
-          title="DLP scan"
-          meta={<span className="flex items-center gap-1.5 font-mono text-[10px] text-muted"><UploadSimple size={12} /> outgoing upload</span>}
-          className="w-full max-w-[380px]"
-        >
-          <div className="h-1 overflow-hidden rounded-full bg-bg-2">
-            <div className="h-full bg-brand transition-[width] duration-100" style={{ width: `${Math.min(100, (t / end) * 100)}%` }} />
-          </div>
-          <ul className="mt-3 grid gap-1.5">
-            {rows.map((d, i) => {
-              const hit = t >= 8 + i * STEP;
-              return (
-                <li key={d} className={`flex h-[30px] items-center justify-between gap-3 rounded-[4px] px-2 text-[13px] transition-colors duration-300 ${hit ? "bg-brand-soft text-fg" : "text-muted"}`}>
-                  <span className="truncate">{d}</span>
-                  <AnimatePresence>{hit && <motion.span {...POP}><StatePill state="flagged" /></motion.span>}</AnimatePresence>
-                </li>
-              );
-            })}
-          </ul>
-        </UiCard>
-      </Stage>
-    </div>
-  );
-}
-
 /* Solutions index: visibility first, enforcement where it is clearly right. */
 const MODES: { slug: ModuleSlug; mode: "Watch" | "Enforce" }[] = [
-  { slug: "data-loss-prevention", mode: "Watch" },
   { slug: "activity-monitoring", mode: "Watch" },
   { slug: "device-posture", mode: "Watch" },
   { slug: "web-gateway", mode: "Enforce" },
@@ -144,54 +109,15 @@ export function ModesWidget() {
 
 /*
  * Company: the AI work inside Aavishield, drawn for the black band it sits on.
- * A photo is read with OCR and classified as an ID scan, then the assistant
- * answers a question from live data. One hairline-bordered block, two cells.
+ * The assistant answers a question about the fleet from live data.
  */
-const PHOTO = Array.from({ length: 40 }, (_, i) => ((i * 37) % 11) / 11); // fixed pixel shades
-
 export function AiLabWidget() {
-  const { ref, t } = useTimeline(90, 89);
-  const scan = Math.min(1, Math.max(0, (t - 4) / 16)); // OCR sweep, 0 → 1
-  const classified = t >= 22;
+  const { ref, t } = useTimeline(60, 59);
   const question = "Which laptops have disk encryption off?";
-  const typed = question.slice(0, Math.max(0, Math.floor((t - 34) * 3)));
-  const answered = t >= 52;
+  const typed = question.slice(0, Math.max(0, Math.floor((t - 4) * 3)));
+  const answered = t >= 22;
   return (
     <div ref={ref} className="grid w-full gap-px overflow-hidden rounded-[6px] border border-white/10 bg-white/10 text-ink-fg">
-      <div className="bg-ink p-6">
-        <div className="flex items-center justify-between">
-          <span className="font-mono text-[11px] uppercase tracking-[0.1em] text-brand">AI classification</span>
-          <span className="flex items-center gap-1.5 font-mono text-[10.5px] uppercase tracking-[0.08em] text-ink-fg/45"><ScanSmiley size={13} /> OCR</span>
-        </div>
-        <div className="mt-5 flex items-center gap-5">
-          {/* The photo as pixels, with the OCR sweep passing over it. */}
-          <div className="relative grid shrink-0 grid-cols-8 gap-[3px]">
-            {PHOTO.map((v, i) => <span key={i} className="size-[7px]" style={{ background: `rgb(250 250 250 / ${0.08 + v * 0.3})` }} />)}
-            {scan > 0 && scan < 1 && <span className="absolute inset-y-0 w-px bg-brand" style={{ left: `${scan * 100}%` }} />}
-          </div>
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-[14px]">IMG_2041.jpg</p>
-            <div className="mt-2 grid gap-1.5">
-              {[0.9, 0.65, 0.8].map((w, i) => (
-                <span key={i} className="h-[3px] rounded-full bg-ink-fg/15">
-                  <span className="block h-full rounded-full bg-ink-fg/60 transition-[width] duration-150" style={{ width: `${Math.min(1, scan * 1.4 - i * 0.2) * w * 100}%` }} />
-                </span>
-              ))}
-            </div>
-          </div>
-        </div>
-        <div className="mt-5 flex min-h-[26px] items-center justify-between gap-3 border-t border-white/10 pt-4">
-          <span className="font-mono text-[11px] uppercase tracking-[0.08em] text-ink-fg/60">{classified ? "Government ID scan" : "Reading text"}</span>
-          <AnimatePresence>
-            {classified && (
-              <motion.span {...POP} className="inline-flex items-center gap-1.5 rounded-[4px] bg-brand/15 px-2 py-1 font-mono text-[10px] uppercase tracking-[0.06em] text-brand">
-                <span className="size-1.5 rounded-full bg-brand" /> Flagged
-              </motion.span>
-            )}
-          </AnimatePresence>
-        </div>
-      </div>
-
       <div className="bg-ink p-6">
         <div className="flex items-center justify-between">
           <span className="font-mono text-[11px] uppercase tracking-[0.1em] text-brand">Assistant</span>

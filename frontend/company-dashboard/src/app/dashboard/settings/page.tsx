@@ -118,7 +118,7 @@ function PasswordPanel() {
 // ─── Notifications ────────────────────────────────────────────────────────────
 
 const NOTIFICATION_ROWS = [
-  { key: "security_alerts", label: "Immediate security alerts", description: "Malware blocked, or sensitive data stopped on its way out" },
+  { key: "security_alerts", label: "Immediate security alerts", description: "Malware blocked, or a security threat stopped on a device" },
   { key: "incident_digest", label: "Incident digest", description: "One email when incidents build up, instead of one per event" },
   { key: "access_requests", label: "Access requests", description: "When an employee asks for a blocked site" },
   { key: "device_enrolment", label: "New device enrolled", description: "A machine registered with your organization" },

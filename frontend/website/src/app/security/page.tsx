@@ -1,7 +1,7 @@
 import { ArtBand } from "@/components/flow-steps";
 import type { Metadata } from "next";
 import { TrustHero } from "@/components/landing/hero-widgets";
-import { Eye, Fingerprint, Key, LockKey, Signature, UsersThree } from "@phosphor-icons/react/dist/ssr";
+import { Fingerprint, Key, LockKey, ShieldCheck, Signature, UsersThree } from "@phosphor-icons/react/dist/ssr";
 import { CardGrid, FaqSection, FeatureSplit, LinkCards } from "@/components/blocks";
 import { CtaBand } from "@/components/cta-band";
 import { Reveal } from "@/components/motion/reveal";
@@ -14,15 +14,15 @@ import { shots } from "@/lib/shots";
 export const metadata: Metadata = {
   title: "Trust and Security: How We Protect Your Data",
   description:
-    "Signed policy, monitor-only DLP, per-company isolation and two-factor sign-in: how Aavishield protects the policy it enforces and the data it sees.",
+    "Signed policy, per-company isolation, encrypted keys and two-factor sign-in: how Aavishield protects the policy it enforces and the data it sees.",
   alternates: { canonical: "/security" },
   openGraph: { url: "/security" },
 };
 
 const principles = [
   { I: Signature, title: "Signed policy", body: "Policy bundles are signed with Ed25519 and verified on the device, so an agent only ever enforces policy that came from your console." },
-  { I: Eye, title: "Monitor-only DLP", body: "Data loss prevention records findings and never blocks. Security gets visibility without breaking the way people work." },
-  { I: UsersThree, title: "Isolation between companies", body: "Every organisation's policy, devices and findings are scoped to that organisation and never mixed." },
+  { I: ShieldCheck, title: "Two-factor sign-in", body: "Admin accounts can require a second factor at sign-in, so a stolen password alone does not open your console." },
+  { I: UsersThree, title: "Isolation between companies", body: "Every organisation's policy, devices and events are scoped to that organisation and never mixed." },
   { I: Key, title: "Encrypted keys", body: "Per-organisation certificate authority keys are stored encrypted at rest." },
   { I: LockKey, title: "Signed media links", body: "Screenshots and files are served only through short-lived signed links, visible to admins of that organisation." },
   { I: Fingerprint, title: "Authenticated services", body: "Internal scanning services only accept requests carrying a shared secret, never open to the internet." },
@@ -30,16 +30,16 @@ const principles = [
 
 const privacy = [
   { title: "Monitoring is opt-in", body: "Screenshots are off by default and enabled per device by your organisation." },
-  { title: "Minimal DLP storage", body: "We keep the finding and a short masked preview, not a copy of the file." },
   { title: "Blur and retention", body: "Blur screenshots and set how long monitoring data is kept." },
   { title: "Permissioned deletion", body: "Admins with the right permission can delete sessions and screenshots." },
   { title: "Employees can see", body: "The employee portal shows people their devices and what was blocked." },
+  { title: "A way to ask", body: "Employees can request a blocked site with a reason, and admins approve or decline it." },
   { title: "Never sold", body: "Personal data is never sold or used for advertising." },
 ];
 
 const faq = [
   { q: "Where is our data stored?", a: "In Aavishield's cloud infrastructure, scoped to your organisation. Ask us during the demo about hosting details for your region." },
-  { q: "Does Aavishield decrypt HTTPS traffic?", a: "The agent runs a local HTTPS proxy with a per-organisation certificate so it can apply web policy and inspect uploads for DLP. The certificate authority key is stored encrypted, and sensitive services that break under inspection are passed through untouched." },
+  { q: "Does Aavishield decrypt HTTPS traffic?", a: "The agent runs a local HTTPS proxy with a per-organisation certificate so it can apply web policy and scan downloads for malware. The certificate authority key is stored encrypted, and sensitive services that break under inspection are passed through untouched." },
   { q: "Can Aavishield staff see our data?", a: "Access is restricted to what is needed to operate and support the service, and is never used for anything else." },
   { q: "How do I report a vulnerability?", a: "Email info@aavishield.com with details. We will acknowledge your report and keep you updated while we investigate." },
 ];
@@ -100,12 +100,12 @@ export default function SecurityPage() {
           items={[
             {
               title: "Sent to Aavishield",
-              list: ["Policy decisions: blocked and alerted events", "DLP findings with a masked preview", "Device posture and installed applications", "Screenshots, only on monitored devices"],
-              art: { slug: "data-loss-prevention", kind: 0 },
+              list: ["Policy decisions: blocked and alerted events", "Blocked downloads with file name and risk score", "Device posture and installed applications", "Screenshots, only on monitored devices"],
+              art: { slug: "malware-scanning", kind: 0 },
             },
             {
               title: "Not stored",
-              list: ["Routine allowed browsing", "Full copies of uploaded files", "Query strings that may carry session tokens", "Anything from devices outside your organisation"],
+              list: ["Routine allowed browsing", "Query strings that may carry session tokens", "Anything from devices outside your organisation"],
               muted: true,
               art: { slug: "vpn-control", kind: 1 },
             },

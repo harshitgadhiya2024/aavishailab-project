@@ -52,11 +52,11 @@ func TestTemplatePreviews(t *testing.T) {
 		{"security-alert", func() {
 			SecurityAlert(a, "Corvane Logistics", "Malware blocked", "Ayumi Tanabe", "invoice_2026.exe", "Trojan.GenericKD detected on download", 92)
 		}},
-		{"activity-digest", func() { ActivityDigest(a, "Corvane Logistics", 24, 14, 6, 3, 1, 2, domains) }},
+		{"activity-digest", func() { ActivityDigest(a, "Corvane Logistics", 24, 14, 6, 1, 2, domains) }},
 		{"no-activity", func() { NoActivityNotice(a, "Corvane Logistics", 5, 12, 0) }},
 		{"employee-inactivity", func() { EmployeeInactivityNotice(one, "Ayumi", "Corvane Logistics", 7) }},
 		{"device-enrolled", func() { DeviceEnrolled(a, "Corvane Logistics", "AYUMI-LAPTOP", "Ayumi Tanabe", "Windows 11") }},
-		{"weekly-summary", func() { WeeklySummary(a, "Corvane Logistics", 42, 17, 4, 38, 41, domains) }},
+		{"weekly-summary", func() { WeeklySummary(a, "Corvane Logistics", 42, 17, 38, 41, domains) }},
 		{"mfa-enabled", func() { MFAEnabled(one, "Ayumi") }},
 		{"mfa-disabled", func() { MFADisabled(one, "Ayumi") }},
 		{"mfa-recovery-used", func() { MFARecoveryCodeUsed(one, "Ayumi", 2, "103.21.58.4") }},
@@ -74,7 +74,7 @@ func TestTemplatePreviews(t *testing.T) {
 		}},
 		{"device-reconnect", func() { DeviceReconnect(one, "Ayumi", "Corvane Logistics", "AYUMI-LAPTOP") }},
 		{"demo-request-received", func() {
-			DemoRequestReceived(a, "Ayumi Tanabe", one, "Corvane Logistics", "50", "DLP for laptops and USB control", "/pricing")
+			DemoRequestReceived(a, "Ayumi Tanabe", one, "Corvane Logistics", "50", "Web filtering for laptops and USB control", "/pricing")
 		}},
 		{"demo-request-confirmation", func() { DemoRequestConfirmation(one, "Ayumi") }},
 		{"demo-booked", func() { DemoBookedConfirmation(one, "Ayumi", "Fri 20 Nov, 4:00 PM IST", invite) }},

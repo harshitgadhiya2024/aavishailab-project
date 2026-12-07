@@ -62,7 +62,7 @@ func (t tone) colors() (text, bg, border string) {
 // closes the content (see the email-band-*.png assets), chosen by meaning as
 // in Figma: terrain (the original), rise (growth, launch), sunrise
 // (countdown, launch day), signal (coverage on any network), stream
-// (monitoring, DLP, logs), wave (traffic, web gateway, VPN) and mesh
+// (monitoring, activity, logs), wave (traffic, web gateway, VPN) and mesh
 // (devices, fleet, every laptop). "" ends without a band.
 type pattern int
 

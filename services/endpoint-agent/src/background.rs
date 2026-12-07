@@ -1,7 +1,6 @@
 //! The background agent thread — everything Python's `run_agent()` does
-//! (proxy, MITM, DLP/malware scan orchestration, policy/threat/CASB
-//! caching, activity reporting, heartbeat, app control, inventory,
-//! screenshot capture, activity monitoring, auto-update) minus the GUI,
+//! (proxy, MITM, malware scan orchestration, policy/threat caching,
+//! activity reporting, heartbeat, app control, inventory, screenshot capture, activity monitoring, auto-update) minus the GUI,
 //! which lives on the real main thread instead (see gui.rs and the
 //! module doc on why).
 //!
@@ -14,7 +13,6 @@
 //! here, nothing here may ever block waiting on the GUI.
 
 use crate::activity::ActivityReporter;
-use crate::casb_cache::CASBControlCache;
 use crate::config::Config;
 use crate::deps::Deps;
 use crate::enforcement::EnforcementGate;
@@ -277,8 +275,8 @@ async fn first_run_auto_connect() -> bool {
     tokio::fs::write(&marker, b"").await.is_ok()
 }
 
-/// Runs the full data plane forever: proxy, MITM, DLP/malware scan calls,
-/// policy/threat/CASB caching, activity reporting, heartbeat, app control,
+/// Runs the full data plane forever: proxy, MITM, malware scan calls,
+/// policy/threat caching, activity reporting, heartbeat, app control,
 /// inventory. Identical to what `main.rs` used to do inline before the GUI
 /// existed — relocated, not rewritten.
 ///
@@ -301,7 +299,6 @@ async fn run_full_agent(config: Config, ui: UiState, client_slot: ClientSlot, mu
     let gate = Arc::new(EnforcementGate::default());
     let policy = Arc::new(PolicyCache::new(client.clone()));
     let threats = Arc::new(ThreatIntelCache::new(client.clone()));
-    let casb = Arc::new(CASBControlCache::new(client.clone()));
     let reporter = Arc::new(ActivityReporter::new(client.clone(), gate.clone()));
     let branding = Arc::new(crate::block_page::BrandingCache::new(client.clone()));
     let mitm = Arc::new(MitmEngine::new(client.clone(), Arc::new(crate::config::mitm_ca_trusted)));
@@ -312,7 +309,6 @@ async fn run_full_agent(config: Config, ui: UiState, client_slot: ClientSlot, mu
         client: client.clone(),
         policy: policy.clone(),
         threats: threats.clone(),
-        casb: casb.clone(),
         mitm: mitm.clone(),
         reporter: reporter.clone(),
         gate: gate.clone(),

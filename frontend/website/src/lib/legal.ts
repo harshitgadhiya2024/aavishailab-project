@@ -3,7 +3,7 @@
 // relying on them; commercial terms marked in the refund policy in particular.
 
 export const LEGAL_EMAIL = "info@aavishield.com";
-export const LEGAL_UPDATED = "16 November 2026";
+export const LEGAL_UPDATED = "7 December 2026";
 
 export type LegalSection = { id: string; title: string; body: string[]; list?: string[] };
 export type LegalPage = {
@@ -49,7 +49,7 @@ export const legalPages: LegalPage[] = [
           "Customer administrators: name, work email, password (stored only as a hash), role, sign-in history, two-factor settings and actions taken in the console (audit log).",
           "Employees of customers: name, work email, department, team, devices enrolled and portal account details.",
           "Device data from the agent: hostname, operating system and version, agent version, IP address, installed applications and security posture (disk encryption, firewall, updates, screen lock, antivirus).",
-          "Security events from the agent: websites blocked or flagged by policy, blocked application launches, blocked downloads with file name and risk score, and data loss prevention findings (the destination, file name, detector types and a short masked preview of what matched).",
+          "Security events from the agent: websites blocked or flagged by policy, blocked application launches, blocked downloads with file name and risk score, VPN and proxy bypass attempts, and device posture alerts.",
           "Activity monitoring, only on devices the customer enables it for: periodic screenshots, activity level, open applications and work session times.",
           "Billing data: billing contact, company tax details and payment status. Card and bank details are handled by our payment processor, not stored by us.",
         ],
@@ -68,10 +68,9 @@ export const legalPages: LegalPage[] = [
         ],
       },
       {
-        id: "monitor-only",
-        title: "Data loss prevention and monitoring",
+        id: "monitoring",
+        title: "Monitoring",
         body: [
-          "Data loss prevention in Aavishield is monitor-only: it records findings and never blocks the employee's upload. To classify content, files may be inspected in memory by our scanning service, including OCR of images and, where enabled, analysis by an AI model. We store the finding and a short masked preview, not a copy of the file.",
           "Screenshot monitoring is off by default and is enabled per device by the customer. Customers are responsible for telling their employees what is monitored and for having a lawful basis to do so.",
         ],
       },
@@ -80,7 +79,7 @@ export const legalPages: LegalPage[] = [
         title: "Who we share data with",
         body: [
           "We do not sell personal data. Data from the console, the employee portal and the endpoint agent is never shared for advertising. On the public website, and only if you accept cookies, advertising platforms learn that a visit or sign-up came from one of our ads, so we can measure our own campaigns. A customer's data is visible only to that customer's authorised users, never to other organisations on the platform.",
-          "We use service providers who process data on our behalf under contract, for: cloud hosting and storage, network delivery and protection, transactional email, payment processing, website analytics and ad measurement (Google Analytics, Microsoft Clarity and advertising platforms such as Google Ads, LinkedIn and Meta, only with your consent), and AI model providers used to classify content for data loss prevention. We may disclose data if the law requires it, or to protect the rights and safety of our users and the public.",
+          "We use service providers who process data on our behalf under contract, for: cloud hosting and storage, network delivery and protection, transactional email, payment processing, website analytics and ad measurement (Google Analytics, Microsoft Clarity and advertising platforms such as Google Ads, LinkedIn and Meta, only with your consent), and AI model providers used to answer administrators' questions in the console assistant. We may disclose data if the law requires it, or to protect the rights and safety of our users and the public.",
         ],
       },
       {
@@ -144,7 +143,7 @@ export const legalPages: LegalPage[] = [
       { title: "Fair limits", body: "Liability is limited as described below, as is usual for business software." },
     ],
     sections: [
-      { id: "service", title: "The service", body: ["Aavishield provides an endpoint agent for macOS, Windows and Linux, a company admin console, an employee portal and related services such as web filtering, data loss prevention, application control, VPN control, malware scanning, device posture checks and optional activity monitoring. Features vary by plan."] },
+      { id: "service", title: "The service", body: ["Aavishield provides an endpoint agent for macOS, Windows and Linux, a company admin console, an employee portal and related services such as web filtering, application control, VPN control, malware scanning, device posture checks and optional activity monitoring. Features vary by plan."] },
       {
         id: "accounts",
         title: "Accounts and access",

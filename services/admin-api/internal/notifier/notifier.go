@@ -150,7 +150,6 @@ func (n *Notifier) checkIncidentDigest(org *models.Organization, admins []string
 		return
 	}
 
-	dlp := count(dataplane.EventQuery{Categories: []string{"dlp"}})
 	malware := count(dataplane.EventQuery{Categories: []string{"malware_detection"}})
 
 	var pending int64
@@ -160,7 +159,7 @@ func (n *Notifier) checkIncidentDigest(org *models.Organization, admins []string
 	top := topDomains(st, org.ID, since)
 
 	mailer.ActivityDigest(admins, org.Name, int(digestCooldown.Hours()),
-		blocked, alerted, dlp, malware, int(pending), top)
+		blocked, alerted, malware, int(pending), top)
 	n.markSent(org, settingDigestSentAt)
 }
 
@@ -240,7 +239,7 @@ func (n *Notifier) checkWeeklySummary(org *models.Organization, admins []string)
 
 	mailer.WeeklySummary(admins, org.Name,
 		count(dataplane.EventQuery{Actions: []string{"blocked"}}), count(dataplane.EventQuery{Actions: []string{"alerted"}}),
-		count(dataplane.EventQuery{Categories: []string{"dlp"}}), int(employees), int(devices), top)
+		int(employees), int(devices), top)
 	n.markSent(org, settingWeeklySentAt)
 }
 

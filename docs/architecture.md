@@ -12,8 +12,7 @@ and every request passes through `proxy.rs` (plain HTTP) or `tls_proxy.rs`
   (`rules.rs`, `enforcement.rs`),
 - watches running processes and kills blocked applications
   (`app_control.rs`),
-- streams every outbound upload/download to admin-api for DLP and malware
-  scanning (`scan.rs`),
+- streams every download to admin-api for malware scanning (`scan.rs`),
 - reports activity, posture, screenshots and heartbeats back to admin-api.
 
 **This code is currently frozen** — see
@@ -34,10 +33,6 @@ talks to. It owns:
 
 ## Scanning microservices
 
-- **dlp-service-rust** — the entire DLP pipeline: deciding whether a request
-  is a real user action, extracting content from documents/archives/PDFs/
-  email, OCR, the pattern detectors, and the AI classification tier. See
-  [features/dlp.md](features/dlp.md). Endpoint: `POST /v1/scan-upload`.
 - **malware-service-rust** — download scanning (hash reputation + ClamAV +
   static heuristics).
 - **threatintel-service**, **posture-service**, **shadowit-service**,
@@ -45,13 +40,11 @@ talks to. It owns:
   firewall checks), shadow-IT app discovery, and CASB-style app-control
   matching, each a small Go/Python service admin-api calls into.
 
-Everything else DLP-related (a Python `extract-service`, and `ai-service`'s
-`/v1/dlp/*` endpoints) was retired — the whole pipeline now lives in Rust.
-`ai-service` still exists, but only for the AI Assistant chat feature.
+`ai-service` powers the AI Assistant chat feature in the company dashboard.
 
 ## Frontends
 
-- **company-dashboard** — what an org admin sees (Activity, DLP, Web
+- **company-dashboard** — what an org admin sees (Activity, Web
   Gateway, Application Control, Devices, Employees, Policies).
 - **employee-portal** — where an employee downloads and enrolls the agent.
 - **superadmin** — platform operator console (organizations, billing,
@@ -60,8 +53,7 @@ Everything else DLP-related (a Python `extract-service`, and `ai-service`'s
 ## Data
 
 Postgres is the single source of truth (organizations, employees, devices,
-policies, activity events). Redis backs the DLP AI tier's cache and daily
-budget counters, and the agent-token cache. Redis runs as a container in
+policies, activity events). Redis backs the agent-token cache. Redis runs as a container in
 `docker-compose.yml` on the production host. Production Postgres is a
 dedicated Postgres 16 server on the same private network, reached over SSL:
 `ADMIN_API_DATABASE_URL` in `.env` points admin-api at it (admin-api is the

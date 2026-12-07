@@ -15,7 +15,7 @@ import { type ShotKey, shots } from "@/lib/shots";
 
 export const metadata: Metadata = {
   title: "Endpoint Security Console: Product Tour",
-  description: "Walk through the real Aavishield console: security overview, DLP, web gateway, application control, activity, reports and the employee portal.",
+  description: "Walk through the real Aavishield console: security overview, web gateway, application control, activity, reports and the employee portal.",
   alternates: { canonical: "/product-tour" },
   openGraph: { url: "/product-tour" },
 };
@@ -38,9 +38,8 @@ const chapters: { id: string; label: string; title: string; body: string; stops:
     id: "detect",
     label: "Detect",
     title: "See what actually happens.",
-    body: "Sensitive data leaving, malicious downloads stopped and devices drifting out of compliance.",
+    body: "Malicious downloads stopped and devices drifting out of compliance.",
     stops: [
-      { shot: "dlp", title: "Data loss prevention", body: "Each incident shows the employee, browser or app, destination, file or text, the detectors that matched and a risk score.", points: ["Monitor-only, never blocks", "OCR on images and scans", "Search by destination or file"] },
       { shot: "activityDownloads", title: "Blocked downloads", body: "Malicious files stopped in flight, with the source domain, signature and risk score.", points: ["Trojans, phishing pages, macros", "Scored from 0 to 100", "Admin email alerts"] },
       { shot: "activityPosture", title: "Posture alerts", body: "Devices with the firewall off, updates pending or encryption disabled, with plain-language fixes.", points: ["Encryption, firewall, updates", "Screen lock and antivirus", "Fix instructions per OS"] },
     ],
@@ -53,7 +52,7 @@ const chapters: { id: string; label: string; title: string; body: string; stops:
     stops: [
       { shot: "overview", title: "Security overview", body: "Protection status, incidents by control and a needs-attention list, for any date range.", points: ["Compared with the previous period", "Refreshes every minute", "Click through to detail"] },
       { shot: "overviewScroll", title: "Incidents over time", body: "A daily chart of incidents per control and the open items that need someone's attention.", points: ["Spot spikes quickly", "Every control, stacked", "Needs-attention list"] },
-      { shot: "activity", title: "Activity feed", body: "Every blocked and alerted event from every control, filterable by source, time and outcome.", points: ["Web, DLP, apps, downloads, posture, devices", "24 hours to 30 days", "Blocked, alerted, incidents"] },
+      { shot: "activity", title: "Activity feed", body: "Every blocked and alerted event from every control, filterable by source, time and outcome.", points: ["Web, apps, downloads, posture, devices", "24 hours to 30 days", "Blocked, alerted, incidents"] },
       { shot: "screenshots", title: "Activity monitoring", body: "For monitored devices: tracked and active time, a colour-coded timeline, work sessions and periodic screenshots.", points: ["Opt-in per device", "Blur and retention settings", "Permission-based deletion"] },
     ],
   },
@@ -61,7 +60,7 @@ const chapters: { id: string; label: string; title: string; body: string; stops:
     id: "people",
     label: "People and devices",
     title: "Know every person and device.",
-    body: "The directory behind every policy and every finding.",
+    body: "The directory behind every policy and every event.",
     stops: [
       { shot: "employees", title: "Employees", body: "Every employee with department, title, status and devices. Import or export by CSV.", points: ["CSV import and export", "Filter by status, team, department", "Per-person detail"] },
       { shot: "teams", title: "Teams", body: "Teams group people for policy targeting and reporting.", points: ["Colour-coded teams", "Member counts", "Use in any policy"] },
@@ -154,7 +153,7 @@ export default function ProductTourPage() {
       <Section>
         <SectionHead center eyebrow="Dark mode" title="Every screen, in dark mode too." accent={["dark"]} />
         <PixelPanel className="mt-12 grid gap-4 p-4 sm:p-6 md:grid-cols-2 md:p-8">
-          {(["overviewDark", "dlpDark", "activityDark", "screenshotsDark"] as const).map((k, i) => (
+          {(["overviewDark", "webGatewayDark", "activityDark", "screenshotsDark"] as const).map((k, i) => (
             <Reveal key={k} delay={(i % 2) * 0.08} className="min-w-0">
               <BrowserFrame shot={shots[k]} sizes="(max-width: 768px) 100vw, 560px" />
             </Reveal>

@@ -173,7 +173,7 @@ func TicketResolvedCustomer(to []string, t TicketMail, name string) {
 // TicketRef formats a ticket number the way customers see it.
 func TicketRef(n int64) string { return fmt.Sprintf("DS-%d", n) }
 
-// Titleish turns "data_protection" into "Data protection".
+// Titleish turns "in_progress" into "In progress".
 func Titleish(s string) string {
 	s = strings.ReplaceAll(s, "_", " ")
 	if s == "" {

@@ -72,12 +72,3 @@ pub async fn effective_rule(deps: &Deps, host: &str) -> EffectiveRule {
     }
     EffectiveRule::none()
 }
-
-/// CASB inline app-control check for an upload — a port of
-/// `_casb_upload_verdict`.
-pub async fn casb_upload_verdict(deps: &Deps, host: &str) -> Option<crate::casb_cache::Verdict> {
-    if !deps.gate.enforces_dlp() {
-        return None;
-    }
-    deps.casb.check(host, "upload").await
-}

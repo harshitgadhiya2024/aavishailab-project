@@ -5,7 +5,7 @@ import {
   AppleLogo,
   AppWindow,
   Detective,
-  FileArrowUp,
+  Bug,
   DropboxLogo,
   GithubLogo,
   GoogleDriveLogo,
@@ -26,7 +26,7 @@ import { WhyGrid } from "@/components/landing/why-grid";
 import { EarlyAccess, MidCta, OBJECTIONS, Objections, Reassurance, TrustSection } from "@/components/landing/conversion";
 import { StickyCta } from "@/components/landing/sticky-cta";
 import { LiveFeed } from "@/components/landing/live-feed";
-import { AgentTag, AppControlVisual, DlpVisual, FlowDiagram, PixelPanel, PostureVisual, WebGatewayVisual } from "@/components/landing/visuals";
+import { AgentTag, AppControlVisual, FlowDiagram, PixelPanel, PostureVisual, WebGatewayVisual } from "@/components/landing/visuals";
 import { ConsoleShowcase, type ConsoleScreen } from "@/components/landing/console-showcase";
 import { Enter } from "@/components/motion/enter";
 import { Reveal, Stagger, StaggerItem } from "@/components/motion/reveal";
@@ -57,7 +57,7 @@ const coverage = [
 ];
 
 const problems = [
-  { I: FileArrowUp, title: "Data Leaving Through AI Tools", body: "Customer lists pasted into ChatGPT and contracts uploaded to personal drives happen every day, unseen." },
+  { I: Bug, title: "Malware One Click Away", body: "A fake invoice, a cracked installer or a look-alike login page is all it takes. Email filters miss some every day." },
   { I: Detective, title: "VPNs That Switch Policy Off", body: "One free VPN client or browser extension, and every web rule you set quietly stops applying." },
   { I: AppWindow, title: "Apps Nobody Approved", body: "People install whatever gets the job done. IT finds out when something breaks or leaks." },
   { I: AirplaneTilt, title: "Laptops Off The Office Network", body: "The office firewall protects the office. Home Wi-Fi, hotels and airports get nothing." },
@@ -71,14 +71,6 @@ const platform = [
     points: ["Social, AI, gambling and custom lists", "Every visit logged to the person", "No appliance or VPN to route through"],
     href: "/platform/web-gateway",
     Visual: WebGatewayVisual,
-  },
-  {
-    kicker: "See what leaves",
-    title: "Know Exactly What Left The Building",
-    body: "Uploads, messages and email to Gmail, Teams, ChatGPT and any other site are read inside, including PDFs and photographed pages.",
-    points: ["Card numbers, PAN, bank details, API keys", "AI spots salary sheets and contracts", "Monitor-only: work is never blocked"],
-    href: "/platform/data-loss-prevention",
-    Visual: DlpVisual,
   },
   {
     kicker: "Stop the workarounds",
@@ -100,22 +92,21 @@ const platform = [
 
 const tour: ConsoleScreen[] = [
   { id: "overview", label: "Security overview", title: "Your whole company on one screen", body: "Devices online, employee coverage, laptops that need a fix and incidents by control, refreshed every minute.", shot: shots.overview, callouts: ["23 of 24 devices online", "Incidents by control"] },
-  { id: "dlp", label: "Data loss prevention", title: "Every sensitive upload, with the file and the person", body: "Who sent what, to which site or app, which detectors fired and the risk score.", shot: shots.dlp, callouts: ["Who, what and where", "Risk score per finding"] },
   { id: "web", label: "Web gateway", title: "Policies you can read and test", body: "Category and domain policies, with a URL checker that tests any address against them.", shot: shots.urlChecker, callouts: ["Test any address", "Blocked by category"] },
   { id: "apps", label: "Application control", title: "Every installed app, every device", body: "An inventory across macOS, Windows and Linux with one switch to block each app.", shot: shots.applications, callouts: ["Inventory per device", "One switch to block"] },
-  { id: "activity", label: "Activity feed", title: "One feed for every control", body: "Blocked and alerted events from web, DLP, apps, downloads and posture, searchable by person.", shot: shots.activity, callouts: ["Every control, one feed", "Filter by person"] },
+  { id: "activity", label: "Activity feed", title: "One feed for every control", body: "Blocked and alerted events from web, apps, downloads and posture, searchable by person.", shot: shots.activity, callouts: ["Every control, one feed", "Filter by person"] },
 ];
 
 const stats = [
   { value: "1", label: "Agent On Every Device" },
-  { value: "7", label: "Security Controls" },
+  { value: "6", label: "Security Controls" },
   { value: "0", label: "Appliances To Rack" },
 ];
 
 const steps = [
   { title: "Install The Agent", body: "Employees enroll their own laptop from a link. Native installers for macOS, Windows and Linux." },
-  { title: "Set Policy Once", body: "Pick web categories, apps to block and data to watch. Devices pull the signed policy and enforce it locally." },
-  { title: "See Every Decision", body: "Blocked sites, flagged uploads, stopped downloads and posture gaps arrive live, tied to the person and device." },
+  { title: "Set Policy Once", body: "Pick web categories, apps to block and posture baselines. Devices pull the signed policy and enforce it locally." },
+  { title: "See Every Decision", body: "Blocked sites, stopped apps, malicious downloads and posture gaps arrive live, tied to the person and device." },
 ];
 
 export default async function Home() {
@@ -133,7 +124,7 @@ export default async function Home() {
           operatingSystem: "macOS, Windows, Linux",
           url: SITE_URL,
           screenshot: `${SITE_URL}${shots.overview.src}`,
-          description: "Endpoint security agent with web gateway, data loss prevention, application control, VPN control, malware scanning, device posture and activity monitoring.",
+          description: "Endpoint security agent with web gateway, application control, VPN control, malware scanning, device posture and activity monitoring.",
           featureList: modules.map((m) => m.name),
           offers: offersLd(SITE_URL, plans),
           publisher: { "@id": `${SITE_URL}/#org` },
@@ -154,7 +145,7 @@ export default async function Home() {
               <div className="relative z-10 px-5 pt-16 sm:px-8 md:px-12 md:pt-24 xl:pt-28">
                 {/* The category leads the H1, so search and ad visitors (and search engines) know what this is. */}
                 <h1 className="enter max-w-[15ch] text-[2.75rem] font-normal leading-[1.02] tracking-[-0.04em] text-fg sm:text-[4rem] lg:max-w-[17ch] lg:text-[4.75rem] xl:text-[5.25rem]">
-                  <H1Kicker>Endpoint security · Web filtering · DLP · App &amp; VPN control</H1Kicker>
+                  <H1Kicker>Endpoint security · Web filtering · App &amp; VPN control · Malware scanning</H1Kicker>
                   Every laptop <span className="text-brand">deserves</span> the same security <span className="text-brand">as the office.</span>
                 </h1>
                 <Enter delay={0.15}>
@@ -206,7 +197,7 @@ export default async function Home() {
               <GridHeading
                 label="The problem"
                 title="What Keeps IT Teams Up At Night"
-                body="Companies set web, data and app rules on the office network. Then everyone took their laptop home."
+                body="Companies set web and app rules on the office network. Then everyone took their laptop home."
               />
               <ol>
                 {problems.map(({ I, title, body }, i) => (
@@ -233,7 +224,7 @@ export default async function Home() {
               <GridHeading
                 label="Our solution"
                 title="Layered Protection For Every Device"
-                body="From the websites people open to the files they upload, one agent covers every route data can take off a laptop."
+                body="From the websites people open to the files they download and the apps they run, one agent enforces your policy on every laptop."
               />
             </div>
             {platform.map((p, i) => (

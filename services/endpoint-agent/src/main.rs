@@ -3,8 +3,8 @@
 //! Two threads, split by what each one may never do to the other:
 //!
 //! - The **background thread** (`background::spawn`) owns a `tokio::
-//!   Runtime` and runs the entire data plane — proxy, MITM, DLP/malware
-//!   scan orchestration, policy/threat/CASB caching, activity reporting,
+//!   Runtime` and runs the entire data plane — proxy, MITM, malware
+//!   scan orchestration, policy/threat caching, activity reporting,
 //!   heartbeat, app control, inventory. Nothing here may ever block
 //!   waiting on the GUI.
 //! - The **real OS main thread**, below, runs the desktop window

@@ -34,7 +34,7 @@ fn full_body(data: impl Into<Bytes>) -> BoxBody {
     Full::new(data.into()).map_err(|never| match never {}).boxed()
 }
 
-use crate::scan::{Screened, MAX_SCAN_BODY};
+use crate::scan::Screened;
 
 fn server_tls_config(leaf: &Leaf) -> std::io::Result<rustls::ServerConfig> {
     let certs: Vec<rustls_pki_types::CertificateDer<'static>> =
@@ -399,10 +399,8 @@ async fn relay_one(
     // filters on every inspected site ("/get?foo=bar" arrived as "/get").
     let path_and_query = parts.uri.path_and_query().map(|pq| pq.as_str().to_string()).unwrap_or_else(|| path.clone());
 
-    // Upload scanning (CASB app-control, then DLP content): buffer the body
-    // (bounded — see MAX_SCAN_BODY) and scan it. The verdict is recorded,
-    // never acted on: DLP is monitor-only, so the request always continues
-    // to its upstream. A body over the cap relays unscanned — fail-open.
+    // Buffer the request body so it can be re-sent unchanged if the first
+    // upstream attempt fails (see `send_upstream`).
     let body_bytes = match body.collect().await {
         Ok(collected) => collected.to_bytes(),
         Err(e) => {
@@ -410,18 +408,6 @@ async fn relay_one(
             return Ok(crate::proxy::status_response(StatusCode::BAD_GATEWAY));
         }
     };
-
-    // Spawned, not awaited — see scan::spawn_upload_verdict's doc comment.
-    // The verdict is recorded, never acted on, so nothing here can justify
-    // making this upload wait for an admin-api round trip that may now
-    // include a real LLM call (ai_text/ai_visual/ai_audio).
-    if matches!(method.as_str(), "POST" | "PUT" | "PATCH") && body_bytes.len() <= MAX_SCAN_BODY {
-        crate::scan::spawn_upload_verdict(
-            deps.clone(),
-            crate::scan::UploadMeta::from_request(&host, &method, &path_and_query, &parts.headers),
-            body_bytes.clone(),
-        );
-    }
 
     let mut probe = Request::builder().method(method.clone()).uri(&path_and_query);
     for (name, value) in parts.headers.iter() {

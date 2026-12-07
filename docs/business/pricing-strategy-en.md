@@ -6,20 +6,19 @@
 
 ## 1. Executive summary
 
-**The decision in one paragraph.** Price Aavishield **per protected employee (user), per month, billed annually**, with each user covering up to 3 devices. Sell three plans: **Essentials $4**, **Business $9**, **Enterprise $14** (USD list). In India, the same plans are **₹149 / ₹349 / ₹549** + GST. Discount by volume in fixed bands (0% → 45%), never deeper than 45% without CEO sign-off. At every scale from 100 to 1,000,000 employees, infrastructure costs **$0.13–$0.88 per employee per month**, so infra gross margin stays at **90–98%**. Fully loaded with SRE, support and compliance, margin is **83–95%** from 10,000 employees on (lower around 1,000 employees, when SOC 2 is the dominant cost).
+**The decision in one paragraph.** Price Aavishield **per protected employee (user), per month, billed annually**, with each user covering up to 3 devices. Sell three plans: **Essentials $4**, **Business $9**, **Enterprise $14** (USD list). In India, the same plans are **₹149 / ₹349 / ₹549** + GST. Discount by volume in fixed bands (0% → 45%), never deeper than 45% without CEO sign-off. At every scale from 100 to 1,000,000 employees, infrastructure costs **$0.13–$0.88 per employee per month**, so infra gross margin stays at **90–98%**. Fully loaded with SRE, support and compliance, margin is **83–95%** from 10,000 employees on (lower around 1,000 employees, when SOC 2 is the dominant cost). *(Cost and margin figures need recalculation without upload scanning; see section 5.)*
 
 **Why this works for us when it doesn't for Zscaler or Netskope.** Our policy runs **on the device**. We do not run points of presence (POPs) that every byte of customer traffic flows through. We receive only control traffic and security events: kilobytes per device, not gigabytes. That is the structural cost advantage to protect, and it is why we can undercut SSE vendors by 40–70% and still earn better margins than they do.
 
-**Five engineering decisions with real money attached** (section 7):
-1. **Done (1 Oct 2026): DLP AI moved off Gemini 2.5** (retiring 16 Oct) to **Mistral Small 4** via OpenRouter, with retries and a fallback model chain; KIE.ai removed. AI cost per DLP seat fell by **~50%** (optimized: $0.33 → $0.16 per month).
+**Four engineering decisions with real money attached** (section 7):
+1. **Done (1 Oct 2026): the AI assistant moved off Gemini 2.5** (retiring 16 Oct) to **Mistral Small 4** via OpenRouter, with retries and a fallback model chain; KIE.ai removed.
 2. **Rules polling every 10 seconds becomes a 60-second ETag/long-poll.** This cuts API load by 3x at scale.
-3. **DLP AI budget becomes per seat, not a flat 20,000 calls per organisation per day.** The current cap silently stops classifying for any organisation above ~1,000 users. Add a cheap pre-filter in front of the model.
-4. **Screenshots switch from lossless to lossy WebP** (417 KB → ~70 KB). This cuts screenshot storage by 6x.
-5. **Security events move to a columnar store** (ClickHouse) from 10,000 employees on, with Postgres kept for configuration.
+3. **Screenshots switch from lossless to lossy WebP** (417 KB → ~70 KB). This cuts screenshot storage by 6x.
+4. **Security events move to a columnar store** (ClickHouse) from 10,000 employees on, with Postgres kept for configuration.
 
-Together, decisions 2–4 cut infra cost by **35–56%** from 10,000 employees on.
+Together, decisions 2–3 cut infra cost from 10,000 employees on *(saving needs recalculation without upload scanning; see section 5.4)*.
 
-**What the cheaper AI changes in the plans (section 4.2):** list prices stay the same, because they are anchored to the market, not to our cost. Instead, the saving goes back into the product: **AI fair use doubles** on Business and Enterprise, **audio/video DLP** is now included, and the **AI assistant** comes to Essentials. A Business seat that uses its full new AI allowance costs us about what the old, smaller allowance did on Gemini (~$0.56 vs $0.54 per month).
+**What the cheaper AI changes in the plans (section 4.2):** list prices stay the same, because they are anchored to the market, not to our cost. The **AI assistant** comes to Essentials.
 
 ---
 
@@ -33,26 +32,23 @@ Aavishield is one agent (Rust, macOS/Windows/Linux) that enforces these controls
 | VPN / proxy blocking | On the device | Blocked attempts |
 | Application control | On the device | Inventory (hourly) and blocked launches |
 | Malware download scanning | Streamed to our scanning service | The file stream, then a verdict |
-| Data loss prevention | Agent intercepts; **our DLP service inspects** (patterns, OCR, AI) | The upload body for inspection; findings stored, files not |
 | Device posture | On the device | Posture report |
 | Activity monitoring | On the device | Screenshots + activity (opt-in seats only) |
 
 **What drives our cost, in order:**
-1. **AI classification for DLP** (Mistral Small 4 via OpenRouter). This is 46–62% of infra cost at 10k+ employees (it was 64–74% on Gemini).
-2. **Managed PostgreSQL** across regions.
-3. **Compute** for the API and DLP/malware scanning.
-4. **CDN/edge** (Cloudflare) and **object storage** (Cloudflare R2: screenshots, backups, agent packages, zero egress fees).
+1. **Managed PostgreSQL** across regions.
+2. **Compute** for the API and malware scanning.
+3. **CDN/edge** (Cloudflare) and **object storage** (Cloudflare R2: screenshots, backups, agent packages, zero egress fees).
 
 **Measured in production today:**
 - One Oracle Cloud Ampere A1 VM (4 OCPU, 24 GB, Mumbai) runs the whole stack. Postgres is 125 MB.
 - Events stored: 3.7 per device per day (only blocked/alerted; allowed traffic is never stored).
 - Screenshot size: 417 KB average (lossless WebP).
-- AI (since 1 Oct 2026): `mistralai/mistral-small-2603` for text, vision and the assistant; `google/gemini-3.1-flash-lite` for audio and as a text fallback; `google/gemma-4-26b-a4b-it` as the vision fallback. OpenRouter only, with 3 retries per model, then the next model. Providers that retain prompts are excluded.
-- AI budget: capped per organisation per day at 20,000 text / 2,000 image / 500 audio calls.
+- AI (since 1 Oct 2026): `mistralai/mistral-small-2603` for the AI assistant. OpenRouter only, with 3 retries per model, then the next model. Providers that retain prompts are excluded.
 
 ---
 
-## 3. Competitor landscape (24 vendors)
+## 3. Competitor landscape (17 vendors)
 
 Prices are per user (or per device where noted), USD, list or typical street price. Most enterprise vendors publish no list price. Those figures come from procurement data (Vendr), government price lists (G-Cloud, GSA) and analyst write-ups, and are marked *est.*
 
@@ -60,56 +56,43 @@ Prices are per user (or per device where noted), USD, list or typical street pri
 
 | # | Vendor | Price per user / month | Model | Notes |
 |---|---|---|---|---|
-| 1 | **Zscaler Internet Access** | $6–$27 (*est.*, $72–$325/yr) | Per user, quote only | Market leader; 35%+ price rises on some SKUs in 2025. DLP is an add-on. |
+| 1 | **Zscaler Internet Access** | $6–$27 (*est.*, $72–$325/yr) | Per user, quote only | Market leader; 35%+ price rises on some SKUs in 2025. |
 | 2 | **Netskope** | $4–$8 base, $9–$14 mid, $15+ full (*est.*) | Per user, quote | Median contract ~$96k/yr. |
 | 3 | **Cisco Umbrella** | DNS $2.5–$3.3; SIG Essentials $5–$7.5 (*est.*) | Per user, reseller | Enterprise all-in $80–$150/user/yr. |
-| 4 | **Cloudflare Zero Trust** | $7 (free ≤ 50 users) | Per user, public | SWG + ZTNA + basic DLP; RBI +$10. |
+| 4 | **Cloudflare Zero Trust** | $7 (free ≤ 50 users) | Per user, public | SWG + ZTNA; RBI +$10. |
 | 5 | **Palo Alto Prisma Access** | $5–$12.5 list; $3–$7.5 discounted (*est.*) | Per user / per Mbps | Full SASE, heavy enterprise motion. |
 | 6 | **Check Point Harmony SASE** (Perimeter 81) | $10 / $15 / $20 | Per user, public | + $50/month per gateway. |
 | 7 | **NordLayer** | $8 / $11 / $14 (annual) | Per user, public | VPN-led; 5-user minimum; dedicated IP +$40/month. |
-| 8 | **dope.security** | $5 ($60/device/yr) | Per device, public | **Closest architecture to ours** (on-device SWG). No DLP, no monitoring. |
+| 8 | **dope.security** | $5 ($60/device/yr) | Per device, public | **Closest architecture to ours** (on-device SWG). No monitoring. |
 
 ### 3.2 DNS / web filtering for SMB
 
 | # | Vendor | Price per user / month | Notes |
 |---|---|---|---|
-| 9 | **DNSFilter** | $2.10 Pro / $2.70 Enterprise (annual) | DNS only, no TLS inspection or DLP. |
+| 9 | **DNSFilter** | $2.10 Pro / $2.70 Enterprise (annual) | DNS only, no TLS inspection. |
 | 10 | **CurrentWare** | BrowseControl $6; full suite $12–$20 | Web filter + monitoring + USB; on-prem roots. |
 
-### 3.3 Data loss prevention / insider risk
+### 3.3 Employee monitoring / productivity
 
 | # | Vendor | Price per user / month | Notes |
 |---|---|---|---|
-| 11 | **Forcepoint DLP** | ~$4.3 (*est.*, from $52/yr); full stack $6–$12.5 | Legacy leader; heavy deployment. |
-| 12 | **Fortra Digital Guardian** | $3.3–$6.7 per endpoint (*est.*); managed +$1.7–$3.3 | Endpoint DLP. |
-| 13 | **Netwrix Endpoint Protector** (CoSoSys) | ~$1.9–$3.8 (*est.*) | Device control + content DLP. |
-| 14 | **Safetica** | $6 / $8 / $12 (from $72/$96/$144 per yr) | Closest SMB DLP comparison. |
-| 15 | **Microsoft Purview Suite** (ex-E5 Compliance) | $12 add-on to M365 E3 | Bundled in E5 ($60). Our main "good enough" threat in M365 shops. |
-| 16 | **Cyberhaven** | Quote; median contract ~$38k/yr | Data lineage DDR; enterprise. |
-| 17 | **Nightfall AI** | Quote; contracts $75k–$200k+/yr | AI DLP for SaaS/GenAI/endpoint. |
-| 18 | **Teramind** | $15 Starter / $30 UAM / $35 DLP | Monitoring + DLP; 5-seat minimum. |
-| 19 | **Veriato** | $15 UAM (annual) | Insider risk, monitoring. |
+| 11 | **Teramind** | $15 Starter / $30 UAM | Monitoring; 5-seat minimum. |
+| 12 | **Veriato** | $15 UAM (annual) | Insider risk, monitoring. |
+| 13 | **ActivTrak** | $10 / $15 / $19; screenshots +$2 | Productivity analytics; 5-user minimum. |
+| 14 | **Hubstaff** | $4.99 / $7.50 / $10 / $25 (annual) | Time tracking + screenshots. |
+| 15 | **Controlio** | $6.67 / $9.99 | Monitoring. |
+| 16 | **Kickidler** | ~$1.8–$4 | Monitoring, low-cost. |
 
-### 3.4 Employee monitoring / productivity
-
-| # | Vendor | Price per user / month | Notes |
-|---|---|---|---|
-| 20 | **ActivTrak** | $10 / $15 / $19; screenshots +$2 | Productivity analytics; 5-user minimum. |
-| 21 | **Hubstaff** | $4.99 / $7.50 / $10 / $25 (annual) | Time tracking + screenshots. |
-| 22 | **Controlio** | $6.67 / $9.99 | Monitoring. |
-| 23 | **Kickidler** | ~$1.8–$4 | Monitoring, low-cost. |
-
-### 3.5 India
+### 3.4 India
 
 | # | Vendor | Price | Notes |
 |---|---|---|---|
-| 24 | **Seqrite (Quick Heal) Endpoint Security Total** | ₹850 per user per **year** + GST (≈ ₹71/month) | Antivirus-first with basic DLP and web filtering; the local price anchor. |
+| 17 | **Seqrite (Quick Heal) Endpoint Security Total** | ₹850 per user per **year** + GST (≈ ₹71/month) | Antivirus-first with web filtering; the local price anchor. |
 
-### 3.6 What the market tells us
+### 3.5 What the market tells us
 
-- **To replace what Aavishield does, a buyer stacks 2–3 products.** For example, Cloudflare $7 + Safetica $8 + ActivTrak $15 = **$30 per user per month**. Teramind alone is $35 with DLP. Our Enterprise at $14 sells at **under half of that stack**.
+- **To replace what Aavishield does, a buyer stacks 2–3 products.** For example, Cloudflare $7 + ActivTrak $15 = **$22 per user per month**. Our Enterprise at $14 sells at **about a third below that stack**.
 - **The SWG-only floor is ~$2–$7** (DNSFilter, Umbrella DNS, dope, Cloudflare). Essentials at $4 sits in that band but includes posture, app control and VPN control the DNS tools lack.
-- **The DLP band is ~$4–$12** (Forcepoint, Safetica, Purview). Business at $9 is mid-band, with web + apps + DLP + AI (now including audio/video) in one agent.
 - **Enterprise buyers expect 30–60% off list.** Our bands go to 45%, and the floor still earns >75% margin.
 - **India is extremely price sensitive** (Seqrite ≈ ₹71/user/month). We price at ~2x Seqrite for a far broader product, not at US parity.
 
@@ -121,9 +104,9 @@ Prices are per user (or per device where noted), USD, list or typical street pri
 
 | Option | For | Against | Decision |
 |---|---|---|---|
-| **Per user** | Matches how buyers budget (HR headcount); one price covers laptop + desktop; standard in SSE/DLP | Shared/kiosk machines need a rule | **Chosen** |
+| **Per user** | Matches how buyers budget (HR headcount); one price covers laptop + desktop; standard in SSE | Shared/kiosk machines need a rule | **Chosen** |
 | Per device | Simple to meter (we count enrolled devices) | Punishes multi-device employees; harder to forecast | Offer only as a **device license** for shared/kiosk/lab machines at **60% of the user price** |
-| Usage-based (GB / scans) | Tracks cost | Unpredictable bills; security buyers hate it | Rejected (AI is guarded by fair-use instead) |
+| Usage-based (GB / scans) | Tracks cost | Unpredictable bills; security buyers hate it | Rejected |
 
 **Rule:** 1 user license = 1 named employee, up to 3 enrolled devices. Billing counts the **peak number of active users in the billing month**, not every invited user. Over-deployment beyond the purchased count gets a 10% grace, then is trued up quarterly at the contract rate.
 
@@ -138,9 +121,6 @@ Prices are per user (or per device where noted), USD, list or typical street pri
 | Malware download scanning + threat intel | ✓ | ✓ | ✓ |
 | Device posture + compliance report | ✓ | ✓ | ✓ |
 | AI assistant for admins (ask the console in plain language) | ✓ **new** | ✓ | ✓ |
-| Data loss prevention (patterns + OCR) | — | ✓ | ✓ |
-| AI classification, fair use per user per day | — | **100 text + 10 image** (was 50 + 5) | **200 text + 20 image** (was 100 + 10) |
-| Audio/video DLP (transcribed, then scanned), per user per month | — | **20 min new** | **60 min new** |
 | Application control + inventory | — | ✓ | ✓ |
 | Per-team policies, access requests | — | ✓ | ✓ |
 | Activity monitoring + screenshots | — | add-on $4 | ✓ |
@@ -149,22 +129,12 @@ Prices are per user (or per device where noted), USD, list or typical street pri
 | Data residency (IN / EU / US) | — | — | ✓ |
 | Support | Email | Email + chat | Priority SLA, named CSM ≥ 1,000 users |
 
-**Why these upgrades are safe (cost of a user who uses the full allowance, per month):**
+**AI assistant cost:** admin questions cost us ~$0.01 per user per month (<1% of list price).
 
-| Plan | AI allowance | Our worst-case AI cost | Share of list price |
-|---|---|---|---|
-| Business (old, on Gemini) | 50 text + 5 image/day | $0.54 | 6% |
-| **Business (new, on Mistral)** | 100 text + 10 image/day + 20 min audio | **$0.59** | 7% |
-| **Enterprise (new, on Mistral)** | 200 text + 20 image/day + 60 min audio | **$1.20** | 9% |
-| Essentials: AI assistant only | Admin questions | ~$0.01 | <1% |
-
-*Per call: text ~$0.000225, image ~$0.000284 (Mistral Small 4, incl. 5% of calls landing on a dearer fallback); audio ~$0.0014 per minute (Gemini 3.1 Flash-Lite). Average users use far less: the model assumes 25 text + 4 image calls a day.*
-
-**Price decision: keep $4 / $9 / $14 (₹149 / ₹349 / ₹549).** We considered cutting Business to $8. We rejected it: the market band is $4–$12 and buyers compare features, so a richer plan at the same price sells better than the same plan $1 cheaper. The margin gain (+1–2 pts) also helps fund SOC 2 earlier.
+**Price decision: keep $4 / $9 / $14 (₹149 / ₹349 / ₹549).** We considered cutting Business to $8. We rejected it: buyers compare features more than a $1 difference. The margin gain (+1–2 pts) also helps fund SOC 2 earlier.
 
 **Add-ons:**
 - Activity monitoring for Business seats: $4 (₹149). Charged only on monitored seats.
-- Extra audio/video DLP: +$1 per user per month for 300 minutes (our cost ~$0.42).
 - Extended retention: 2 years for +$1.
 - Premium 24×7 support: +15% of contract.
 - Device license (shared machines): 60% of the plan price.
@@ -183,7 +153,7 @@ Prices are per user (or per device where noted), USD, list or typical street pri
 **Extra levers:**
 - Multi-year prepay: 2 years −5%, 3 years −10%.
 - Monthly billing: +20% (annual is the default).
-- Hard floor: **no deal below 50% off list** without CEO approval. At 50% off, Business is $4.50, which is still ~4x the all-in cost to serve from 10,000 employees on ($1.14).
+- Hard floor: **no deal below 50% off list** without CEO approval. At 50% off, Business is $4.50, which is still ~4x the all-in cost to serve from 10,000 employees on ($1.14; needs recalculation without upload scanning).
 
 ### 4.4 What one customer pays (annual billing)
 
@@ -231,7 +201,7 @@ Prices are per user (or per device where noted), USD, list or typical street pri
 | 5,000+ users | Enterprise: security review, pilot, procurement. Expect 3–6 month cycles. |
 
 - **Minimum:** 10 users ($40/month on Essentials).
-- **Free tier:** none. A 14-day trial is enough, and a free tier for a monitoring/DLP product attracts misuse.
+- **Free tier:** none. A 14-day trial is enough, and a free tier for a monitoring product attracts misuse.
 
 ---
 
@@ -244,10 +214,8 @@ Prices are per user (or per device where noted), USD, list or typical street pri
 | Devices per employee | 1.2 | Laptop + occasional second machine |
 | Peak share online | 60% (one region), 45% (global, 100k+) | Office hours across time zones |
 | API requests per online device | 0.135/s today → **0.043/s optimized** | Agent: rules 10s, heartbeat 60s, mitm 300s, lookups, events |
-| Scanning CPU per employee per workday | 9 CPU-seconds | DLP text/files/OCR + malware download scans |
-| AI text calls per DLP employee per workday | 60 today → **25 optimized** | Every outbound message not already blocked, minus pre-filter/cache |
-| AI image calls per employee per workday | 4 | Uploaded images/screens |
-| AI prices | $0.15 / $0.60 per M tokens (text and vision); 5% of calls at $0.25 / $1.50 (fallback) | Mistral Small 4 list on OpenRouter; Gemini 3.1 Flash-Lite as the dearest fallback |
+| Scanning CPU per employee per workday | 9 CPU-seconds *(needs recalculation without upload scanning)* | Malware download scans |
+| AI prices | $0.15 / $0.60 per M tokens; 5% of calls at $0.25 / $1.50 (fallback) | Mistral Small 4 list on OpenRouter; Gemini 3.1 Flash-Lite as the dearest fallback |
 | Seats with screenshots | 25% | Enterprise + add-on |
 | Screenshots | 120/day; 417 KB today → **70 KB optimized**; 90-day retention | Measured in production |
 | Stored events | 30 per device per day, 12-month retention, ~50 B compressed | Blocked/alerted only |
@@ -263,7 +231,7 @@ Prices are per user (or per device where noted), USD, list or typical street pri
 | **1,000** | 1 bigger VM (or 2 for HA) + **managed Postgres** (small, Multi-AZ); Redis on VM | 1 |
 | **10,000** | **Kubernetes** (OKE, 3+ nodes, autoscaling); managed Postgres HA; Redis HA; **ClickHouse** for events; Cloudflare Business | 1 |
 | **100,000** | K8s multi-AZ in **2 regions** (India + EU or US) for data residency; Postgres HA + read replica per region; ClickHouse cluster; Cloudflare Enterprise; 24×7 on-call | 2 |
-| **500,000** | **3 regions** (IN, EU, US); per-region cells; evaluate **self-hosting Mistral Small 4** (open weights) on GPUs, ~30% saving; regional scanning pools | 3 |
+| **500,000** | **3 regions** (IN, EU, US); per-region cells; regional scanning pools | 3 |
 | **1,000,000** | **4 regions** (+ Middle East or APAC); cell-based architecture (each cell ~100k employees) so failures stay local | 4 |
 
 **On "POPs": we don't need traffic POPs.** Zscaler/Netskope need 150+ data centres because every web request goes through them. Ours never does: the device enforces policy and fetches the web directly. "Regions" for us means **API + data-residency endpoints**, a far smaller and cheaper footprint. Cloudflare's edge (300+ cities) terminates TLS close to every device for free.
@@ -279,7 +247,7 @@ Prices are per user (or per device where noted), USD, list or typical street pri
 | 500,000 | 600,000 | 3 | $6,186 | $223 | $7,109 | $801 | $2,667 | $39,904 | $6,176 | $999 | **$64,184** | **$0.13** |
 | 1,000,000 | 1,200,000 | 4 | $12,038 | $298 | $18,589 | $1,217 | $5,421 | $79,807 | $10,438 | $1,726 | **$129,753** | **$0.13** |
 
-*AI applies to the ~70% of seats on DLP plans. From 500k, AI runs on self-hosted Mistral Small 4 (~70% of API cost). Before the migration (Gemini prices) the AI column was 2.1x higher up to 100k: e.g. $23,213 instead of $11,101 at 100k.*
+***Needs recalculation without upload scanning:** the AI and Compute columns (and so the totals and per-employee figures) were computed when AI inspected uploads on most seats and the scanning service inspected upload bodies. Only the admin AI assistant now uses AI. Re-run `scripts/business/pricing_model.py` before quoting these figures; this applies to every table in section 5 and section 6 that uses them.*
 
 ### 5.4 Today's architecture vs optimized
 
@@ -291,6 +259,8 @@ Prices are per user (or per device where noted), USD, list or typical street pri
 | 100,000 | $32,735 | $19,415 | 41% | 7,290 → 2,340 | 82.6 → 13.9 |
 | 500,000 | $146,552 | $64,184 | 56% | 36,450 → 11,700 | 412.8 → 69.3 |
 | 1,000,000 | $294,488 | $129,753 | 56% | 72,900 → 23,400 | 825.7 → 138.6 |
+
+*Cost and saving columns need recalculation without upload scanning (they include the former AI pre-filter saving).*
 
 ### 5.5 All-in cost (infra + people + compliance)
 
@@ -325,12 +295,12 @@ Blended across plans (mix shifts toward Enterprise as customers grow) and after 
 | Scenario | 10k employees | 100k | 1M | Margin effect |
 |---|---|---|---|---|
 | Base | $2,431 | $19,415 | $129,753 | — |
-| AI usage 2x higher | $3,471 | $29,816 | $202,560 | −1 pt |
 | Screenshots on 50% of seats (not 25%) | $2,481 | $19,919 | $134,802 | ~0 |
 | Run on AWS instead of OCI | $3,037 | $22,274 | $154,013 | ~0 to −10 pts at 100 users |
-| Every call on the dearest fallback (Gemini 3.1 Flash-Lite) for a whole month | $3,197 | $27,078 | $183,395 | −1 pt |
 
-**Conclusion:** pricing is safe. **AI usage is still the variable to watch**, but up to 100k employees even a month with Mistral fully down costs less than the old Gemini baseline did. Fair-use limits per seat (section 4.2) cap our exposure.
+*All rows need recalculation without upload scanning.*
+
+**Conclusion:** pricing is safe; neither screenshot volume nor the choice of cloud moves margin meaningfully.
 
 ---
 
@@ -347,24 +317,23 @@ Blended across plans (mix shifts toward Enterprise as customers grow) and after 
 | 500,000 | $2,475,000 | $64,184 | $0.22 |
 | 1,000,000 | $4,950,000 | $129,753 | $0.20 |
 
+*Cost columns need recalculation without upload scanning (see the note under section 5.3).*
+
 ---
 
 ## 7. Engineering decisions this requires (CTO)
 
 | # | Decision | Why | When | Effect |
 |---|---|---|---|---|
-| 1 | **Done 1 Oct 2026: DLP AI and assistant moved off Gemini 2.5 to Mistral Small 4** (fallbacks Gemma 4 / Gemini 3.1 Flash-Lite; audio on Gemini 3.1 Flash-Lite). KIE.ai removed; OpenRouter calls retried 3x with backoff, then the next model | Gemini 2.5 retires **16 Oct 2026**; Mistral Small 4 won our eval on accuracy, speed and price | **Shipped** | AI cost per seat −50%; funds the plan upgrades |
-| 2 | **Per-seat AI budget** (100 text + 10 image per Business user per day; 200 + 20 Enterprise; audio minutes per month) instead of a flat 20,000/org/day | Today an org of 10,000 users gets 2 AI checks per user per day; large customers silently lose AI DLP | Before first 1,000-user customer | Fair, predictable, sellable as "fair use" |
-| 3 | **Pre-filter before AI:** skip text < 40 chars, skip text already clean on entity/keyword pre-scan, cache by hash (already done), batch where latency allows | Most messages are harmless chit-chat | Next sprint | ~60% fewer AI calls (60 → 25/day) |
-| 4 | **Rules: 10s polling → ETag + long-poll (60s), server push for urgent changes** | 1M employees × 10s polling ≈ 73k req/s for data that rarely changes | Before 10k | 3x less API load |
-| 5 | **Screenshots: lossy WebP (q≈60, ≤1600 px)** | 417 KB → ~70 KB; still readable | Next agent release | 6x less screenshot storage and upload bandwidth |
-| 6 | **Events → ClickHouse** (Postgres keeps config, users, devices) | Event tables grow without bound; columnar is ~8x smaller and faster for reports | At 10k | Keeps Postgres small and fast |
-| 7 | **Kubernetes (OKE) + infrastructure as code** (Terraform/Helm); same Helm chart for every region | Repeatable regions, autoscaling, zero-downtime deploys | Between 1k and 10k | Prerequisite for multi-region |
-| 8 | **Data residency regions**: IN first, then EU (GDPR), then US | Enterprise and EU buyers require it; per-region cells | 2nd region at ~50–100k or first EU enterprise deal | Unlocks EU/US enterprise |
-| 9 | **Self-hosted classifier** (Mistral Small 4 is open-weights, so the same model on our GPUs) | API cost is still the biggest line at scale | Evaluate at ~500k; only if it beats the API by >25% after ops | AI cost to ~70% |
-| 10 | **Backups and DR**: PITR on Postgres, daily ClickHouse snapshots to R2 in another region, quarterly restore drills | A security product cannot lose evidence | From 1k | RPO ≤ 15 min, RTO ≤ 4 h |
-| 11 | **Compliance**: SOC 2 Type II, ISO 27001, DPDP Act and GDPR DPA, annual pen test | Enterprise procurement gate | Start at ~1k, certify by ~10k | Unlocks deals > $50k |
-| 12 | **Stay on OCI for compute; Cloudflare edge; R2 for objects** | OCI A1 is ~2–3x cheaper than AWS for this workload; R2 has zero egress | Ongoing | Keeps infra margin > 90% |
+| 1 | **Done 1 Oct 2026: AI assistant moved off Gemini 2.5 to Mistral Small 4** (with a fallback model chain). KIE.ai removed; OpenRouter calls retried 3x with backoff, then the next model | Gemini 2.5 retires **16 Oct 2026**; Mistral Small 4 won our eval on accuracy, speed and price | **Shipped** | Off a retiring model; one AI provider |
+| 2 | **Rules: 10s polling → ETag + long-poll (60s), server push for urgent changes** | 1M employees × 10s polling ≈ 73k req/s for data that rarely changes | Before 10k | 3x less API load |
+| 3 | **Screenshots: lossy WebP (q≈60, ≤1600 px)** | 417 KB → ~70 KB; still readable | Next agent release | 6x less screenshot storage and upload bandwidth |
+| 4 | **Events → ClickHouse** (Postgres keeps config, users, devices) | Event tables grow without bound; columnar is ~8x smaller and faster for reports | At 10k | Keeps Postgres small and fast |
+| 5 | **Kubernetes (OKE) + infrastructure as code** (Terraform/Helm); same Helm chart for every region | Repeatable regions, autoscaling, zero-downtime deploys | Between 1k and 10k | Prerequisite for multi-region |
+| 6 | **Data residency regions**: IN first, then EU (GDPR), then US | Enterprise and EU buyers require it; per-region cells | 2nd region at ~50–100k or first EU enterprise deal | Unlocks EU/US enterprise |
+| 7 | **Backups and DR**: PITR on Postgres, daily ClickHouse snapshots to R2 in another region, quarterly restore drills | A security product cannot lose evidence | From 1k | RPO ≤ 15 min, RTO ≤ 4 h |
+| 8 | **Compliance**: SOC 2 Type II, ISO 27001, DPDP Act and GDPR DPA, annual pen test | Enterprise procurement gate | Start at ~1k, certify by ~10k | Unlocks deals > $50k |
+| 9 | **Stay on OCI for compute; Cloudflare edge; R2 for objects** | OCI A1 is ~2–3x cheaper than AWS for this workload; R2 has zero egress | Ongoing | Keeps infra margin > 90% |
 
 ---
 
@@ -372,9 +341,7 @@ Blended across plans (mix shifts toward Enterprise as customers grow) and after 
 
 | Risk | Impact | Mitigation |
 |---|---|---|
-| AI model price or availability changes | Cost spikes or DLP AI outage | Retries + model fallback chain on OpenRouter (Mistral → Gemma/Gemini), models switchable by config, per-seat budgets, open-weights model we can self-host |
-| A big customer floods DLP (e.g. chat-heavy support teams) | AI cost per seat 3–5x higher | Fair-use caps per seat; pre-filter; Enterprise contract states limits |
-| Microsoft Purview "good enough" in M365 shops | Lost deals | Position on cross-platform (macOS/Linux), web + apps + DLP in one agent, faster rollout, price |
+| AI model price or availability changes | Cost spikes or AI assistant outage | Retries + model fallback chain on OpenRouter, models switchable by config |
 | Privacy law on monitoring (EU works councils, DPDP) | Monitoring add-on blocked | Opt-in per device, blur, retention controls, DPA templates, acceptable use policy (already published) |
 | OCI regional capacity | Can't scale a region | Helm/Terraform portable to AWS/GCP; model shows AWS still ~96% infra margin at 100k |
 | Discounting pressure | Margin erosion | Fixed bands; 45% floor; CEO approval beyond |
@@ -385,10 +352,10 @@ Blended across plans (mix shifts toward Enterprise as customers grow) and after 
 
 | Milestone | Pricing / business | Engineering |
 |---|---|---|
-| **Now → 1,000 users** | Publish pricing page with the 3 upgraded plans; self-serve checkout (Razorpay + Paddle); 14-day trial | Decision 1 done; decisions 2–3, 5; managed Postgres; backups |
-| **1k → 10k** | Start SOC 2 Type II; sales-assisted pilots; partner program | Kubernetes, ClickHouse, rules long-poll (decision 4), IaC |
+| **Now → 1,000 users** | Publish pricing page with the 3 upgraded plans; self-serve checkout (Razorpay + Paddle); 14-day trial | Decision 1 done; decision 3; managed Postgres; backups |
+| **1k → 10k** | Start SOC 2 Type II; sales-assisted pilots; partner program | Kubernetes, ClickHouse, rules long-poll (decision 2), IaC |
 | **10k → 100k** | ISO 27001; EU entity / DPA; first enterprise deals | 2nd region (EU or US), cell architecture, 24×7 on-call |
-| **100k → 500k** | Enterprise pricing desk; MSP channel | 3rd region; evaluate self-hosted classifier |
+| **100k → 500k** | Enterprise pricing desk; MSP channel | 3rd region |
 | **500k → 1M** | Global partners | 4th region; cost reviews per cell |
 
 ---
@@ -399,12 +366,12 @@ Blended across plans (mix shifts toward Enterprise as customers grow) and after 
 |---|---|---|---|
 | D1 | Pricing unit | Per user (≤ 3 devices); device license at 60% for shared machines | Per device; usage-based |
 | D2 | Plans | Essentials $4 / Business $9 / Enterprise $14 | 2 plans; à-la-carte modules (too complex to buy) |
-| D3 | India | ₹149 / ₹349 / ₹549 + GST | USD parity (uncompetitive); Seqrite parity (unsustainable for DLP/AI) |
+| D3 | India | ₹149 / ₹349 / ₹549 + GST | USD parity (uncompetitive); Seqrite parity (unsustainable) |
 | D4 | Discounts | 6 fixed bands, 45% floor, multi-year −5/−10% | Free negotiation (erodes price integrity) |
 | D5 | Billing | Annual default, monthly +20% | Monthly default |
 | D6 | Free tier | None; 14-day trial | Free ≤ 10 users (misuse risk for monitoring) |
-| D7 | AI | Mistral Small 4 via OpenRouter with retries + fallback chain; fair use per seat (100+10 Business, 200+20 Enterprise); self-host evaluated at 500k | Gemini 3.1 Flash-Lite as primary (1.7–2.5x dearer, weaker on vision); Chinese-hosted models (data residency); unlimited AI; per-scan billing |
-| D10 | Use of the AI saving | Keep list prices; double AI fair use; add audio/video DLP; AI assistant in Essentials | Cut Business to $8; keep the saving as margin only |
+| D7 | AI | Mistral Small 4 via OpenRouter with retries + fallback chain, for the AI assistant | Gemini 3.1 Flash-Lite as primary (1.7–2.5x dearer); Chinese-hosted models (data residency) |
+| D10 | Use of the AI saving | Keep list prices; AI assistant in Essentials | Cut Business to $8; keep the saving as margin only |
 | D8 | Infra | OCI compute + Cloudflare edge + R2 + managed Postgres + ClickHouse | All-AWS (2–3x compute cost) |
 | D9 | Regions | IN → EU → US → 4th; no traffic POPs | Own POP network (unnecessary for on-device enforcement) |
 
@@ -423,13 +390,6 @@ Blended across plans (mix shifts toward Enterprise as customers grow) and after 
 - dope.security: [dope.security](https://dope.security/post/zscaler-alternative-real-pricing-comparison-2026)
 - DNSFilter: [Control D](https://controld.com/blog/dnsfilter-pricing/), [G2](https://www.g2.com/products/dnsfilter/pricing)
 - CurrentWare: [CurrentWare store](https://www.currentware.com/store/)
-- Forcepoint: [Nightfall analysis](https://www.nightfall.ai/blog/forcepoint-dlp-pricing), [Capterra](https://www.capterra.com/p/170409/Forcepoint-DLP/)
-- Fortra Digital Guardian: [Vendr](https://www.vendr.com/marketplace/fortra), [G2](https://www.g2.com/products/fortra-dlp-formerly-digital-guardian/pricing)
-- Netwrix Endpoint Protector: [TrustRadius](https://www.trustradius.com/products/endpoint-protector-by-cososys/pricing), [Software Advice](https://www.softwareadvice.com/security/endpoint-protector-4-profile/)
-- Safetica: [Capterra](https://www.capterra.com/p/254806/Safetica-NXT/pricing/), [safetica.com](https://safetica.com/pricing)
-- Microsoft Purview: [comparedge](https://comparedge.com/tools/microsoft-purview/pricing), [Microsoft](https://www.microsoft.com/en-us/microsoft-365/enterprise/microsoft-365-plans-and-pricing)
-- Cyberhaven: [Vendr](https://www.vendr.com/marketplace/cyberhaven)
-- Nightfall: [nightfall.ai](https://www.nightfall.ai/pricing), [Vendr](https://www.vendr.com/marketplace/nightfall)
 - Teramind: [checkthat.ai](https://checkthat.ai/brands/teramind/pricing), [SaaSworthy](https://www.saasworthy.com/product/teramind/pricing)
 - Veriato: [veriato.com](https://veriato.com/veriato-pricing/), [SelectHub](https://www.selecthub.com/p/employee-monitoring-software/veriato/)
 - ActivTrak: [Capterra](https://www.capterra.com/p/135366/ActivTrak/), [Business News Daily](https://www.businessnewsdaily.com/15128-activtrak-review.html)
@@ -440,7 +400,7 @@ Blended across plans (mix shifts toward Enterprise as customers grow) and after 
 
 **Infrastructure prices**
 - AI models: [OpenRouter Mistral Small 4](https://openrouter.ai/mistralai/mistral-small-2603), [OpenRouter Gemini 3.1 Flash-Lite](https://openrouter.ai/google/gemini-3.1-flash-lite), [OpenRouter Gemma 4 26B](https://openrouter.ai/google/gemma-4-26b-a4b-it); prices read from the OpenRouter models API, 1 Oct 2026. Gemini 2.5 retirement: [CloudZero](https://www.cloudzero.com/blog/gemini-pricing/) (16 Oct 2026)
-- Model choice: internal eval on the production DLP and assistant prompts, 1 Oct 2026 (text 40/40, vision 14/14, assistant tools 8/8 for Mistral Small 4)
+- Model choice: internal eval on the production assistant prompts, 1 Oct 2026 (assistant tools 8/8 for Mistral Small 4)
 - Cloudflare R2: [egresscost](https://egresscost.com/cloudflare/), [mecanik](https://mecanik.dev/en/posts/cloudflare-r2-pricing-explained-real-costs-vs-s3-and-backblaze/)
 - OCI Ampere A1 and OKE: [Oracle](https://www.oracle.com/cloud/compute/arm/), [Oracle OKE pricing](https://www.oracle.com/cloud/cloud-native/kubernetes-engine/pricing/), [CloudZero](https://www.cloudzero.com/blog/oracle-cloud-pricing/)
 - AWS RDS: [Vantage](https://instances.vantage.sh/aws/rds/db.r7g.2xlarge), [AWS](https://aws.amazon.com/rds/pricing/)
@@ -448,6 +408,6 @@ Blended across plans (mix shifts toward Enterprise as customers grow) and after 
 **Internal measurements**
 - Production host spec, container footprint, database size: read on the production server, 1 Oct 2026.
 - Event, screenshot and AI-assistant volumes: read-only queries on the production database, 1 Oct 2026.
-- Agent intervals and DLP AI limits: `services/endpoint-agent/src/background.rs`, `services/dlp-service-rust/src/ai.rs`.
+- Agent intervals: `services/endpoint-agent/src/background.rs`.
 
 *Third-party competitor figures are estimates where vendors do not publish prices, and are labelled* est. *Re-check before quoting a competitor's price to a customer.*

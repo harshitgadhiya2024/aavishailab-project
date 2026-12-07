@@ -93,9 +93,6 @@ impl EnforcementGate {
     pub fn enforces_policy(&self) -> bool {
         self.mode() == Mode::Full
     }
-    pub fn enforces_dlp(&self) -> bool {
-        self.mode() == Mode::Full
-    }
     pub fn enforces_app_control(&self) -> bool {
         self.mode() == Mode::Full
     }
@@ -176,7 +173,6 @@ mod tests {
         assert_eq!(gate.mode(), Mode::Full);
         assert!(gate.intercepts());
         assert!(gate.enforces_policy());
-        assert!(gate.enforces_dlp());
         assert!(gate.enforces_app_control());
         assert!(gate.scans_downloads());
         assert!(gate.checks_threat_intel());
@@ -192,7 +188,6 @@ mod tests {
         assert_eq!(gate.mode(), Mode::Paused);
         assert!(!gate.intercepts());
         assert!(!gate.enforces_policy());
-        assert!(!gate.enforces_dlp());
         assert!(!gate.enforces_app_control());
         assert!(!gate.scans_downloads());
         assert!(!gate.checks_threat_intel());
@@ -208,7 +203,6 @@ mod tests {
         assert_eq!(gate.mode(), Mode::SecurityOnly);
         assert!(gate.intercepts());
         assert!(!gate.enforces_policy());
-        assert!(!gate.enforces_dlp());
         assert!(!gate.enforces_app_control());
         assert!(gate.scans_downloads());
         assert!(gate.checks_threat_intel());

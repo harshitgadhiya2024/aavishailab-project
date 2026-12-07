@@ -18,5 +18,9 @@ const nextConfig = {
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },
+  // Retired page: old bookmarks land on the overview instead of a 404.
+  async redirects() {
+    return [{ source: "/dashboard/dlp", destination: "/dashboard", permanent: false }];
+  },
 };
 module.exports = nextConfig;

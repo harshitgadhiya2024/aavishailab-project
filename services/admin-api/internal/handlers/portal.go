@@ -684,7 +684,7 @@ func (h *PortalHandler) ActivityStats(c *gin.Context) {
 
 	// One count per tab, so the employee sees where their activity is.
 	bySource := map[string]int64{}
-	for _, src := range []string{"web_gateway", "dlp", "application", "malware", "device_posture", "device"} {
+	for _, src := range []string{"web_gateway", "application", "malware", "device_posture", "device"} {
 		q := scope
 		q.AnyOf = activitySourceScope(src)
 		n, _ := st.CountEvents(ctx, q)

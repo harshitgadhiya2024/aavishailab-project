@@ -3,8 +3,8 @@ import {
   ChatsCircle,
   CheckCircle,
   Database,
-  Eye,
   Fingerprint,
+  Key,
   LinkSimple,
   Signature,
   UsersThree,
@@ -56,9 +56,9 @@ export function MidCta({ title, body }: { title: string; body: string }) {
 
 const SAFEGUARDS = [
   { I: Signature, title: "Signed policy", body: "Policy bundles are signed with Ed25519 and verified on the device before they are enforced." },
-  { I: UsersThree, title: "Isolated per company", body: "Every organisation's policy, devices and findings are scoped to that organisation and never mixed." },
+  { I: UsersThree, title: "Isolated per company", body: "Every organisation's policy, devices and events are scoped to that organisation and never mixed." },
   { I: Database, title: "Data residency", body: "Keep employee data in your own database and storage bucket, set from Settings." },
-  { I: Eye, title: "Monitor-only DLP", body: "Data loss prevention records findings and never blocks anyone's work." },
+  { I: Key, title: "Encrypted keys", body: "Per-organisation certificate authority keys are stored encrypted at rest." },
   { I: Fingerprint, title: "Two-factor for every admin", body: "Every sign-in needs a second factor: an emailed code or an authenticator app." },
   { I: LinkSimple, title: "Short-lived signed links", body: "Screenshots and files are only served through expiring links, to admins of the same organisation." },
 ];
@@ -140,7 +140,7 @@ export function EarlyAccess() {
 export const OBJECTIONS = [
   { q: "Do we need an appliance, VPN or network change?", a: "No. Enforcement happens on the device, so it works on any network with nothing to route." },
   { q: "How long does it take to get started?", a: "A pilot can be live in an afternoon. We recommend planning two to three weeks for a company-wide rollout." },
-  { q: "Will DLP block our employees' work?", a: "No. DLP is monitor-only. It records what sensitive data left and where, without interrupting work." },
+  { q: "Can employees get around it with a personal VPN?", a: "No. Known VPN clients, installers and proxy extensions are blocked by default on every enrolled device." },
   { q: "Is every employee screen-recorded?", a: "No. Aavishield takes periodic screenshots, not recordings, and only on devices your organisation chooses to monitor." },
   { q: "Who can see the data?", a: "Only authorised admins of your organisation. Data is never shared across organisations or sold." },
   { q: "How is Aavishield priced?", a: "Per enrolled device, billed annually, in rupees plus GST in India and in US dollars everywhere else. Current prices for every plan are on the pricing page, and every plan starts with a free pilot." },

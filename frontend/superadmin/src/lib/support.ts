@@ -8,7 +8,7 @@ export const STATUS: Record<string, { label: string; tone: string }> = {
 export const PRIORITIES = [
   { id: "normal", label: "Normal", hint: "A question or something that can wait a day" },
   { id: "high", label: "High", hint: "Something is broken for several people" },
-  { id: "urgent", label: "Urgent", hint: "Protection is down or sensitive data may be exposed" },
+  { id: "urgent", label: "Urgent", hint: "Protection is down or a threat is spreading" },
 ] as const;
 
 export function priorityTone(p: string) {

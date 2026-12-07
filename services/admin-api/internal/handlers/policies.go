@@ -22,64 +22,6 @@ func NewPolicyHandler(db *gorm.DB) *PolicyHandler {
 	return &PolicyHandler{db: db}
 }
 
-// TestDLP handles POST /dlp/test — the dashboard "test a sample" tool. It runs
-// a piece of pasted text through the org's DLP scoring (a specific policy if
-// policy_id is given, otherwise all enabled DLP policies) and returns the
-// score, band, and masked matches — so an admin can see exactly what a policy
-// would do before enforcing it. No content is persisted.
-func (h *PolicyHandler) TestDLP(c *gin.Context) {
-	orgID := c.GetString("scoped_org_id")
-	if orgID == "" {
-		c.JSON(http.StatusForbidden, gin.H{"error": "No organization context"})
-		return
-	}
-
-	var req struct {
-		Text        string `json:"text"`
-		PolicyID    string `json:"policy_id"`
-		Filename    string `json:"filename"`
-		ContentType string `json:"content_type"`
-	}
-	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid request"})
-		return
-	}
-
-	q := h.db.Where("org_id = ? AND type = ?", orgID, models.PolicyTypeDLP)
-	if req.PolicyID != "" {
-		// Testing a single policy — include it even if currently disabled, so
-		// an admin can validate a policy before turning it on.
-		q = q.Where("id = ?", req.PolicyID)
-	} else {
-		q = q.Where("enabled = true")
-	}
-	var policies []models.Policy
-	q.Order("priority ASC").Find(&policies)
-
-	filename := req.Filename
-	if filename == "" {
-		filename = "sample.txt"
-	}
-	contentType := req.ContentType
-	if contentType == "" {
-		contentType = "text/plain"
-	}
-
-	v := scanDLPContent(c.Request.Context(), orgID, filename, contentType, "test-sample", []byte(req.Text), policies)
-
-	c.JSON(http.StatusOK, gin.H{
-		"matched":     v.matched,
-		"score":       v.score,
-		"band":        v.band,
-		"action":      v.action,
-		"policy_name": v.policyName,
-		"detectors":   v.detectors,
-		"matches":     v.previews,
-		"reason":      v.reason,
-		"policies_evaluated": len(policies),
-	})
-}
-
 type PolicyRequest struct {
 	Name        string            `json:"name" binding:"required"`
 	Description string            `json:"description"`
@@ -100,10 +42,25 @@ func (r *PolicyRequest) resolvedType() models.PolicyType {
 }
 
 func (r *PolicyRequest) validate() error {
-	if r.resolvedType() == "" {
+	t := r.resolvedType()
+	if t == "" {
 		return fmt.Errorf("policy type is required")
 	}
+	if !supportedPolicyTypes[t] {
+		return fmt.Errorf("unsupported policy type %q", t)
+	}
 	return nil
+}
+
+// supportedPolicyTypes is every policy type that can still be created or
+// edited. The database enum may hold retired values; those are refused here.
+var supportedPolicyTypes = map[models.PolicyType]bool{
+	models.PolicyTypeURLCategory: true,
+	models.PolicyTypeDomain:      true,
+	models.PolicyTypeApplication: true,
+	models.PolicyTypeUSB:         true,
+	models.PolicyTypeTimeBased:   true,
+	models.PolicyTypeProcess:     true,
 }
 
 // List handles GET /policies
@@ -498,7 +455,6 @@ func (h *PolicyHandler) GetTypes(c *gin.Context) {
 		{"value": "domain", "label": "Domain Block/Allow", "description": "Block or allow specific domains"},
 		{"value": "application", "label": "Application Control", "description": "Block or allow specific applications"},
 		{"value": "usb", "label": "USB/Device Control", "description": "Control USB storage and peripheral devices"},
-		{"value": "dlp", "label": "Data Loss Prevention", "description": "Prevent sensitive data from being sent outside"},
 		{"value": "time_based", "label": "Time-Based Access", "description": "Restrict access during specific hours"},
 		{"value": "process", "label": "Process Control", "description": "Block specific system processes or commands"},
 	}

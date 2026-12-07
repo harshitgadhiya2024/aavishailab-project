@@ -14,7 +14,6 @@ description — and nothing else; everything else is here.
   fix and commit hash.
 - `features/` — one file per feature area, describing what it does today and
   linking to the bugs that shaped it:
-  - [features/dlp.md](features/dlp.md) — Data Loss Prevention
   - [features/web-gateway.md](features/web-gateway.md) — URL/domain filtering
   - [features/application-control.md](features/application-control.md) —
     blocking desktop apps

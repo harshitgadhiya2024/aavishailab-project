@@ -135,19 +135,6 @@ test("authenticated backend feature APIs respond with expected decisions", async
   );
   expect(threat.kind || threat.indicator).toBeTruthy();
 
-  const dlp = await expectJsonOK(
-    await request.post(`${API}/api/v1/dlp/test`, {
-      headers,
-      data: {
-        text: "Customer card 4111 1111 1111 1111, SSN 123-45-6789, secret api_key=sk_test_value",
-        filename: "sensitive.txt",
-        content_type: "text/plain",
-      },
-    }),
-    "DLP test",
-  );
-  expect(JSON.stringify(dlp).toLowerCase()).toMatch(/score|action|detector|finding|risk/);
-
   const casb = await expectJsonOK(
     await request.post(`${API}/api/v1/casb/app-control`, {
       headers,
@@ -189,7 +176,6 @@ test("company dashboard browser navigation covers major feature pages", async ({
     ["/dashboard/access-requests", /Access Requests/i],
     ["/dashboard/activity", /Security Activity|Blocked Activity/i],
     ["/dashboard/swg", /Web Gateway|SWG/i],
-    ["/dashboard/dlp", /Data Loss Prevention|DLP/i],
     ["/dashboard/shadow-it", /Shadow IT/i],
     ["/dashboard/casb", /CASB/i],
     ["/dashboard/devices", /Devices/i],
@@ -208,14 +194,6 @@ test("company dashboard browser navigation covers major feature pages", async ({
   await page.getByPlaceholder("https://example.com/path").fill("https://instagram.com/");
   await page.getByRole("button", { name: /^check$/i }).click();
   await expect(page.locator("body")).toContainText(/Blocked|Allowed/i, { timeout: 15_000 });
-
-  await page.goto(`${COMPANY}/dashboard/dlp`);
-  await page.getByPlaceholder(/Paste content to scan/i).fill("Card 4111 1111 1111 1111 with SSN 123-45-6789 and api_key=sk_test_value");
-  await Promise.all([
-    page.waitForResponse((r) => r.url().includes("dlp"), { timeout: 20_000 }).catch(() => null),
-    page.getByRole("button", { name: /scan sample/i }).click(),
-  ]);
-  await expect(page.locator("body")).toContainText(/Score|Decision|Blocked|Allowed|Risk/i, { timeout: 25_000 });
 
   await page.goto(`${COMPANY}/dashboard/casb`);
   await page.getByPlaceholder("App (optional)").fill("Dropbox");

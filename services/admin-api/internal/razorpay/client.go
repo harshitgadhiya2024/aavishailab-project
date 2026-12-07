@@ -26,7 +26,7 @@ const apiBase = "https://api.razorpay.com/v1"
 
 // Enabled reports whether Razorpay credentials are configured. Every caller
 // checks this first and fails open (billing features simply unavailable)
-// rather than erroring — matching threatintelclient/dlpclient's Enabled()
+// rather than erroring — matching threatintelclient's Enabled()
 // pattern for optional integrations.
 func Enabled() bool {
 	return os.Getenv("RAZORPAY_KEY_ID") != "" && os.Getenv("RAZORPAY_KEY_SECRET") != ""

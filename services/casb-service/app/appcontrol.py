@@ -3,8 +3,8 @@
 Decides allow / alert / block for a SaaS *activity* (upload, download, share,
 post, login) on a given app, using the app's category / sanction status / risk
 (as classified by shadowit-service). This is the inline-mode CASB: it runs on
-traffic the proxy already sees, layering app-aware control on top of the DLP
-and threat engines.
+traffic the proxy already sees, layering app-aware control on top of the threat
+engine.
 
 An org supplies its own ordered rules; if none match, a built-in default set
 applies (conservative: stop data leaving to unsanctioned or personal-transfer

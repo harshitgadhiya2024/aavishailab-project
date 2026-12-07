@@ -215,8 +215,7 @@ pub fn mitm_ca_trusted() -> bool {
 
 /// Test helper. Not `#[cfg(test)]`-gated: integration tests in `tests/`
 /// compile as a separate crate that can't see `#[cfg(test)]` items in this
-/// one (the same reason dlp-service-rust's `Config::for_test` isn't gated
-/// either — see that crate's config.rs for the fuller explanation).
+/// one.
 pub fn test_config() -> Config {
     Config {
         device_id: "11111111-1111-1111-1111-111111111111".to_string(),

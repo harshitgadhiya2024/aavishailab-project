@@ -110,7 +110,7 @@ export function ContactForm() {
                 </select>
               </Field>
             </div>
-            <Field id="message" label="What would you like to see?" hint="Optional. For example: AI tool governance, or DLP for Outlook.">
+            <Field id="message" label="What would you like to see?" hint="Optional. For example: AI tool governance, or blocking personal VPNs.">
               <textarea id="message" name="message" rows={4} className={`${field} h-auto resize-none py-3`} aria-describedby="message-hint" />
             </Field>
 

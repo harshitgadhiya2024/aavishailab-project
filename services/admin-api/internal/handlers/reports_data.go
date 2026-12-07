@@ -36,19 +36,10 @@ type reportEvent struct {
 	Policy    string
 	PolicyID  *uuid.UUID
 	Risk      float64
-	Service   string
-	Band      string
-	Kind      string
-	Detectors []string
 }
 
 func (e *reportEvent) incident() bool {
 	return e.Action == string(models.EventActionBlocked) || e.Action == string(models.EventActionAlerted)
-}
-
-// highDLP is a finding that would be blocked under a blocking policy.
-func (e *reportEvent) highDLP() bool {
-	return e.Category == "dlp" && (e.Band == "block" || e.Risk >= 80)
 }
 
 // controlOf maps an event to the control that produced it. VPN is carved out
@@ -56,8 +47,6 @@ func (e *reportEvent) highDLP() bool {
 // employee than a blocked chat app.
 func controlOf(category, operation, target string) string {
 	switch {
-	case category == "dlp":
-		return "dlp"
 	case category == "malware_detection" || category == "threat_intelligence":
 		return "threats"
 	case category == "vpn" || containsFold(operation, "vpn") ||
@@ -75,20 +64,6 @@ func containsFold(s, sub string) bool {
 	return strings.Contains(strings.ToLower(s), sub)
 }
 
-// dlpService is where sensitive data was going: the service DLP recognised
-// (Gmail, ChatGPT...), else the destination domain.
-func dlpService(meta map[string]any, domain string) string {
-	for _, k := range []string{"service", "app_name"} {
-		if s, _ := meta[k].(string); s != "" {
-			return s
-		}
-	}
-	if domain != "" {
-		return domain
-	}
-	return "Unknown"
-}
-
 func toReportEvent(ev *models.ActivityEvent) reportEvent {
 	r := reportEvent{
 		At: ev.Timestamp, Employee: ev.EmployeeID, Device: ev.DeviceID,
@@ -97,18 +72,6 @@ func toReportEvent(ev *models.ActivityEvent) reportEvent {
 		Policy: ev.PolicyName, PolicyID: ev.PolicyID, Risk: ev.RiskScore,
 	}
 	r.Control = controlOf(r.Category, r.Operation, r.Target)
-	r.Band, _ = ev.Metadata["band"].(string)
-	r.Kind, _ = ev.Metadata["content_kind"].(string)
-	if r.Category == "dlp" {
-		r.Service = dlpService(ev.Metadata, ev.TargetDomain)
-		if list, ok := ev.Metadata["detectors"].([]any); ok {
-			for _, d := range list {
-				if s, ok := d.(string); ok && s != "" {
-					r.Detectors = append(r.Detectors, s)
-				}
-			}
-		}
-	}
 	return r
 }
 
@@ -130,20 +93,16 @@ func (h *ReportHandler) loadReport(ctx context.Context, orgID string, w reportWi
 	}
 	org, _ := uuid.Parse(orgID)
 	q := dataplane.EventQuery{
-		OrgID:      org,
-		Since:      w.PrevStart,
-		Before:     w.End,
-		NotActions: dataplane.Strings(models.EventActionAllowed),
-		// Only what reports read: incidents, and DLP findings (which count
-		// even when only logged). Routine logged telemetry is left behind.
-		AnyOf: []dataplane.EventClause{
-			{Actions: dataplane.Strings(models.EventActionBlocked, models.EventActionAlerted)},
-			{Categories: []string{"dlp"}},
-		},
+		OrgID:  org,
+		Since:  w.PrevStart,
+		Before: w.End,
+		// Only what reports read: incidents. Routine logged telemetry is
+		// left behind.
+		Actions:   dataplane.Strings(models.EventActionBlocked, models.EventActionAlerted),
 		Ascending: true,
 		Limit:     maxReportEvents + 1,
 		Fields: []string{"employee_id", "device_id", "action", "category", "target", "target_domain",
-			"operation", "policy_id", "policy_name", "risk_score", "metadata", "timestamp"},
+			"operation", "policy_id", "policy_name", "risk_score", "timestamp"},
 	}
 	if w.EmployeeID != "" {
 		id, _ := uuid.Parse(w.EmployeeID)

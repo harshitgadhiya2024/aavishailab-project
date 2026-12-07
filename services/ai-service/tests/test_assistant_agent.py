@@ -88,22 +88,22 @@ async def test_answers_from_live_data_and_only_reads():
 @pytest.mark.asyncio
 async def test_export_report_becomes_a_download_card():
     def api(req):
-        assert req.url.path == "/api/v1/reports/dlp"
+        assert req.url.path == "/api/v1/reports/web"
         assert req.url.params["employee_id"] == "e1" and req.url.params["start"] == "2026-09-01"
-        return httpx.Response(200, json={"name": "Data protection", "total": 7,
+        return httpx.Response(200, json={"name": "Web filtering", "total": 7,
                                          "period": {"employee_name": "Riya Patel"},
-                                         "summary": [{"label": "Sensitive data incidents", "value": 7}]})
+                                         "summary": [{"label": "Blocked attempts", "value": 7}]})
 
     router = FakeRouter([
         [{"type": "tool_calls", "tool_calls": [call("export_report", {
-            "report_type": "dlp", "employee_id": "e1", "start": "2026-09-01", "end": "2026-09-30"})]}],
-        [{"type": "content", "text": "Riya had **7** DLP incidents in September. Download it below."}],
+            "report_type": "web", "employee_id": "e1", "start": "2026-09-01", "end": "2026-09-30"})]}],
+        [{"type": "content", "text": "Riya had **7** blocked websites in September. Download it below."}],
     ])
     a = make_agent(router, api)
-    events = await collect(a, [{"role": "user", "content": "Riya's DLP report for September"}])
+    events = await collect(a, [{"role": "user", "content": "Riya's web filtering report for September"}])
     await a.close()
     att = next(e for e in events if e["type"] == "attachment")["report"]
-    assert att["type"] == "dlp" and att["employee_name"] == "Riya Patel" and att["rows"] == 7
+    assert att["type"] == "web" and att["employee_name"] == "Riya Patel" and att["rows"] == 7
     assert att["start"] == "2026-09-01" and att["end"] == "2026-09-30" and att["tz"] == "Asia/Kolkata"
 
 
@@ -124,7 +124,7 @@ async def test_provider_reassembles_streamed_tool_calls():
     sse = "\n".join("data: " + json.dumps(d) for d in [
         {"choices": [{"delta": {"content": "Hi"}}]},
         {"choices": [{"delta": {"tool_calls": [{"index": 0, "id": "call_a", "function": {"name": "get_", "arguments": '{"con'}}]}}]},
-        {"choices": [{"delta": {"tool_calls": [{"index": 0, "function": {"name": "incidents", "arguments": 'trol":"dlp"}'}}]}}]},
+        {"choices": [{"delta": {"tool_calls": [{"index": 0, "function": {"name": "incidents", "arguments": 'trol":"web"}'}}]}}]},
     ]) + "\ndata: [DONE]\n"
     p = LLMProvider(ProviderConfig(name="t", base_url="http://llm", api_key="k", default_model="m"))
     p._client = httpx.AsyncClient(transport=httpx.MockTransport(lambda r: httpx.Response(200, text=sse)))
@@ -132,7 +132,7 @@ async def test_provider_reassembles_streamed_tool_calls():
     assert events[0] == {"type": "content", "text": "Hi"}
     tc = events[1]["tool_calls"][0]
     assert tc["id"] == "call_a" and tc["function"]["name"] == "get_incidents"
-    assert json.loads(tc["function"]["arguments"]) == {"control": "dlp"}
+    assert json.loads(tc["function"]["arguments"]) == {"control": "web"}
 
 
 # ─── Case-insensitive / fuzzy employee lookup + quick actions ────────────────

@@ -35,7 +35,6 @@ pytest_svc() {  # pytest_svc <label> <dir>
   [ -x "$py" ] || py="python3"
   run "$label" "$dir" env PYTHONPATH=. "$py" -m pytest -q
 }
-pytest_svc "dlp-service (py)"     "services/dlp-service"
 pytest_svc "malware-service (py)" "services/malware-service"
 pytest_svc "casb-service (py)"    "services/casb-service"
 

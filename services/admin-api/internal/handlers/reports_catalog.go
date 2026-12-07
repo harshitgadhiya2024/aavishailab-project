@@ -34,10 +34,9 @@ type reportMeta struct {
 var reportCatalog = []reportMeta{
 	{"executive", "Overview", "Executive summary", "Protection status, incidents by control and change vs the previous period. The one to send to management.", "layout-dashboard"},
 	{"incidents", "Security", "All incidents", "Every blocked or flagged event, with employee, device, control and policy. Your audit log.", "shield"},
-	{"dlp", "Security", "Data protection", "Sensitive data leaving the company: which service, what kind of data, how severe, and who.", "file-warning"},
 	{"web", "Security", "Web filtering", "Blocked websites by domain and category, and who tried to reach them.", "globe"},
 	{"apps", "Security", "Application control", "Blocked applications and VPN bypass attempts, by app and by employee.", "app-window"},
-	{"employee-risk", "People & devices", "Employee risk", "Incidents per employee, broken down by control, ranked by severity.", "users"},
+	{"employee-risk", "People & devices", "Employee risk", "Incidents per employee, broken down by control, ranked by incident count.", "users"},
 	{"employee-activity", "People & devices", "Employee activity", "Tracked and active hours, activity level and screenshots per employee.", "clock"},
 	{"devices", "People & devices", "Device compliance", "Every device with agent status, last check-in and security settings that are turned off, plus employees with no device.", "monitor"},
 	{"policies", "Governance", "Policy effectiveness", "Which policies fire and how often, so you can tune or retire them.", "file-text"},
@@ -105,7 +104,7 @@ func (h *ReportHandler) Report(c *gin.Context) {
 	// Reports built from activity share one scan of the period.
 	var d *reportData
 	switch reportType {
-	case "executive", "incidents", "dlp", "web", "apps", "employee-risk", "policies":
+	case "executive", "incidents", "web", "apps", "employee-risk", "policies":
 		var err error
 		if d, err = h.loadReport(c.Request.Context(), orgID, w); err != nil {
 			respondStoreError(c, err)
@@ -123,8 +122,6 @@ func (h *ReportHandler) Report(c *gin.Context) {
 			ctrl = ""
 		}
 		t = h.incidentsReport(d, w, ctrl, limit)
-	case "dlp":
-		t = h.dlpReport(d, w, limit)
 	case "web":
 		t = webReport(d, w, limit)
 	case "apps":
@@ -393,10 +390,6 @@ type incidentRow struct {
 	Action    string
 	Policy    string
 	Risk      float64
-	Service   string
-	Band      string
-	Detectors string
-	Kind      string
 }
 
 // incidentRows lists incidents newest first; keep narrows them.
@@ -412,10 +405,6 @@ func (h *ReportHandler) incidentRows(d *reportData, keep func(*reportEvent) bool
 		r := incidentRow{
 			Timestamp: e.At, Control: e.Control, Target: e.Target, Domain: e.Domain,
 			Operation: e.Operation, Action: e.Action, Policy: e.Policy, Risk: e.Risk,
-			Service: e.Service, Band: e.Band, Kind: e.Kind,
-		}
-		if e.Category == "dlp" && r.Service == "" {
-			r.Service = "Unknown"
 		}
 		if e.Employee != nil {
 			p := people[*e.Employee]
@@ -423,13 +412,6 @@ func (h *ReportHandler) incidentRows(d *reportData, keep func(*reportEvent) bool
 		}
 		if e.Device != nil {
 			r.Hostname = hosts[*e.Device]
-		}
-		if len(e.Detectors) > 0 {
-			names := make([]string, len(e.Detectors))
-			for i, id := range e.Detectors {
-				names[i] = detectorLabel(id)
-			}
-			r.Detectors = strings.Join(names, ", ")
 		}
 		rows = append(rows, r)
 	}
@@ -480,44 +462,6 @@ func (h *ReportHandler) incidentsReport(d *reportData, w reportWindow, ctrl stri
 		Charts: []reportChart{
 			{"trend", "Incidents over time", trend(d, w, keep)},
 			{"bars", "Incidents by control", sortedLabels(byControl)},
-		},
-	}
-}
-
-func (h *ReportHandler) dlpReport(d *reportData, w reportWindow, limit int) reportTable {
-	rows := h.incidentRows(d, func(e *reportEvent) bool { return e.Category == "dlp" }, limit)
-	out := make([][]any, 0, len(rows))
-	high, people := 0, map[string]bool{}
-	for _, r := range rows {
-		sev := "Medium"
-		if r.Band == "block" || r.Risk >= 80 {
-			sev = "High"
-			high++
-		}
-		kind := strings.ReplaceAll(r.Kind, "-", " ")
-		out = append(out, []any{
-			w.fmtTime(r.Timestamp), r.Name, r.Email, r.Service, r.Domain, sev, r.Detectors, kind, r.Policy, int(r.Risk),
-		})
-		if r.Email != "" {
-			people[r.Email] = true
-		}
-	}
-	services := dlpServices(d, 10)
-	svc := make([]labelCount, 0, len(services))
-	for _, s := range services {
-		svc = append(svc, labelCount{s.Service, s.Count})
-	}
-	return reportTable{
-		Columns: []string{"Time", "Employee", "Email", "Sent to", "Site", "Severity", "Data found", "Content", "Policy", "Score"},
-		Rows:    out,
-		Summary: []summaryItem{
-			{"Sensitive data incidents", len(out), ""},
-			{"High severity", high, "would be blocked under a blocking policy"},
-			{"Employees involved", len(people), ""},
-		},
-		Charts: []reportChart{
-			{"bars", "Where sensitive data went", svc},
-			{"bars", "What kind of data", dlpTypes(d, 10)},
 		},
 	}
 }
@@ -594,7 +538,7 @@ func (h *ReportHandler) employeeRiskReport(orgID string, d *reportData, w report
 		if strings.TrimSpace(name) == "" {
 			name = u.Email
 		}
-		out = append(out, []any{name, u.Email, u.Department, u.Incidents, u.HighDLP, u.DLP, u.Web, u.Apps, u.VPN, u.Threats, u.Devices, w.fmtTime(u.LastSeen)})
+		out = append(out, []any{name, u.Email, u.Department, u.Incidents, u.Web, u.Apps, u.VPN, u.Threats, u.Devices, w.fmtTime(u.LastSeen)})
 		if len(bars) < 10 {
 			bars = append(bars, labelCount{name, u.Incidents})
 		}
@@ -602,7 +546,7 @@ func (h *ReportHandler) employeeRiskReport(orgID string, d *reportData, w report
 	var employees int64
 	h.db.Raw(`SELECT COUNT(*) FROM employees WHERE org_id = ? AND deleted_at IS NULL`, orgID).Scan(&employees)
 	return reportTable{
-		Columns: []string{"Employee", "Email", "Department", "Incidents", "High-severity data", "Data protection", "Web", "Apps", "VPN", "Threats", "Device health", "Last incident"},
+		Columns: []string{"Employee", "Email", "Department", "Incidents", "Web", "Apps", "VPN", "Threats", "Device health", "Last incident"},
 		Rows:    out,
 		Summary: []summaryItem{
 			{"Employees with incidents", len(out), fmt.Sprintf("of %d employees", employees)},

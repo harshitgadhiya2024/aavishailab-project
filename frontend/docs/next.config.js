@@ -11,6 +11,11 @@ const securityHeaders = [
 const nextConfig = {
   output: 'standalone',
   images: { unoptimized: true },
+  // This page documented a feature that was removed; send old links to the
+  // closest page that still exists.
+  async redirects() {
+    return [{ source: '/company/dlp', destination: '/company/web-security', permanent: true }]
+  },
   async headers() {
     return [{ source: '/:path*', headers: securityHeaders }]
   },

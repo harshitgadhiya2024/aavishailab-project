@@ -330,7 +330,6 @@ const (
 	PolicyTypeDomain      PolicyType = "domain"
 	PolicyTypeApplication PolicyType = "application"
 	PolicyTypeUSB         PolicyType = "usb"
-	PolicyTypeDLP         PolicyType = "dlp"
 	PolicyTypeTimeBased   PolicyType = "time_based"
 	PolicyTypeProcess     PolicyType = "process"
 
@@ -430,7 +429,6 @@ type MITMRefusal struct {
 	Host        string    `gorm:"not null;uniqueIndex:idx_mitm_refusal_device_host" json:"host"`
 	Domain      string    `gorm:"not null;index" json:"domain"`
 	Reason      string    `json:"reason"`
-	DLPRelevant bool      `gorm:"not null;default:false" json:"dlp_relevant"`
 	Categorised bool      `gorm:"not null;default:false" json:"categorised"`
 	Count       int       `gorm:"not null;default:1" json:"count"`
 	FirstSeen   time.Time `gorm:"not null" json:"first_seen"`
@@ -663,7 +661,7 @@ type AgentToken struct {
 	CreatedAt  time.Time  `json:"created_at"`
 }
 
-// ─── SSL Inspection CA (per-org, for DLP over HTTPS) ──────────────────────────
+// ─── SSL Inspection CA (per-org, for HTTPS block pages & download scanning) ──
 // Each org gets its own root CA so a compromised/lost device only ever
 // exposes trust for that one org's traffic, and uninstalling Aavishield from
 // an org is exactly "stop trusting/using this CA" — never a platform-wide
@@ -693,9 +691,6 @@ type OrgCACert struct {
 //	                                               rules skip this employee
 //	browser_extension  Resource = extension id    → no longer flagged for them
 //	download           Resource = file sha256     → that exact file is let through
-//	dlp                Resource = the incident id → recorded as a justified
-//	                                               business send (DLP is monitor-
-//	                                               only, so nothing is unblocked)
 //
 // Revoking an approved request removes the exception again.
 
@@ -715,7 +710,6 @@ const (
 	AccessKindApplication AccessRequestKind = "application"
 	AccessKindExtension   AccessRequestKind = "browser_extension"
 	AccessKindDownload    AccessRequestKind = "download"
-	AccessKindDLP         AccessRequestKind = "dlp"
 )
 
 type AccessRequest struct {

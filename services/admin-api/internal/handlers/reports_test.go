@@ -35,7 +35,7 @@ func TestParseWindowWholeDaysInZone(t *testing.T) {
 	if !w.PrevEnd.Equal(w.Start) || w.End.Sub(w.Start) != w.PrevEnd.Sub(w.PrevStart) {
 		t.Fatal("previous window must be the equal-length span right before")
 	}
-	if got := exportFilename("dlp", w, "csv"); got != "aavishield_dlp_2026-09-01_to_2026-09-30.csv" {
+	if got := exportFilename("web", w, "csv"); got != "aavishield_web_2026-09-01_to_2026-09-30.csv" {
 		t.Fatalf("filename = %q", got)
 	}
 }
@@ -87,7 +87,7 @@ func TestFmtDuration(t *testing.T) {
 func TestWriteXLSXProducesAWorkbook(t *testing.T) {
 	var buf bytes.Buffer
 	err := writeXLSX(&buf, []xlsxSheet{
-		{Name: "Summary", Rows: [][]any{{"Report", "Data protection"}}},
+		{Name: "Summary", Rows: [][]any{{"Report", "Web filtering"}}},
 		{Name: "Data", Header: true, Rows: [][]any{{"Employee", "Incidents"}, {"Ananya <&>", 3}}},
 	})
 	if err != nil {
@@ -129,14 +129,6 @@ func TestColName(t *testing.T) {
 	}
 }
 
-func TestDetectorLabel(t *testing.T) {
-	for in, want := range map[string]string{"ai_text": "AI-detected text", "pan_india": "PAN (India)", "new_thing": "New thing", "": ""} {
-		if got := detectorLabel(in); got != want {
-			t.Errorf("detectorLabel(%q) = %q, want %q", in, got, want)
-		}
-	}
-}
-
 func TestSettingWording(t *testing.T) {
 	if n, fix := settingFor("firewall", "darwin"); n != "Firewall" || !strings.Contains(fix, "System Settings") {
 		t.Errorf("mac firewall = %q / %q", n, fix)
@@ -160,7 +152,7 @@ func TestWindowEmployeeFilter(t *testing.T) {
 	}
 	w.EmployeeName = "Riya Patel"
 	w.Loc = time.UTC
-	if got := exportFilename("dlp", w, "csv"); !strings.Contains(got, "dlp_riya-patel_") {
+	if got := exportFilename("web", w, "csv"); !strings.Contains(got, "web_riya-patel_") {
 		t.Fatalf("filename = %q", got)
 	}
 }

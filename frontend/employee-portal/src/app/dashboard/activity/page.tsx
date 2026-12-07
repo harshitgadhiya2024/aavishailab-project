@@ -5,7 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useSession } from "next-auth/react";
 import {
-  Activity as ActivityIcon, AppWindow, Bug, CheckCircle2, Clock, Download, FileWarning, Globe,
+  Activity as ActivityIcon, AppWindow, Bug, CheckCircle2, Clock, Download, Globe,
   KeyRound, Laptop, Loader2, Lock, Puzzle, Search, ShieldAlert, ShieldCheck, Wifi, WifiOff, X, XCircle,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -31,13 +31,12 @@ const SOURCES = [
   { label: "All", value: "" },
   { label: "Web Gateway", value: "web_gateway" },
   { label: "Applications", value: "application" },
-  { label: "DLP", value: "dlp" },
   { label: "Downloads", value: "malware" },
   { label: "Device posture", value: "device_posture" },
   { label: "Devices", value: "device" },
 ];
 
-type Kind = "website" | "application" | "browser_extension" | "download" | "dlp";
+type Kind = "website" | "application" | "browser_extension" | "download";
 type RequestStatus = "pending" | "approved" | "denied" | "revoked";
 
 type Access = { kind: Kind; label: string; status?: RequestStatus; request_id?: string; note?: string };
@@ -91,10 +90,6 @@ const KIND: Record<Kind, { noun: string; icon: React.ElementType; button: string
     noun: "Download", icon: Download, button: "Request release",
     effect: "If approved, this exact file (matched by its fingerprint) can be downloaded. Any other file is still scanned.",
   },
-  dlp: {
-    noun: "Data sharing", icon: FileWarning, button: "Explain",
-    effect: "Nothing was blocked. Your explanation is recorded with this event so your company can mark it as a legitimate business need.",
-  },
 };
 
 const STATUS_BADGE: Record<RequestStatus, { label: string; cls: string; icon: React.ElementType }> = {
@@ -116,10 +111,6 @@ function describe(ev: ActivityEvent): { icon: React.ElementType; primary: string
   const meta = ev.metadata ?? {};
   if (cat === "malware" || cat === "malware_detection") {
     return { icon: Bug, primary: ev.target || "Downloaded file", secondary: ev.target_domain };
-  }
-  if (cat === "dlp") {
-    const dest = meta.service || meta.destination || meta.app_name || ev.target_app || ev.target_domain || "Unknown destination";
-    return { icon: FileWarning, primary: `${ev.operation || "Data sent"} to ${dest}`, secondary: ev.target || meta.site };
   }
   if (cat === "device_posture") {
     return { icon: Laptop, primary: "Device security check", secondary: ev.policy_name };
@@ -143,10 +134,6 @@ function describe(ev: ActivityEvent): { icon: React.ElementType; primary: string
 
 /** Why it happened, in plain words. */
 function reasonOf(ev: ActivityEvent): string {
-  if (ev.category === "dlp") {
-    const matches: string[] = Array.isArray(ev.metadata?.matches) ? ev.metadata!.matches : [];
-    return matches[0] || ev.policy_name || "Sensitive data detected";
-  }
   return (ev.policy_name || "Company policy").replace(/^Policy:\s*/, "");
 }
 
@@ -161,7 +148,7 @@ function ActivityContent() {
   const [limit, setLimit] = useState(25);
   const [days, setDays] = useState(7);
   const [search, setSearch] = useState("");
-  // Deep links from the dashboard (?source=dlp, ?action=blocked) open the
+  // Deep links from the dashboard (?source=web_gateway, ?action=blocked) open the
   // matching tab and filter; anything unrecognised is ignored.
   const [actionFilter, setActionFilter] = useState(() => {
     const a = params.get("action") ?? "";
@@ -444,12 +431,12 @@ function AccessCell({ ev, onRequest }: { ev: ActivityEvent; onRequest: () => voi
     }
     return <span className="text-subtle">—</span>;
   }
-  const kind = KIND[a.kind];
+  const kind = KIND[a.kind] ?? KIND.website;
   if (a.status === "pending" || a.status === "approved") {
     const b = STATUS_BADGE[a.status];
     return (
       <span className={cn("inline-flex items-center gap-1 px-2 py-0.5 rounded-[4px] text-xs font-medium", b.cls)}>
-        <b.icon className="w-3 h-3" /> {a.kind === "dlp" && a.status === "approved" ? "Approved" : b.label}
+        <b.icon className="w-3 h-3" /> {b.label}
       </span>
     );
   }
@@ -470,14 +457,14 @@ function AccessCell({ ev, onRequest }: { ev: ActivityEvent; onRequest: () => voi
 
 function RequestDialog({ ev, onClose, onSent }: { ev: ActivityEvent; onClose: () => void; onSent: () => void }) {
   const a = ev.access!;
-  const kind = KIND[a.kind];
+  const kind = KIND[a.kind] ?? KIND.website;
   const [reason, setReason] = useState("");
   const tooShort = reason.trim().length < 5;
 
   const send = useMutation({
     mutationFn: () => portalApi.requestAccess({ event_id: ev.id, reason: reason.trim() }),
     onSuccess: () => {
-      toast.success(a.kind === "dlp" ? "Explanation sent to your company" : "Request sent. Your company has been notified.");
+      toast.success("Request sent. Your company has been notified.");
       onSent();
     },
     onError: (e: any) => toast.error(e.response?.data?.error ?? "Could not send the request"),
@@ -500,7 +487,7 @@ function RequestDialog({ ev, onClose, onSent }: { ev: ActivityEvent; onClose: ()
             </span>
             <div>
               <h3 id="request-title" className="font-semibold text-foreground">
-                {a.kind === "dlp" ? "Explain this data transfer" : `${kind.button}: ${kind.noun.toLowerCase()}`}
+                {`${kind.button}: ${kind.noun.toLowerCase()}`}
               </h3>
               <p className="text-xs text-muted-foreground mt-0.5">Sent to your company&apos;s admins for review</p>
             </div>
@@ -515,12 +502,10 @@ function RequestDialog({ ev, onClose, onSent }: { ev: ActivityEvent; onClose: ()
         </dl>
 
         <label htmlFor="request-reason" className="block text-sm font-medium text-foreground mt-5 mb-1.5">
-          {a.kind === "dlp" ? "Why did you send this?" : "Why do you need it?"} <span className="text-danger">*</span>
+          Why do you need it? <span className="text-danger">*</span>
         </label>
         <textarea id="request-reason" autoFocus value={reason} onChange={e => setReason(e.target.value.slice(0, 1000))} rows={4}
-          placeholder={a.kind === "dlp"
-            ? "e.g. Sending the signed offer letter to the new joiner, approved by HR"
-            : "e.g. I need the payroll portal to download salary slips for the finance team"}
+          placeholder="e.g. I need the payroll portal to download salary slips for the finance team"
           className="w-full border border-border rounded-lg px-3 py-2 text-sm bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-brand-500" />
         <div className="flex justify-between text-[11px] text-subtle mt-1">
           <span>{tooShort ? "A few words at least" : " "}</span>

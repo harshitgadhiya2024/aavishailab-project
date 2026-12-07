@@ -144,7 +144,7 @@ const COL = "flex min-h-0 flex-col p-10";
 const OVERVIEW = {
   name: "Platform",
   headline: "Every control your devices need, in one agent.",
-  short: "Web, DLP, apps, VPNs, malware, posture and activity monitoring. Turn each one on when you are ready.",
+  short: "Web, apps, VPNs, malware, posture and activity monitoring. Turn each one on when you are ready.",
   href: "/platform",
   cta: "Explore platform",
 } as const;
@@ -160,7 +160,7 @@ export function PlatformMenu({ onNavigate }: { onNavigate: () => void }) {
     <MegaPanel>
       <div className={TAB}>
         <div className={COL}>
-          <ColumnLabel>Seven controls</ColumnLabel>
+          <ColumnLabel>Six controls</ColumnLabel>
           <ul>
             {modules.map((m) => (
               <li key={m.slug}>
@@ -213,7 +213,7 @@ export function SolutionsMenu({ onNavigate }: { onNavigate: () => void }) {
   const [hover, setHover] = useState<SolutionsPreview>({ kind: "all" });
   return (
     <MegaPanel>
-      {/* Names only (no hints) so the nine problems fit a small laptop in one column. */}
+      {/* Names only (no hints) so the eight problems fit a small laptop in one column. */}
       <div className={TAB}>
         <div className={COL}>
           <ColumnLabel>By problem</ColumnLabel>

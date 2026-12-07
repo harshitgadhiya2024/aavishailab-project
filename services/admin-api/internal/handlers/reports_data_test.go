@@ -11,7 +11,6 @@ import (
 // controlOf replaces the controlSQL CASE expression; these are its branches.
 func TestControlOf(t *testing.T) {
 	cases := []struct{ category, operation, target, want string }{
-		{"dlp", "", "", "dlp"},
 		{"malware_detection", "", "", "threats"},
 		{"threat_intelligence", "", "", "threats"},
 		{"vpn", "", "", "vpn"},
@@ -39,21 +38,6 @@ func TestSiteCategory(t *testing.T) {
 	}
 }
 
-func TestDLPService(t *testing.T) {
-	if got := dlpService(map[string]any{"service": "Gmail", "app_name": "Chrome"}, "mail.google.com"); got != "Gmail" {
-		t.Errorf("got %q", got)
-	}
-	if got := dlpService(map[string]any{"app_name": "Slack"}, "slack.com"); got != "Slack" {
-		t.Errorf("got %q", got)
-	}
-	if got := dlpService(nil, "x.com"); got != "x.com" {
-		t.Errorf("got %q", got)
-	}
-	if got := dlpService(nil, ""); got != "Unknown" {
-		t.Errorf("got %q", got)
-	}
-}
-
 func reportFixture() (*reportData, reportWindow) {
 	loc := time.UTC
 	start := time.Date(2026, 9, 1, 0, 0, 0, 0, loc)
@@ -69,8 +53,7 @@ func reportFixture() (*reportData, reportWindow) {
 		ev(0, models.EventActionBlocked, "", "", "facebook.com", &a, nil),
 		ev(0, models.EventActionBlocked, "", "", "facebook.com", &b, nil),
 		ev(1, models.EventActionBlocked, "", "", "youtube.com", &a, nil),
-		ev(1, models.EventActionAlerted, "dlp", "", "mail.google.com", &a, map[string]any{"band": "block", "service": "Gmail", "detectors": []any{"credit_card", "aadhaar"}}),
-		ev(2, models.EventActionLogged, "dlp", "", "chat.openai.com", &b, map[string]any{"service": "ChatGPT", "detectors": []any{"credit_card"}}),
+		ev(1, models.EventActionAlerted, "malware_detection", "setup.exe", "", &a, nil),
 		ev(2, models.EventActionBlocked, "application_control", "NordVPN", "", &b, nil),
 		ev(2, models.EventActionLogged, "device", "laptop", "", nil, nil), // context, not an incident
 	}}
@@ -88,7 +71,7 @@ func TestReportAggregations(t *testing.T) {
 	for _, s := range stats {
 		byID[s.ID] = s
 	}
-	if byID["web"].Count != 3 || byID["web"].Blocked != 3 || byID["dlp"].Alerted != 1 || byID["vpn"].Count != 1 {
+	if byID["web"].Count != 3 || byID["web"].Blocked != 3 || byID["threats"].Alerted != 1 || byID["vpn"].Count != 1 {
 		t.Fatalf("unexpected control stats: %+v", byID)
 	}
 	if byID["web"].Delta == nil || *byID["web"].Delta != 50 {
@@ -105,23 +88,6 @@ func TestReportAggregations(t *testing.T) {
 		t.Fatalf("top apps = %+v", apps)
 	}
 
-	// DLP figures include logged findings, not just incidents.
-	svc := dlpServices(d, 10)
-	if len(svc) != 2 || svc[0].Count != 1 {
-		t.Fatalf("dlp services = %+v", svc)
-	}
-	high := 0
-	for _, s := range svc {
-		high += s.High
-	}
-	if high != 1 {
-		t.Fatalf("high-severity DLP = %d, want 1", high)
-	}
-	types := dlpTypes(d, 10)
-	if len(types) != 2 || types[0].Label != "Credit card" || types[0].Count != 2 {
-		t.Fatalf("dlp types = %+v", types)
-	}
-
 	tr := trend(d, w, nil)
 	if len(tr) != 3 {
 		t.Fatalf("trend has %d points, want one per day (3)", len(tr))
@@ -131,6 +97,6 @@ func TestReportAggregations(t *testing.T) {
 	}
 
 	if items := attention(d, health{}, stats); len(items) == 0 {
-		t.Fatal("a high-severity leak and a VPN attempt should need attention")
+		t.Fatal("a threat detection and a VPN attempt should need attention")
 	}
 }

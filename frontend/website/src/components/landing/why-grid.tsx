@@ -155,23 +155,24 @@ export function PolicyWidget() {
   );
 }
 
-/* 04: the upload completes, then the finding is flagged; work is not stopped. */
-function DlpWidget() {
+/* 04: a download streams in, is scanned in flight and stopped before it lands. */
+function DownloadWidget() {
   const { ref, t } = useTimeline(55, 54);
-  const pct = Math.min(100, Math.max(0, (t - 2) * 7));
+  const pct = Math.min(64, Math.max(0, (t - 2) * 5));
+  const blocked = t >= 18;
   return (
     <div ref={ref} className={`${widget} p-3`}>
       <div className="flex items-center gap-2.5 text-[12.5px]">
         <FilePdf size={18} weight="fill" className="shrink-0 text-danger" />
-        <span className="min-w-0 flex-1 truncate text-fg">vendor-contract.pdf</span>
-        <span className="font-mono text-[10px] uppercase text-[#1f7a3d]">{pct >= 100 ? "Sent" : `${pct}%`}</span>
+        <span className="min-w-0 flex-1 truncate text-fg">invoice_0932.pdf</span>
+        <span className="font-mono text-[10px] uppercase text-muted">{blocked ? "Stopped" : `${pct}%`}</span>
       </div>
       <div className="mt-2 h-1 overflow-hidden rounded-full bg-bg-2">
-        <div className="h-full bg-[#1f7a3d] transition-[width] duration-100" style={{ width: `${pct}%` }} />
+        <div className={`h-full transition-[width] duration-100 ${blocked ? "bg-danger" : "bg-brand"}`} style={{ width: `${pct}%` }} />
       </div>
       <div className="mt-2.5 flex h-[20px] items-center justify-between gap-2">
-        <span className="truncate text-[11.5px] text-muted">to drive.google.com</span>
-        <AnimatePresence>{t >= 22 && <motion.span {...POP}><StatePill state="flagged" /></motion.span>}</AnimatePresence>
+        <span className="truncate text-[11.5px] text-muted">{blocked ? "Trojan detected · risk 94" : "Scanning while it downloads"}</span>
+        <AnimatePresence>{blocked && <motion.span {...POP}><StatePill state="blocked" /></motion.span>}</AnimatePresence>
       </div>
     </div>
   );
@@ -254,8 +255,8 @@ export function WhyGrid() {
       <Reason i={2} n="03" title="Policy You Can Verify" body="Every policy bundle is signed with Ed25519 and checked on the device before it applies.">
         <PolicyWidget />
       </Reason>
-      <Reason i={3} n="04" title="DLP That Never Blocks Work" body="Uploads still go through. Aavishield records the file, the person and where it went.">
-        <DlpWidget />
+      <Reason i={3} n="04" title="Downloads Scanned In Flight" body="Files are checked while they transfer, so a malicious download never reaches the disk.">
+        <DownloadWidget />
       </Reason>
       <Reason i={4} n="05" title="VPNs Blocked By Default" body="Desktop VPNs, installers and browser extensions are stopped with zero setup.">
         <VpnWidget />

@@ -16,11 +16,6 @@ scrape_configs:
       - targets: ["ai-service:6002"]
     metrics_path: /metrics
 
-  - job_name: "dlp-service"
-    static_configs:
-      - targets: ["dlp-service:6200"]
-    metrics_path: /metrics
-
   - job_name: "malware-service"
     static_configs:
       - targets: ["malware-service:6210"]

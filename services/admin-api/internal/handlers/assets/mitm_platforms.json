@@ -90,7 +90,7 @@
         },
         {
           "group": "Content & collaboration",
-          "description": "Where company files actually move — usually left inspected so DLP can see uploads.",
+          "description": "Where company files actually move — usually left inspected so downloads are scanned and blocks show the company page.",
           "domains": [
             { "domain": "sharepoint.com", "note": "SharePoint Online (*.sharepoint.com)", "tags": ["storage"], "recommended": false },
             { "domain": "onedrive.live.com", "note": "OneDrive personal", "tags": ["storage"], "recommended": false },
@@ -185,7 +185,7 @@
       "groups": [
         {
           "group": "Client & realtime",
-          "description": "The desktop client pins certificates for its websocket; web upload paths are usually left inspected for DLP.",
+          "description": "The desktop client pins certificates for its websocket; web paths are usually left inspected.",
           "domains": [
             { "domain": "wss-primary.slack.com", "note": "Realtime websocket", "tags": ["pinned", "realtime"], "recommended": true },
             { "domain": "slack.com", "note": "Slack web + API (*.slack.com)", "tags": ["app"], "recommended": false },

@@ -46,7 +46,7 @@ func TestNormalizePolicyDomainDoesNotWidenScope(t *testing.T) {
 
 func TestActivitySourceScope(t *testing.T) {
 	// Every tab on the Activity page, plus the "All" case.
-	for _, name := range []string{"web_gateway", "swg", "dlp", "malware", "download", "application", "app_control", "device_posture", "posture", "device"} {
+	for _, name := range []string{"web_gateway", "swg", "malware", "download", "application", "app_control", "device_posture", "posture", "device"} {
 		if activitySourceScope(name) == nil {
 			t.Errorf("activitySourceScope(%q) returned nil — that tab would show every event", name)
 		}
@@ -61,7 +61,7 @@ func TestActivitySourceScope(t *testing.T) {
 	}
 }
 
-// The DLP and malware tabs must not overlap: a blocked download is download
+// The web gateway and malware tabs must not overlap: a blocked download is download
 // protection's event, not the web gateway's.
 func TestWebGatewayScopeExcludesOtherSources(t *testing.T) {
 	scope := activitySourceScope("web_gateway")
@@ -72,7 +72,7 @@ func TestWebGatewayScopeExcludesOtherSources(t *testing.T) {
 		t.Fatalf("expected one clause, got %d", len(scope))
 	}
 	excluded := scope[0].NotCategories
-	for _, want := range []string{"dlp", "malware", "device_posture", "application_control"} {
+	for _, want := range []string{"malware", "device_posture", "application_control"} {
 		found := false
 		for _, e := range excluded {
 			if e == want {

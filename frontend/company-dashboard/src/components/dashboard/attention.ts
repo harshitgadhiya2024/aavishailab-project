@@ -17,24 +17,22 @@ export type AttentionItem = {
   href: string;
   cta: string;
   primary?: boolean;
-  /** Short phrase for the headline sentence ("96 high-severity data leaks"). */
+  /** Short phrase for the headline sentence ("3 malware detections"). */
   phrase: string;
 };
 
 type SettingIssue = { off?: string[] };
-type DlpService = { service: string; count: number; high: number };
 
 const LAPTOP_ITEM = /\b(is|are) off on\b|more laptops? ha(s|ve) a security setting/i;
 
 // Lower is shown first among items of the same severity.
 const ORDER: Record<string, number> = {
-  "/dashboard/swg": 0, "/dashboard/dlp": 1, "/dashboard/activity": 2, "laptops": 3,
+  "/dashboard/swg": 0, "/dashboard/activity": 2, "laptops": 3,
   "/dashboard/access-requests": 4, "/dashboard/devices": 5, "/dashboard/employees": 6,
 };
 
 const CTA: Record<string, string> = {
   "/dashboard/swg": "Set up a policy",
-  "/dashboard/dlp": "Review leaks",
   "/dashboard/activity": "Review activity",
   "/dashboard/access-requests": "Review requests",
   "/dashboard/devices": "View devices",
@@ -47,7 +45,6 @@ export function groupAttention(
   items: ApiAttention[],
   laptopsWithIssues: number,
   settingIssues: SettingIssue[] = [],
-  dlpServices: DlpService[] = [],
 ): AttentionItem[] {
   const out: AttentionItem[] = [];
   let laptops = false;
@@ -64,11 +61,6 @@ export function groupAttention(
     };
     if (base === "/dashboard/swg") {
       item.primary = true;
-    }
-    if (base === "/dashboard/dlp") {
-      // Say where the worst of it went.
-      const worst = [...dlpServices].sort((x, y) => y.high - x.high)[0];
-      if (worst?.high) item.detail = `${worst.high.toLocaleString()} went to ${worst.service}. Sensitive data left through a monitored channel.`;
     }
     if (/malware|threat/i.test(a.title)) item.cta = "Review threats";
     out.push(item);

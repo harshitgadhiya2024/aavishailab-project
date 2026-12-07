@@ -3,14 +3,14 @@
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
-  AppWindow, Check, Download, FileWarning, Globe, Inbox, Loader2, Puzzle, RotateCcw, Search, X, XCircle,
+  AppWindow, Check, Download, Globe, Inbox, Loader2, Puzzle, RotateCcw, Search, X, XCircle,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Pagination } from "@/components/ui/Pagination";
 import { accessRequestApi } from "@/lib/api";
 import { cn, formatDateTime } from "@/lib/utils";
 
-type Kind = "website" | "application" | "browser_extension" | "download" | "dlp";
+type Kind = "website" | "application" | "browser_extension" | "download";
 type Status = "pending" | "approved" | "denied" | "revoked";
 
 type AccessRequest = {
@@ -37,8 +37,6 @@ const KIND: Record<Kind, { noun: string; icon: React.ElementType; approveEffect:
     approveEffect: "This extension is no longer flagged for this employee." },
   download: { noun: "Download", icon: Download, approveLabel: "Release file",
     approveEffect: "This exact file (matched by its SHA-256 fingerprint) is let through for this employee. Make sure it is safe: it was flagged as malware." },
-  dlp: { noun: "Data sharing", icon: FileWarning, approveLabel: "Mark justified",
-    approveEffect: "Nothing was blocked (DLP is monitor-only). Approving records this transfer as a legitimate business need." },
 };
 
 const STATUS_TABS: { value: string; label: string }[] = [
@@ -186,7 +184,7 @@ export default function AccessRequestsPage() {
                     </td>
                     <td className="px-5 py-4 whitespace-nowrap">
                       <span className={cn("px-2.5 py-1 rounded-[4px] text-xs font-medium capitalize", STATUS_BADGE[r.status] ?? "bg-elevated text-body")}>
-                        {r.kind === "dlp" && r.status === "approved" ? "justified" : r.status}
+                        {r.status}
                       </span>
                       {r.reviewed_at && <p className="text-[11px] text-subtle mt-1">{formatDateTime(r.reviewed_at)}</p>}
                     </td>
@@ -202,7 +200,7 @@ export default function AccessRequestsPage() {
                             <XCircle className="w-3.5 h-3.5" /> Deny
                           </button>
                         </div>
-                      ) : r.status === "approved" && r.kind !== "dlp" ? (
+                      ) : r.status === "approved" ? (
                         <button onClick={() => setDecision({ request: r, action: "revoke" })}
                           className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium border border-border text-body hover:bg-elevated">
                           <RotateCcw className="w-3.5 h-3.5" /> Revoke

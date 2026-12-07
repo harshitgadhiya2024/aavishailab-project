@@ -30,28 +30,6 @@ was exercised live and confirmed via the production activity log
 - The same page opened directly (`stripe.com`): blocked and logged once.
 - Verified via a scripted real-Chrome run and via manual browsing.
 
-### DLP — via real platforms
-All of these were sent through the actual product UI (not a test harness),
-by two different employees on two different Macs, and confirmed in
-production within seconds via a live database watch:
-- **Microsoft Teams** (desktop app): a message containing a card number —
-  recorded as "Message sent", destination "Microsoft Teams".
-- **Gmail** (browser): a sent email and a file upload, both containing
-  sensitive data — recorded as "Email sent" / "File upload", destination
-  "Gmail"; one was additionally flagged by the AI tier (semantic content,
-  not a pattern match).
-- **OneDrive** (via Teams): a photo (`driving licence.jpeg`) uploaded —
-  recorded with its real file name, AI vision classification fired.
-- **Outlook** (browser): a file upload containing a card number and
-  AI-flagged content — recorded correctly.
-- **Real files** (not synthetic strings): a text file, JSON, DOCX
-  (salary/PAN/card), a normal PDF, a PDF containing card/Aadhaar/PAN text,
-  a scanned/photographed PDF (Aadhaar, OCR'd), and a photographed credit
-  card (AI vision) — all correctly flagged; two unrelated "normal" files
-  (no sensitive content) correctly produced **no** incident.
-- **WhatsApp**: confirmed as a permanent, expected non-result — end-to-end
-  encryption means the agent only ever sees encrypted bytes. Not a bug.
-
 ### Application Control
 - WhatsApp, Telegram, MongoDB Compass, MySQLWorkbench, AWS VPN Client: each
   blocked, and confirmed to close within seconds of being opened —
@@ -78,8 +56,8 @@ production within seconds via a live database watch:
   after a fix landed mid-session; 2.8.9 is now published with further
   agent-side hardening — not yet installed/re-verified, since a
   server-side fix alone already made 2.8.8 fully correct).
-- Real consumer platforms (Teams, Gmail, Outlook, OneDrive, WhatsApp,
-  ChatGPT, MongoDB Compass, etc.), not stubs.
+- Real consumer apps and sites (WhatsApp, Telegram, MongoDB Compass,
+  Chrome, Edge, etc.), not stubs.
 - Confirmed via the actual production database/dashboard a customer would
   see, watched live during testing, not via a separate test log.
 
@@ -95,8 +73,7 @@ compile/pass unit tests, but — per the code's own doc comments — were
 **To get to green:** install `aavishield-agent-rust-2.8.9.msi` (from the
 employee portal, once a Windows employee account exists to enroll with) on
 a real Windows machine, and run through the same checklist as the macOS
-section above — Web Gateway, DLP (Teams/Gmail/Outlook desktop and web
-clients), Application Control, VPN Control, browser-already-open. Since the
+section above — Web Gateway, Application Control, VPN Control, browser-already-open. Since the
 agent code is frozen, this is expected to work identically to macOS unless
 a Windows-specific mechanism (the registry proxy, `taskkill`, process
 listing) turns out to behave differently in practice — if it does, that's

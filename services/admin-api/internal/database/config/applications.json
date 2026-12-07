@@ -185,7 +185,7 @@
       "vendor": "WeTransfer",
       "category": "file_sharing",
       "risk_level": 75,
-      "description": "Anonymous large-file transfer \u2014 a common exfiltration route.",
+      "description": "Anonymous large-file transfer service.",
       "process_names": [],
       "bundle_ids": [],
       "path_patterns": [],

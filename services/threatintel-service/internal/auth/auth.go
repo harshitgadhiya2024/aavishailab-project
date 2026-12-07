@@ -1,5 +1,5 @@
 // Package auth verifies the org-bound HMAC service token admin-api mints (same
-// scheme as dlp/malware services; separate secret). Stdlib only.
+// scheme as the malware service; separate secret). Stdlib only.
 //
 // Token: v1.<b64url(payload)>.<b64url(hmac_sha256(payload, secret))>
 //

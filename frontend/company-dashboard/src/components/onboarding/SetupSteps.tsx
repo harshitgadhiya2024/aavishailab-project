@@ -34,7 +34,7 @@ export function SetupSteps({ h }: { h: Health }) {
   const steps: Step[] = [
     { key: "employees", done: (h.employees ?? 0) > 0, icon: UserPlus, title: "Add your employees", body: "Import them from a CSV or add them one by one. Each person gets an invite to the employee portal.", time: "2 min", href: "/dashboard/employees", cta: "Add employees" },
     { key: "device", done: (h.devices ?? 0) > 0, icon: Laptop, title: "Enroll the first device", body: "Install the agent on your own laptop, or send an employee their enrollment link. The device appears here within a minute.", time: "3 min", href: "/dashboard/devices", cta: "Enroll a device" },
-    { key: "policy", done: (h.policies_enabled ?? 0) > 0, icon: ToggleRight, title: "Switch on a policy", body: "Pick what to block or watch: websites by category, apps, sensitive data. It applies to every enrolled device.", time: "1 min", href: "/dashboard/swg", cta: "Set up a policy" },
+    { key: "policy", done: (h.policies_enabled ?? 0) > 0, icon: ToggleRight, title: "Switch on a policy", body: "Pick what to block or watch: websites by category, apps, VPNs. It applies to every enrolled device.", time: "1 min", href: "/dashboard/swg", cta: "Set up a policy" },
   ];
   const doneCount = steps.filter(s => s.done).length;
   const current = Math.max(0, steps.findIndex(s => !s.done));

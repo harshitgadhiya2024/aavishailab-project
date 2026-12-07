@@ -28,7 +28,7 @@
     {
       "slug": "ai_tools",
       "name": "AI Tools",
-      "description": "Public AI chatbots, image generators, and general-purpose LLM products — often the biggest DLP exposure risk since employees can paste sensitive data directly into a prompt",
+      "description": "Public AI chatbots, image generators, and general-purpose LLM products",
       "risk_level": 2,
       "color": "#a855f7",
       "domains": [
@@ -126,7 +126,7 @@
     {
       "slug": "webmail_personal_email",
       "name": "Webmail / Personal Email",
-      "description": "Personal webmail providers — the primary DLP concern is an employee exfiltrating company data through a personal, unmonitored mailbox",
+      "description": "Personal webmail providers — personal, unmanaged mailboxes outside the company's control",
       "risk_level": 2,
       "color": "#14b8a6",
       "domains": [
@@ -137,7 +137,7 @@
     {
       "slug": "cloud_storage",
       "name": "Cloud Storage",
-      "description": "Personal cloud storage/file-sync services — another common exfiltration path for company files",
+      "description": "Personal cloud storage and file-sync services outside the company's control",
       "risk_level": 2,
       "color": "#8B5CF6",
       "domains": [

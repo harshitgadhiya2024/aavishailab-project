@@ -9,7 +9,7 @@ CREATE EXTENSION IF NOT EXISTS "pgcrypto";
 CREATE TYPE user_role AS ENUM ('superadmin', 'org_admin', 'analyst', 'read_only');
 CREATE TYPE user_status AS ENUM ('active', 'inactive', 'suspended', 'pending');
 CREATE TYPE policy_action AS ENUM ('block', 'allow', 'alert', 'log');
-CREATE TYPE policy_type AS ENUM ('url_category', 'domain', 'application', 'usb', 'dlp', 'time_based', 'process');
+CREATE TYPE policy_type AS ENUM ('url_category', 'domain', 'application', 'usb', 'time_based', 'process');
 CREATE TYPE event_action AS ENUM ('blocked', 'allowed', 'alerted', 'logged');
 CREATE TYPE event_type AS ENUM ('web_request', 'dns_query', 'app_launch', 'usb_insert', 'file_op', 'process_start', 'login', 'logout', 'policy_violation');
 CREATE TYPE org_status AS ENUM ('active', 'inactive', 'suspended', 'trial', 'expired');

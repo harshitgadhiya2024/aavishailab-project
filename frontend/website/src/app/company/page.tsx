@@ -28,7 +28,7 @@ const how = [
   { title: "Ship what is real", body: "Everything on this site is something the product does today. The product tour shows the real console." },
   { title: "Engineer for the endpoint", body: "A Rust agent that behaves the same on macOS, Windows and Linux, tested on all three." },
   { title: "Listen to the IT person", body: "Our users are often one person running IT for a whole company. We design for their afternoon." },
-  { title: "Respect the employee", body: "Opt-in monitoring, monitor-only DLP and a portal that shows people what was blocked." },
+  { title: "Respect the employee", body: "Opt-in monitoring, access requests and a portal that shows people what was blocked and why." },
   { title: "Protect what we see", body: "Signed policy, isolated organisations and short-lived links. We hold ourselves to our own standard." },
   { title: "Explain every decision", body: "Every block and alert has a reason a non-specialist can read." },
 ];
@@ -51,13 +51,13 @@ export default function CompanyPage() {
       <section className="grid-band px-5 py-24 sm:px-8 md:px-12 md:py-32">
         <ScrollText
           className="text-3xl font-medium leading-[1.2] tracking-tight text-fg md:text-5xl"
-          text="So we built one agent that does the job of a web gateway, a DLP product, an application blocker and a posture checker, and a console a single IT person can run."
+          text="So we built one agent that does the job of a web gateway, a VPN blocker, an application blocker and a posture checker, and a console a single IT person can run."
         />
       </section>
 
       {/* 4. Facts */}
       <section className="grid-band px-5 py-16 sm:px-8 md:px-12 md:py-24">
-        <FactStrip items={[{ k: "1", label: "agent for every device" }, { k: "7", label: "security controls" }, { k: "3", label: "operating systems" }, { k: "27", label: "web categories" }]} />
+        <FactStrip items={[{ k: "1", label: "agent for every device" }, { k: "6", label: "security controls" }, { k: "3", label: "operating systems" }, { k: "27", label: "web categories" }]} />
       </section>
 
       {/* 5. Beliefs */}
@@ -94,7 +94,7 @@ export default function CompanyPage() {
       {/* Full-width black band, as on the landing and feature pages. */}
       <section className="grid-band bg-ink px-5 py-16 text-ink-fg sm:px-8 md:px-12 md:py-20">
         <div className="grid gap-10 md:grid-cols-[1.1fr_1fr] md:items-center md:gap-16">
-          <SectionHead invert eyebrow="Aavish AI Lab" title="The AI studio behind Aavishield." accent={["Aavishield."]} body="Aavish AI Lab builds AI-driven products and software. Aavishield brings that work to endpoint security: AI classification of documents, OCR of images and an assistant that explains your security data." />
+          <SectionHead invert eyebrow="Aavish AI Lab" title="The AI studio behind Aavishield." accent={["Aavishield."]} body="Aavish AI Lab builds AI-driven products and software. Aavishield brings that work to endpoint security: an assistant that answers questions about your devices, alerts and reports from live data." />
           <Reveal delay={0.1} className="min-w-0">
             <AiLabWidget />
           </Reveal>

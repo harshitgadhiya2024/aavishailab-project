@@ -28,15 +28,15 @@ func eventSQL(t *testing.T, q EventQuery) string {
 
 // A filter with a single alternative must narrow the query, not widen it.
 // GORM renders a one-element clause.Or among other conditions as "OR x", so
-// the portal's "DLP" tab once returned every row of the employee's plus
-// every DLP row in the database, and the "Devices" tab showed other
+// the portal's malware tab once returned every row of the employee's plus
+// every malware row in the database, and the "Devices" tab showed other
 // employees' devices.
 func TestSingleAlternativeFiltersAreANDed(t *testing.T) {
 	org, emp := uuid.New(), uuid.New()
 	cases := map[string]EventQuery{
 		"AnyOf": {
 			OrgID: org, EmployeeID: &emp,
-			AnyOf: []EventClause{{Categories: []string{"dlp"}}},
+			AnyOf: []EventClause{{Categories: []string{"malware_detection"}}},
 		},
 		"Search, one field": {
 			OrgID: org, EmployeeID: &emp,

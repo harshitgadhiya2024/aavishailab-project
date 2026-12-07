@@ -9,11 +9,11 @@ export type LiveFeedItem = { label: string; detail: string; control: string; sta
 // Same fictional demo data as the console screenshots.
 const FEED: LiveFeedItem[] = [
   { label: "bet365.com", detail: "Gambling category", control: "Web", state: "blocked" },
-  { label: "Q3-salaries.xlsx → chatgpt.com", detail: "Salary data, PAN × 12", control: "DLP", state: "flagged" },
+  { label: "unapproved-ai.app", detail: "AI tools category", control: "Web", state: "blocked" },
   { label: "NordVPN.app", detail: "VPN client", control: "VPN", state: "blocked" },
   { label: "docs.google.com", detail: "Productivity", control: "Web", state: "allowed" },
   { label: "invoice_0932.zip", detail: "Trojan in download", control: "Malware", state: "blocked" },
-  { label: "prod.env in Teams", detail: "API key detected", control: "DLP", state: "flagged" },
+  { label: "Hola extension", detail: "Proxy extension", control: "VPN", state: "blocked" },
   { label: "AnyDesk", detail: "Remote access tool", control: "Apps", state: "blocked" },
   { label: "ThinkPad · Soren", detail: "Firewall turned off", control: "Posture", state: "flagged" },
 ];

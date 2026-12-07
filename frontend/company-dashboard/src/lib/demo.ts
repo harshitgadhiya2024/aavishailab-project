@@ -136,26 +136,7 @@ type DemoEvent = {
   timestamp: string;
   employee: { first_name: string; last_name: string; email: string };
   process_name?: string;
-  metadata?: {
-    request_source?: string;
-    service?: string;
-    site?: string;
-    content_kind?: string;
-    detectors?: string[];
-    app_name?: string;
-  };
 };
-
-const DLP_EVENTS: DemoEvent[] = [
-  { id: "dlp-1", action: "alerted", target: "passport-copy.png", target_domain: "mail.google.com", risk_score: 80, timestamp: hoursAgo(2), category: "dlp", operation: "File upload", policy_name: "Sensitive data", employee: EMP.aisha, metadata: { request_source: "browser", service: "Gmail", site: "mail.google.com", content_kind: "file-upload", detectors: ["passport_number"] } },
-  { id: "dlp-2", action: "alerted", target: "aadhaar-scan.jpg", target_domain: "mail.google.com", risk_score: 84, timestamp: hoursAgo(5), category: "dlp", operation: "File upload", policy_name: "Sensitive data", employee: EMP.farhan, metadata: { request_source: "browser", service: "Gmail", site: "mail.google.com", content_kind: "file-upload", detectors: ["aadhaar_number"] } },
-  { id: "dlp-3", action: "alerted", target: "aadhaar-scan.jpg", target_domain: "mail.google.com", risk_score: 74, timestamp: hoursAgo(26), category: "dlp", operation: "File upload", policy_name: "Sensitive data", employee: EMP.farhan, metadata: { request_source: "browser", service: "Gmail", site: "mail.google.com", content_kind: "file-upload", detectors: ["aadhaar_number"] } },
-  { id: "dlp-4", action: "alerted", target: "vendor-bank-details.pdf", target_domain: "web.whatsapp.com", risk_score: 69, timestamp: hoursAgo(30), category: "dlp", operation: "File upload", policy_name: "Sensitive data", employee: EMP.pooja, metadata: { request_source: "browser", service: "WhatsApp", site: "web.whatsapp.com", content_kind: "file-upload", detectors: ["bank_account", "ifsc_code"] } },
-  { id: "dlp-5", action: "alerted", target: "offer-letter-final.pdf", target_domain: "outlook.office.com", risk_score: 56, timestamp: daysAgo(2, 15), category: "dlp", operation: "File upload", policy_name: "Sensitive data", employee: EMP.kavya, metadata: { request_source: "browser", service: "Outlook", site: "outlook.office.com", content_kind: "file-upload", detectors: ["salary_data", "pan_number"] } },
-  { id: "dlp-6", action: "alerted", target: "customer-export-sept.csv", target_domain: "drive.google.com", risk_score: 77, timestamp: daysAgo(2, 19), category: "dlp", operation: "File upload", policy_name: "Sensitive data", employee: EMP.daniel, metadata: { request_source: "browser", service: "Google Drive", site: "drive.google.com", content_kind: "file-upload", detectors: ["email_address", "phone_number", "credentials"] } },
-  { id: "dlp-7", action: "alerted", target: "db-schema.sql", target_domain: "gemini.google.com", risk_score: 58, timestamp: daysAgo(3, 11), category: "dlp", operation: "File upload", policy_name: "Sensitive data", employee: EMP.lakshmi, metadata: { request_source: "browser", service: "Gemini", site: "gemini.google.com", content_kind: "file-upload", detectors: ["source_code"] } },
-  { id: "dlp-8", action: "alerted", target: "prod.env", target_domain: "", risk_score: 95, timestamp: daysAgo(3, 21), category: "dlp", operation: "File shared", policy_name: "Sensitive data", employee: EMP.rohan, metadata: { request_source: "app", app_name: "Microsoft Teams", content_kind: "text", detectors: ["aws_key", "database_url"] } },
-];
 
 const WEB_EVENTS: DemoEvent[] = [
   { id: "web-1", action: "blocked", target: "x.com", target_domain: "x.com", target_app: "X", event_type: "web_request", operation: "Web request", category: "url_category", policy_name: "Social Media", risk_score: 10, timestamp: hoursAgo(1), employee: EMP.aisha },
@@ -192,7 +173,7 @@ const POSTURE_EVENTS: DemoEvent[] = [
   { id: "pos-4", action: "alerted", target: "Disk encryption off", target_domain: "NW-ISHA-MB04", event_type: "posture_check", operation: "Posture check", category: "device_posture", policy_name: "Device security baseline", risk_score: 75, timestamp: daysAgo(1, 13), employee: EMP.isha },
 ];
 
-const ALL_ACTIVITY = [...WEB_EVENTS, ...DLP_EVENTS, ...APP_EVENTS, ...VPN_EVENTS, ...MALWARE_EVENTS, ...POSTURE_EVENTS]
+const ALL_ACTIVITY = [...WEB_EVENTS, ...APP_EVENTS, ...VPN_EVENTS, ...MALWARE_EVENTS, ...POSTURE_EVENTS]
   .sort((a, b) => +new Date(b.timestamp) - +new Date(a.timestamp));
 
 const INSTALLED = [
@@ -319,13 +300,11 @@ const ACCESS_REQUESTS = [
   { id: "ar-3", kind: "application", label: "Slack", domain: "", resource: "Slack", reason: "Customer success uses Slack Connect with Acme", status: "approved", created_at: daysAgo(2, 11), reviewed_at: daysAgo(2, 16), employee: EMP.priya },
   { id: "ar-4", kind: "website", label: "chatgpt.com", domain: "chatgpt.com", resource: "chatgpt.com", reason: "Drafting job descriptions", status: "approved", created_at: daysAgo(4, 9), reviewed_at: daysAgo(4, 14), employee: EMP.kavya },
   { id: "ar-5", kind: "download", label: "zoom-update.zip", domain: "drive.google.com", resource: "zoom-update.zip", reason: "IT sent the official Zoom package", status: "denied", created_at: daysAgo(1, 17), reviewed_at: daysAgo(1, 18), review_note: "File was flagged as a bundle installer", employee: EMP.isha },
-  { id: "ar-6", kind: "dlp", label: "offer-letter-final.pdf", domain: "outlook.office.com", resource: "offer-letter-final.pdf", reason: "Sending an approved offer to a candidate", status: "approved", created_at: daysAgo(2, 15), reviewed_at: daysAgo(2, 16), employee: EMP.kavya },
 ];
 
 const REPORT_CATALOG = [
   { id: "executive", group: "Overview", name: "Executive summary", description: "Protection status, incidents by control and change vs the previous period. The one to send to management.", icon: "layout-dashboard" },
   { id: "incidents", group: "Security", name: "All incidents", description: "Every blocked or flagged event, with employee, device, control and policy.", icon: "shield" },
-  { id: "dlp", group: "Security", name: "Data protection", description: "Sensitive data leaving the company: which service, what kind of data, how severe, and who.", icon: "file-warning" },
   { id: "web", group: "Security", name: "Web filtering", description: "Blocked websites by domain and category, and who tried to reach them.", icon: "globe" },
   { id: "apps", group: "Security", name: "Application control", description: "Blocked applications and VPN bypass attempts, by app and by employee.", icon: "app-window" },
   { id: "employee-risk", group: "People & devices", name: "Employee risk", description: "Incidents per employee, broken down by control, ranked by severity.", icon: "users" },
@@ -393,24 +372,23 @@ function reportFor(type: string) {
   const trend = [6, 5, 4, 3, 2, 1, 0].map((d, i) => {
     const row = {
       t: ymdOffset(d),
-      dlp: [3, 4, 5, 4, 4, 4, 4][i],
       web: [38, 42, 46, 44, 48, 46, 46][i],
       apps: [2, 2, 3, 2, 3, 2, 2][i],
       vpn: [1, 2, 1, 2, 1, 2, 1][i],
       threats: [3, 4, 3, 4, 3, 4, 3][i],
       devices: [1, 0, 1, 1, 0, 1, 0][i],
     };
-    return { ...row, total: row.dlp + row.web + row.apps + row.vpn + row.threats + row.devices };
+    return { ...row, total: row.web + row.apps + row.vpn + row.threats + row.devices };
   });
   const topUsers = [
-    ["Farhan Ali", "farhan.ali@northwindlabs.com", "Engineering", 18, 2, 6, 8, 3, 1, 0, 0, "Today"],
-    ["Aisha Qureshi", "aisha.qureshi@northwindlabs.com", "Engineering", 15, 1, 3, 12, 0, 0, 0, 0, "Today"],
-    ["Karan Sethi", "karan.sethi@northwindlabs.com", "Engineering", 12, 0, 1, 6, 4, 1, 0, 0, "Yesterday"],
-    ["Rohan Mehta", "rohan.mehta@northwindlabs.com", "Finance", 11, 1, 4, 5, 0, 2, 0, 0, "2 days ago"],
-    ["Neha Kapoor", "neha.kapoor@northwindlabs.com", "Design", 9, 0, 0, 9, 0, 0, 0, 0, "Today"],
-    ["Isha Desai", "isha.desai@northwindlabs.com", "Sales", 8, 0, 0, 6, 0, 0, 1, 1, "Yesterday"],
-    ["Vikram Rao", "vikram.rao@northwindlabs.com", "Sales", 7, 0, 0, 4, 0, 0, 2, 1, "Today"],
-    ["Daniel Fernandez", "daniel.fernandez@northwindlabs.com", "Engineering", 6, 1, 2, 3, 0, 0, 0, 1, "Today"],
+    ["Farhan Ali", "farhan.ali@northwindlabs.com", "Engineering", 12, 8, 3, 1, 0, 0, "Today"],
+    ["Aisha Qureshi", "aisha.qureshi@northwindlabs.com", "Engineering", 12, 12, 0, 0, 0, 0, "Today"],
+    ["Karan Sethi", "karan.sethi@northwindlabs.com", "Engineering", 11, 6, 4, 1, 0, 0, "Yesterday"],
+    ["Neha Kapoor", "neha.kapoor@northwindlabs.com", "Design", 9, 9, 0, 0, 0, 0, "Today"],
+    ["Isha Desai", "isha.desai@northwindlabs.com", "Sales", 8, 6, 0, 0, 1, 1, "Yesterday"],
+    ["Rohan Mehta", "rohan.mehta@northwindlabs.com", "Finance", 7, 5, 0, 2, 0, 0, "2 days ago"],
+    ["Vikram Rao", "vikram.rao@northwindlabs.com", "Sales", 7, 4, 0, 0, 2, 1, "Today"],
+    ["Daniel Fernandez", "daniel.fernandez@northwindlabs.com", "Engineering", 4, 3, 0, 0, 0, 1, "Today"],
   ];
   if (type === "devices") {
     return {
@@ -440,7 +418,7 @@ function reportFor(type: string) {
   if (type === "employee-risk") {
     return {
       name: "Employee risk",
-      columns: ["Employee", "Email", "Department", "Incidents", "High-severity data", "Data protection", "Web", "Apps", "VPN", "Threats", "Device health", "Last incident"],
+      columns: ["Employee", "Email", "Department", "Incidents", "Web", "Apps", "VPN", "Threats", "Device health", "Last incident"],
       rows: topUsers,
       summary: [{ label: "Employees with incidents", value: 8, hint: "of 24 employees" }],
       charts: [{ type: "bars", title: "Employees with the most incidents", data: topUsers.slice(0, 6).map((r) => ({ label: r[0], count: r[3] })) }],
@@ -452,8 +430,7 @@ function reportFor(type: string) {
     rows: [
       ["Protection", "Devices online", "23 of 24", "22 of 24", "+4%"],
       ["Protection", "Employee coverage", "24 of 24", "24 of 24", "0%"],
-      ["Incidents", "All incidents", 392, 385, "+1.8%"],
-      ["Incidents", "Data protection", 28, 24, "+16%"],
+      ["Incidents", "All incidents", 364, 361, "+0.8%"],
       ["Incidents", "Web filtering", 310, 308, "+0.6%"],
       ["Incidents", "Application control", 16, 18, "−11%"],
       ["Incidents", "VPN bypass", 10, 12, "−17%"],
@@ -461,7 +438,7 @@ function reportFor(type: string) {
       ["Devices", "Posture alerts", 4, 4, "0%"],
     ],
     summary: [
-      { label: "Incidents", value: 392, hint: "+1.8% vs previous period" },
+      { label: "Incidents", value: 364, hint: "+0.8% vs previous period" },
       { label: "Devices protected", value: "23 of 24 online", hint: "" },
       { label: "Employee coverage", value: "100%", hint: "" },
       { label: "Needs attention", value: 4, hint: "open items" },
@@ -477,7 +454,6 @@ function reportFor(type: string) {
 function overview() {
   const trend = [6, 5, 4, 3, 2, 1, 0].map((d, i) => ({
     t: ymdOffset(d),
-    dlp: [3, 4, 5, 4, 4, 4, 4][i],
     web: [38, 42, 46, 44, 48, 46, 46][i],
     apps: [2, 2, 3, 2, 3, 2, 2][i],
     vpn: [1, 2, 1, 2, 1, 2, 1][i],
@@ -508,14 +484,13 @@ function overview() {
       { severity: "medium", title: "1 more laptop has a security setting turned off", detail: "See the Device compliance report for the full list.", href: "/dashboard/reports?report=devices" },
     ],
     controls: [
-      { id: "dlp", count: 28, blocked: 0, alerted: 28 },
       { id: "web", count: 310, blocked: 310, alerted: 0 },
       { id: "apps", count: 16, blocked: 16, alerted: 0 },
       { id: "vpn", count: 10, blocked: 10, alerted: 0 },
       { id: "threats", count: 24, blocked: 24, alerted: 0 },
       { id: "devices", count: 4, blocked: 0, alerted: 4 },
     ],
-    totals: { incidents: 392, prev: 385, delta: 1.8, affected_employees: 24 },
+    totals: { incidents: 364, prev: 361, delta: 0.8, affected_employees: 24 },
     trend,
     top_apps: [
       { name: "uTorrent", control: "apps", count: 7, employees: 3 },
@@ -531,27 +506,12 @@ function overview() {
       { domain: "dream11.com", category: "Gambling", count: 22 },
       { domain: "bet365.com", category: "Gambling", count: 18 },
     ],
-    dlp_services: [
-      { service: "Gmail", count: 11, high: 4 },
-      { service: "Microsoft Teams", count: 6, high: 2 },
-      { service: "Google Drive", count: 4, high: 1 },
-      { service: "WhatsApp", count: 3, high: 0 },
-      { service: "ChatGPT", count: 3, high: 1 },
-      { service: "Outlook", count: 1, high: 0 },
-    ],
-    dlp_types: [
-      { label: "Identity numbers", count: 9 },
-      { label: "Credentials", count: 6 },
-      { label: "Source code", count: 5 },
-      { label: "Salary data", count: 4 },
-      { label: "Bank details", count: 4 },
-    ],
     top_users: [
-      { employee_id: "emp-farhan", name: "Farhan Ali", email: EMP.farhan.email, incidents: 18, dlp: 6, web: 8, apps: 3, vpn: 1, threats: 0, devices: 0, high_dlp: 2 },
-      { employee_id: "emp-aisha", name: "Aisha Qureshi", email: EMP.aisha.email, incidents: 15, dlp: 3, web: 12, apps: 0, vpn: 0, threats: 0, devices: 0, high_dlp: 1 },
-      { employee_id: "emp-karan", name: "Karan Sethi", email: EMP.karan.email, incidents: 12, dlp: 1, web: 6, apps: 4, vpn: 1, threats: 0, devices: 0, high_dlp: 0 },
-      { employee_id: "emp-rohan", name: "Rohan Mehta", email: EMP.rohan.email, incidents: 11, dlp: 4, web: 5, apps: 0, vpn: 2, threats: 0, devices: 0, high_dlp: 1 },
-      { employee_id: "emp-neha", name: "Neha Kapoor", email: EMP.neha.email, incidents: 9, dlp: 0, web: 9, apps: 0, vpn: 0, threats: 0, devices: 0, high_dlp: 0 },
+      { employee_id: "emp-farhan", name: "Farhan Ali", email: EMP.farhan.email, incidents: 12, web: 8, apps: 3, vpn: 1, threats: 0, devices: 0 },
+      { employee_id: "emp-aisha", name: "Aisha Qureshi", email: EMP.aisha.email, incidents: 12, web: 12, apps: 0, vpn: 0, threats: 0, devices: 0 },
+      { employee_id: "emp-karan", name: "Karan Sethi", email: EMP.karan.email, incidents: 11, web: 6, apps: 4, vpn: 1, threats: 0, devices: 0 },
+      { employee_id: "emp-neha", name: "Neha Kapoor", email: EMP.neha.email, incidents: 9, web: 9, apps: 0, vpn: 0, threats: 0, devices: 0 },
+      { employee_id: "emp-rohan", name: "Rohan Mehta", email: EMP.rohan.email, incidents: 7, web: 5, apps: 0, vpn: 2, threats: 0, devices: 0 },
     ],
   };
 }
@@ -563,7 +523,6 @@ function filterActivity(params: Record<string, any>) {
   const wanted = action.split(",").filter(Boolean);
 
   return ALL_ACTIVITY.filter((ev) => {
-    if (source === "dlp" && ev.category !== "dlp") return false;
     if (source === "web_gateway" && ev.event_type !== "web_request") return false;
     if (source === "application" && ev.category !== "application_control") return false;
     if (source === "malware" && ev.category !== "malware_detection") return false;
@@ -597,7 +556,7 @@ export function resolveDemo(config: { method?: string; url?: string; params?: an
     return {
       plans: [
         { key: "starter", name: "Essentials", price_inr: 1799, price_usd_cents: 3900, min_devices: 10, max_devices: 50, popular: false, features: ["Web gateway, 27 categories", "VPN and proxy blocking", "Malware scanning", "Device posture"] },
-        { key: "professional", name: "Business", price_inr: 3599, price_usd_cents: 7900, min_devices: 10, max_devices: 50, popular: true, features: ["Everything in Essentials", "DLP with patterns, OCR and AI", "Application control", "Per-team policies"] },
+        { key: "professional", name: "Business", price_inr: 3599, price_usd_cents: 7900, min_devices: 10, max_devices: 50, popular: true, features: ["Everything in Essentials", "Screenshots and activity monitoring", "Application control", "Per-team policies"] },
       ],
       settings: { pilot_days: 14, pilot_devices: 10 },
     };
@@ -719,7 +678,6 @@ export function resolveDemo(config: { method?: string; url?: string; params?: an
       name: "Northwind Labs",
       timezone: "Asia/Kolkata",
       notification_prefs: {
-        high_risk_dlp: true,
         incident_digest: true,
         digest_threshold: 10,
         access_requests: true,

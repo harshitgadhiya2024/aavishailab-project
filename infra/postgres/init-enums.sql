@@ -18,7 +18,7 @@ EXCEPTION WHEN duplicate_object THEN NULL;
 END $$;
 
 DO $$ BEGIN
-  CREATE TYPE policy_type AS ENUM ('url_category', 'domain', 'application', 'usb', 'dlp', 'time_based', 'process');
+  CREATE TYPE policy_type AS ENUM ('url_category', 'domain', 'application', 'usb', 'time_based', 'process');
 EXCEPTION WHEN duplicate_object THEN NULL;
 END $$;
 

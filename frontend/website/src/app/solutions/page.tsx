@@ -24,27 +24,27 @@ import { industries, solutionsList } from "@/lib/solutions";
 export const metadata: Metadata = {
   title: "Endpoint Security Solutions by Problem",
   description:
-    "AI data leakage, remote work, insider risk, audits, shadow IT, VPN bypass and phishing: see how one Aavishield endpoint agent solves each problem.",
+    "Remote work, insider risk, audits, shadow IT, VPN bypass, phishing and productivity: see how one Aavishield endpoint agent solves each problem.",
   alternates: { canonical: "/solutions" },
   openGraph: { url: "/solutions" },
 };
 
 const teams = [
   { title: "IT teams", body: "Roll out one agent instead of four products, and stop maintaining office-only firewalls." },
-  { title: "Security leads", body: "See every blocked site, flagged upload and stopped download in one place." },
+  { title: "Security leads", body: "See every blocked site, stopped app and blocked download in one place." },
   { title: "Founders and HR", body: "Protect customer data and company IP without slowing anyone down." },
 ];
 
 const approach = [
-  { title: "Start with visibility", body: "DLP watches first and never blocks, so you learn what is really happening before you change anything." },
+  { title: "Start with visibility", body: "Device posture and the activity feed show what is really happening, so you tighten policy based on facts." },
   { title: "Enforce on the device", body: "Policy travels with the laptop, so it holds on every network, not just in the office." },
   { title: "One agent, one console", body: "Every solution on this page uses the same agent and the same console. No new product per problem." },
 ];
 
 const faq = [
   { q: "Do I need a different product for each problem?", a: "No. Every solution uses controls from the same Aavishield agent and console. You turn on what you need." },
-  { q: "Which problem should we start with?", a: "AI data leakage and remote work are good places to start, because they give you visibility quickly. In a demo we map your priorities to the right controls." },
-  { q: "Can solutions be rolled out gradually?", a: "Yes. Start with monitor-only DLP and web filtering, then add application control, monitoring or stricter policy over time." },
+  { q: "Which problem should we start with?", a: "Remote work and VPN bypass are good places to start, because VPN blocking is on by default and web filtering takes minutes to set up. In a demo we map your priorities to the right controls." },
+  { q: "Can solutions be rolled out gradually?", a: "Yes. Start with web filtering and device posture, then add application control, monitoring or stricter policy over time." },
   { q: "Does it work for small companies?", a: "Yes. The console is designed for one IT person or a founder to run." },
 ];
 
@@ -61,7 +61,7 @@ export default function SolutionsPage() {
       />
 
       {/* 1. Hero */}
-      <PageHero visual={<FeedHero />} eyebrow="Endpoint security solutions" accent={["today."]} title="Start from the problem you have today." body="Nine problems companies face right now, and exactly how Aavishield solves each one.">
+      <PageHero visual={<FeedHero />} eyebrow="Endpoint security solutions" accent={["today."]} title="Start from the problem you have today." body="Eight problems companies face right now, and exactly how Aavishield solves each one.">
         <Button href="#problems" size="lg">See the problems</Button>
         <Button href={trialHref()} size="lg" variant="ghost">{CTA.trial}</Button>
       </PageHero>
@@ -98,13 +98,13 @@ export default function SolutionsPage() {
 
       {/* 3. One console */}
       <Section>
-        <SectionHead center eyebrow="One console" title="Nine problems. One place to see them." accent={["One", "place"]} body="Every solution reports into the same security overview, so you see the whole picture, not nine dashboards." />
+        <SectionHead center eyebrow="One console" title="Eight problems. One place to see them." accent={["One", "place"]} body="Every solution reports into the same security overview, so you see the whole picture, not nine dashboards." />
         <div className="mt-14"><ScreenShowcase shot={shots.overview} widget={<LiveFeed />} /></div>
       </Section>
 
       {/* 4. Matrix */}
       <Section>
-        <SectionHead eyebrow="Problem to control" title="Which controls solve which problem." body="Each solution combines a few of the seven Aavishield controls. All of them run in the same agent." />
+        <SectionHead eyebrow="Problem to control" title="Which controls solve which problem." body="Each solution combines a few of the six Aavishield controls. All of them run in the same agent." />
         <Reveal className="mt-12 overflow-x-auto rounded-[6px] border border-line bg-surface">
           <table className="w-full min-w-[860px] text-left text-sm">
             <thead>

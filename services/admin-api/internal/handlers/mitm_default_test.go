@@ -6,8 +6,8 @@ import (
 	"github.com/aavishield/admin-api/internal/models"
 )
 
-// SSL Inspection is what lets DLP see an upload at all, and the only way an
-// HTTPS block can show the company's own page. Both are required for every
+// SSL Inspection is what lets malware scanning see an HTTPS download, and the
+// only way an HTTPS block can show the company's own page. Both are required for every
 // company now, so an org that has never touched the setting must come back
 // enabled — this is the regression guard on that.
 func TestSSLInspectionDefaultsOnWhenNeverConfigured(t *testing.T) {

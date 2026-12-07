@@ -31,7 +31,7 @@ const HEARD_FROM = ["Google search", "LinkedIn", "Instagram", "X (Twitter)", "A 
 
 // What people want to stop, and the web categories each one blocks.
 const GOALS: { id: string; label: string; categories: string[] }[] = [
-  { id: "ai", label: "Data leaking into AI tools", categories: ["ai_tools"] },
+  { id: "ai", label: "Unapproved AI tools", categories: ["ai_tools"] },
   { id: "risky", label: "Risky and distracting sites", categories: ["social_media", "gambling", "adult_content", "torrent", "dating"] },
   { id: "vpn", label: "VPNs and proxies", categories: ["vpn_proxy"] },
   { id: "uploads", label: "Files sent to personal email and cloud", categories: ["webmail_personal_email", "cloud_storage"] },
@@ -146,7 +146,7 @@ export default function OnboardingPage() {
 
   const panel = [
     { headline: "Welcome to Aavishield.", lead: "Two quick questions, then we'll set up protection that fits your company." },
-    { headline: "Protection, on in one click.", lead: "Blocked sites are logged with a reason anyone can read. Data loss prevention watches every upload and never blocks work." },
+    { headline: "Protection, on in one click.", lead: "Blocked sites are logged with a reason anyone can read. Malware scanning checks every download, with nothing to set up." },
     { headline: "See it work on your own laptop.", lead: "Install the agent on your laptop and watch your first events arrive in the console within minutes." },
     { headline: "Roll it out to your team.", lead: `Choose a plan and how many devices. The trial is free for ${ob.trial_days || 14} days, and nothing is charged automatically.` },
     { headline: "You're set up.", lead: "Your console is ready. Here's what to do next." },
@@ -229,8 +229,8 @@ export default function OnboardingPage() {
             <div className="flex gap-3 rounded-[6px] border border-[rgb(11_11_13/0.1)] bg-[#fafafa] p-4 text-[13px] text-[#3f3f46]">
               <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#ff7000]" />
               <p>
-                <span className="font-medium text-[#0b0b0d]">Data loss prevention is on automatically.</span>{" "}
-                It reads uploads, messages and email for card numbers, Aadhaar, PAN, API keys and more, and never blocks work.
+                <span className="font-medium text-[#0b0b0d]">Malware scanning and device checks are on automatically.</span>{" "}
+                Downloads are scanned for malware, and each laptop&apos;s firewall, encryption and updates are checked.
                 Screenshots stay off during the free trial.
               </p>
             </div>

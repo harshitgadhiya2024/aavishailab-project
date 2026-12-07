@@ -179,8 +179,8 @@ func runStoreSuite(t *testing.T, st Store) {
 		}
 		switch i % 10 {
 		case 1:
-			ev.Action, ev.Category, ev.EventType = models.EventActionAlerted, "dlp", models.EventTypePolicyViol
-			ev.Metadata["detectors"] = []any{"credit_card"}
+			ev.Action, ev.Category, ev.EventType = models.EventActionAlerted, "device_posture", models.EventTypePolicyViol
+			ev.Metadata["posture_failed"] = []any{"firewall"}
 			ev.PolicyID = &policy
 		case 2:
 			ev.Action, ev.Category, ev.EventType, ev.Target = models.EventActionLogged, "application_control", models.EventTypeAppInstall, "NordVPN"
@@ -239,11 +239,11 @@ func runStoreSuite(t *testing.T, st Store) {
 	expect("actions", EventQuery{Actions: []string{"alerted"}}, is(models.EventActionAlerted))
 	expect("not actions", EventQuery{NotActions: []string{"blocked", "logged"}}, is(models.EventActionAlerted))
 	expect("event types", EventQuery{EventTypes: []string{"app_install"}}, func(e *models.ActivityEvent) bool { return e.EventType == models.EventTypeAppInstall })
-	expect("categories", EventQuery{Categories: []string{"dlp", "malware_detection"}}, func(e *models.ActivityEvent) bool {
-		return e.Category == "dlp" || e.Category == "malware_detection"
+	expect("categories", EventQuery{Categories: []string{"device_posture", "malware_detection"}}, func(e *models.ActivityEvent) bool {
+		return e.Category == "device_posture" || e.Category == "malware_detection"
 	})
-	expect("not categories", EventQuery{NotCategories: []string{"dlp", "application_control"}}, func(e *models.ActivityEvent) bool {
-		return e.Category != "dlp" && e.Category != "application_control"
+	expect("not categories", EventQuery{NotCategories: []string{"device_posture", "application_control"}}, func(e *models.ActivityEvent) bool {
+		return e.Category != "device_posture" && e.Category != "application_control"
 	})
 	expect("any of", EventQuery{AnyOf: []EventClause{
 		{EventTypes: []string{"app_install"}},

@@ -306,7 +306,7 @@ export default function ContentEditorPage() {
               </datalist>
             </Field>
             <Field label="Tags" hint="Comma separated">
-              <input value={form.tags} onChange={(e) => set("tags", e.target.value)} className={INPUT} placeholder="dlp, onboarding" />
+              <input value={form.tags} onChange={(e) => set("tags", e.target.value)} className={INPUT} placeholder="web gateway, onboarding" />
             </Field>
             <Field label="Author">
               <input value={form.author_name} onChange={(e) => set("author_name", e.target.value)} className={INPUT} />

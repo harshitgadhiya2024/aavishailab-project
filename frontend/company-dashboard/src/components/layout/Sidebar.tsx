@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import {
   LayoutDashboard, Users, UsersRound,
   Activity, Globe, Monitor, ChevronDown, PanelLeftClose, PanelLeftOpen,
-  BarChart3, FileWarning, Inbox, Tags, UserCog, AppWindow, Camera, X,
+  BarChart3, Inbox, Tags, UserCog, AppWindow, Camera, X,
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { cn } from "@/lib/utils";
@@ -37,11 +37,6 @@ const navGroups: NavGroup[] = [
       { href: "/dashboard/categories", icon: Tags, label: "Policy Categories", permission: PERMISSIONS.categoriesRead },
       { href: "/dashboard/swg", icon: Globe, label: "Web Gateway", permission: PERMISSIONS.swgRead },
       { href: "/dashboard/applications", icon: AppWindow, label: "Application Control", permission: PERMISSIONS.policiesRead },
-      // DLP has no policies of its own any more — it is on for every org, and
-      // this tab is purely the log of what it saw. It sits here because that
-      // is where the requirement's sidebar order puts it, not because there is
-      // anything to configure.
-      { href: "/dashboard/dlp", icon: FileWarning, label: "Data Loss Prevention", permission: PERMISSIONS.policiesRead },
     ],
   },
   {

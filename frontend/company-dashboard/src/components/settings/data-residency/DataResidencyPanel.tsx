@@ -13,7 +13,7 @@ import { cn } from "@/lib/utils";
 import { DATABASES, FILE_STORES, customRequestLink, providerName, type FieldDef, type Provider } from "./catalog";
 
 // Settings → Data residency. A company keeps everything its employees
-// generate (activity, DLP findings, sessions, screenshots) in a database and
+// generate (activity, sessions, screenshots) in a database and
 // bucket it owns. The API is test-first: nothing is saved until Aavishield has
 // connected, created its tables and proved read/write/delete, so this page
 // mostly has to make each step legible.
@@ -299,7 +299,7 @@ function Connector({ kind, providers, state, canWrite, egressIPs }: {
             <h3 className="font-semibold text-foreground">{kind === "database" ? "Database" : "File storage"}</h3>
             <p className="mt-0.5 text-sm text-muted-foreground">
               {kind === "database"
-                ? "Activity and incident logs, DLP findings, work sessions and screenshot records."
+                ? "Activity and incident logs, work sessions and screenshot records."
                 : "Screenshot images. Records about them go to the database above."}
             </p>
           </div>
@@ -577,7 +577,7 @@ export function DataResidencyPanel({ canWrite }: { canWrite: boolean }) {
           <div>
             <p className="font-medium text-foreground">Store employee data in my own database and storage</p>
             <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
-              Activity logs, DLP findings, work sessions and screenshots are written to — and read back from — your servers.
+              Activity logs, work sessions and screenshots are written to — and read back from — your servers.
               Until you connect them, data keeps going to Aavishield&apos;s storage so nothing is lost.
             </p>
           </div>
@@ -610,7 +610,6 @@ export function DataResidencyPanel({ canWrite }: { canWrite: boolean }) {
           <p className="flex items-center gap-2 text-sm font-semibold text-foreground"><ShieldCheck className="h-4 w-4 text-green-500" /> Goes to your storage</p>
           <ul className="mt-2 space-y-1 text-sm text-muted-foreground">
             <li>Web, app, device and VPN activity and every incident</li>
-            <li>DLP findings, including masked evidence of what was detected</li>
             <li>Work sessions, active time and screenshot records</li>
             <li>Screenshot images</li>
           </ul>

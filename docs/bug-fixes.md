@@ -1,62 +1,12 @@
 # Bug fix history — 2026-09-29 → 2026-09-30 verification cycle
 
 Chronological. Every entry: what was found (and how), the root cause, the
-fix, and the commit. All commits are on `main` and deployed to production
+fix, and the commit. Entries for features that no longer exist were
+removed; the rest keep their original numbers so existing cross-references
+still resolve. All commits are on `main` and deployed to production
 unless noted otherwise.
 
 ---
-
-### 1. DLP recorded background traffic as if a person sent it
-**Found:** production DB for one org showed 126 DLP "incidents" over one
-day; on inspection, every single one was background traffic (Google Docs
-sync, analytics beacons, internal RPCs) — none was a real upload. Detectors
-were also matching record IDs as credit cards and 12-digit IDs as Aadhaar
-numbers, and a repeated value inflated the score.
-**Fix:** `dlp-service-rust`'s `inspect.rs` gates every request on being a
-real file, a known send endpoint, or a person-submitted form before any
-detector runs. Card/Aadhaar detectors tightened (real network
-prefix/length, Verhoeff + context). Duplicate values within one scan count
-once. The 126 false incidents (plus 369 more found the same way on a
-second account, plus 3 ChatGPT-draft duplicates found later) were deleted
-from production after a full backup.
-**Commit:** `1294114`, `dd13b3f` (agent sends query + Sec-Fetch headers so
-the server can make this decision).
-
-### 2. The entire DLP pipeline was split across Go, Python and Rust
-**Found:** extraction (documents/archives/PDF/OCR) lived in a Python
-`extract-service`; AI classification lived in Python `ai-service`; pattern
-detection lived in `dlp-service-rust`; orchestration lived in Go
-`admin-api`. Decided to consolidate into one stack per
-[[dlp-all-in-rust]] (see agent memory).
-**Fix:** the whole pipeline — inspection, extraction, OCR, detectors, AI
-tier — ported into `dlp-service-rust`. `extract-service` deleted.
-`ai-service`'s `/v1/dlp/*` endpoints and modules deleted (it keeps the AI
-Assistant chat). admin-api's `scan-dlp` now makes one call to
-`dlp-service-rust`'s `POST /v1/scan-upload` and only owns policy loading
-and event storage.
-**Commits:** `4fa0dbc`, `fb37f50`, `14684ac`.
-
-### 3. Outlook on the web's sent email was never scanned
-**Found:** while testing real uploads through Gmail/Outlook/Teams.
-**Root cause:** Outlook web sends mail through
-`/owa/service.svc?action=CreateItem` — the same endpoint its draft
-autosave uses. Only the request body's `MessageDisposition` field tells a
-send from a save.
-**Fix:** recognise `SendAndSaveCopy`/`SendOnly` as a send; `SaveOnly` stays
-unrecorded.
-**Commit:** `f621c0e`.
-
-### 4. One ChatGPT prompt logged up to four times
-**Found:** live testing — one prompt with a pasted AWS key produced four
-identical incidents.
-**Root cause:** ChatGPT posts the in-progress draft to
-`/backend-api/f/conversation/prepare` while the person is still typing; the
-send-endpoint rule matched any path containing `/f/conversation`, so every
-draft post counted as a send.
-**Fix:** send rules can now match a path exactly or by its ending, not just
-by substring; ChatGPT (and Claude.ai) match only their actual send
-endpoint.
-**Commit:** `b278d8b`.
 
 ### 5. AWS VPN Client wasn't blocked by default
 **Found:** live testing — the app opened and connected freely despite the
@@ -64,39 +14,6 @@ endpoint.
 **Root cause:** missing from the built-in VPN/anonymizer catalog.
 **Fix:** added (macOS app + bundled OpenVPN binary, Windows/Linux clients).
 **Commit:** `123cc93`.
-
-### 6. OneDrive/SharePoint uploads had no file name
-**Found:** a DOCX sent through Teams recorded with an empty file name.
-**Root cause:** Teams uploads the file to SharePoint as a raw body; the
-real name only exists in the URL
-(`.../root:/Folder/salary.docx:/content`), never in the body. The agent's
-old filename guess (last URL segment) produced "content".
-**Fix:** when the body carries no name, the last URL path segment with a
-real file extension is used (percent-decoded).
-**Commit:** `063a59d`.
-
-### 7. The same image uploaded once produced two incidents
-**Found:** attaching a driving-licence photo in Teams produced two
-identical incidents 0.7 seconds apart.
-**Root cause:** Teams uploads the attached file to SharePoint *and* to its
-own image-preview gateway — one action, two uploads of the same bytes.
-**Fix:** before storing a file-upload event, admin-api checks whether the
-same device recorded the same finding (identical masked matches) within
-the last 60 seconds, under a per-device lock; if so, the upload is folded
-into the earlier event (backfilling the file name if only the new copy had
-one). Messages/emails are never folded this way — only file uploads.
-**Commit:** `7346fb7`.
-
-### 8. The DLP log showed raw hostnames instead of product names
-**Found:** requested directly — `in-prod.asyncgw.teams.microsoft.com`,
-`cozzera-my.sharepoint.com` meant nothing to a company admin.
-**Fix:** `dlp-service-rust` names the product from the host (and path,
-where one domain serves several — `docs.google.com/spreadsheets` →
-"Google Sheets", `/document` → "Google Docs"); unknown sites are named from
-their domain ("stylic.ai" → "Stylic AI"). A desktop app's own UA name is
-normalised the same way ("Teams" → "Microsoft Teams"). The raw host still
-shows underneath for investigation.
-**Commit:** `fff3a91`.
 
 ### 9. Web Gateway logged pages that were never opened
 **Found:** `r.stripe.com` appearing repeatedly in the Web Gateway log on a
@@ -137,22 +54,6 @@ system proxy on from fully off (install, login, working hours starting, a
 Disconnect ending), and notifies the person why. See
 [features/browser-protection.md](features/browser-protection.md).
 **Commit:** `c90999d`.
-
-### 12. Gmail/Drive's raw-body uploads (`.txt`/`.csv`) were never scanned
-**Found:** while re-testing DLP after the above fixes — a `.txt` file with
-a card/Aadhaar/PAN number produced no incident when uploaded through
-Gmail's resumable-upload flow.
-**Root cause:** Google's resumable upload sends a file's raw bytes labelled
-`application/x-www-form-urlencoded` (not multipart, not the file's real
-content type). PDF/DOCX were still recognised by magic bytes; a `.txt`
-looked like an ordinary form and was skipped.
-**Fix:** a body sent to an upload/attachment-shaped endpoint that is
-neither JSON nor a real `key=value` form is now treated as a file. Also
-added: every scan decision (host, path without its query, content type,
-size, verdict or skip reason — never content) is now logged at `info`, so
-"why wasn't my upload logged" is answerable from the logs; background
-telemetry stays at `debug`.
-**Commit:** `0eaac3f`.
 
 ### 13. One `null` field from the server froze all later Application
 Control blocks
@@ -215,7 +116,7 @@ Patel). There were two causes:
 - Targets with no `scope` are inferred from their lists: an employee list
   means only those employees, a team list means only those teams, and
   nothing at all means the whole company. This also protects Web Gateway
-  and DLP policies saved without a scope.
+  policies saved without a scope.
 - The switches are written explicitly after the row is created, from the
   values the admin asked for.
 - A boot migration converts existing single-employee rules to the new shape.
@@ -245,8 +146,6 @@ connection:
 **Fix (admin-api only; no agent update needed):** added `whatsapp.net`
 and the Software Update hosts to `defaultMITMBypassDomains`. Agents pick up
 the new list within 5 minutes.
-- **WhatsApp:** bypassing loses no DLP coverage, because media is
-  end-to-end encrypted before upload.
 - **Application Control:** blocking WhatsApp by host still works.
 
 **Verified:** `softwareupdate -l` returned `-1012` until the enrolled Mac

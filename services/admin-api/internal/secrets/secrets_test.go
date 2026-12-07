@@ -13,14 +13,14 @@ func envOf(m map[string]string) func(string) string {
 
 func strongEnv() map[string]string {
 	return map[string]string{
-		"JWT_ACCESS_SECRET":     strong,
-		"CA_KEY_ENCRYPTION_KEY": strong,
-		"MEDIA_SIGNING_SECRET":  strong,
-		"INTERNAL_API_SECRET":   strong,
-		"DLP_SERVICE_URL":       "http://dlp-service:6200",
-		"DLP_SERVICE_SECRET":    strong,
-		"DATABASE_URL":          "postgres://aavishield:" + strong + "@postgres:6432/aavishield",
-		"REDIS_URL":             "redis://:" + strong + "@redis:6379/0",
+		"JWT_ACCESS_SECRET":      strong,
+		"CA_KEY_ENCRYPTION_KEY":  strong,
+		"MEDIA_SIGNING_SECRET":   strong,
+		"INTERNAL_API_SECRET":    strong,
+		"MALWARE_SERVICE_URL":    "http://malware-service:6210",
+		"MALWARE_SERVICE_SECRET": strong,
+		"DATABASE_URL":           "postgres://aavishield:" + strong + "@postgres:6432/aavishield",
+		"REDIS_URL":              "redis://:" + strong + "@redis:6379/0",
 	}
 }
 
@@ -32,11 +32,11 @@ func TestStrongEnvPasses(t *testing.T) {
 
 func TestRepoDefaultsAreRejected(t *testing.T) {
 	cases := map[string]string{
-		"JWT_ACCESS_SECRET":     "aavishield-access-secret-change-in-production",
-		"CA_KEY_ENCRYPTION_KEY": "change-this-to-a-long-random-string-in-production",
-		"DLP_SERVICE_SECRET":    "dev-insecure-dlp-secret-change-me",
-		"INTERNAL_API_SECRET":   "",
-		"MEDIA_SIGNING_SECRET":  "short",
+		"JWT_ACCESS_SECRET":      "aavishield-access-secret-change-in-production",
+		"CA_KEY_ENCRYPTION_KEY":  "change-this-to-a-long-random-string-in-production",
+		"MALWARE_SERVICE_SECRET": "dev-insecure-malware-secret-change-me",
+		"INTERNAL_API_SECRET":    "",
+		"MEDIA_SIGNING_SECRET":   "short",
 	}
 	for name, value := range cases {
 		env := strongEnv()
@@ -50,8 +50,8 @@ func TestRepoDefaultsAreRejected(t *testing.T) {
 
 func TestServiceSecretOnlyRequiredWhenEnabled(t *testing.T) {
 	env := strongEnv()
-	delete(env, "DLP_SERVICE_URL")
-	env["DLP_SERVICE_SECRET"] = ""
+	delete(env, "MALWARE_SERVICE_URL")
+	env["MALWARE_SERVICE_SECRET"] = ""
 	if bad := Problems(envOf(env)); len(bad) != 0 {
 		t.Fatalf("disabled service should not need a secret, got %v", bad)
 	}

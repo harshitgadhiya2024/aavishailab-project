@@ -54,7 +54,6 @@ var alwaysRequired = []string{
 // serviceSecrets maps each scanner's URL variable to the secret admin-api
 // signs its requests with; the secret is only required when the URL is set.
 var serviceSecrets = map[string]string{
-	"DLP_SERVICE_URL":         "DLP_SERVICE_SECRET",
 	"MALWARE_SERVICE_URL":     "MALWARE_SERVICE_SECRET",
 	"THREATINTEL_SERVICE_URL": "THREATINTEL_SERVICE_SECRET",
 	"POSTURE_SERVICE_URL":     "POSTURE_SERVICE_SECRET",

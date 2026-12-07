@@ -31,22 +31,20 @@ const onDevice = [
   "Local HTTPS proxy that applies web policy",
   "Application and VPN blocking",
   "Download streaming to the malware scanner",
-  "Upload inspection hand-off for DLP",
   "Posture checks from the operating system",
   "Screenshots, only on monitored devices",
 ];
 const inCloud = [
   "Admin console and employee portal",
   "Policy signing with Ed25519",
-  "DLP content scanning and AI classification",
   "Malware scoring and threat intelligence",
   "Event storage, reports and alerts",
   "Short-lived signed links for media",
 ];
 
 const plan = [
-  { title: "Day 1: pilot", body: "Enroll five to ten devices, including IT's own. Turn on DLP and the obvious web categories." },
-  { title: "Week 1: learn", body: "Review real findings. Talk to the teams most affected before tightening anything." },
+  { title: "Day 1: pilot", body: "Enroll five to ten devices, including IT's own. Turn on the obvious web categories and review device posture." },
+  { title: "Week 1: learn", body: "Review real events. Talk to the teams most affected before tightening anything." },
   { title: "Week 2: announce", body: "Tell employees what Aavishield does and why. Share your acceptable use policy." },
   { title: "Week 3: roll out", body: "Send the enrollment link to everyone. Track coverage on the overview." },
 ];
@@ -96,7 +94,7 @@ export default function HowItWorksPage() {
           <FeatureSplit eyebrow="Step 1" title="Create your organisation" body="Register your company, verify your email and sign in with a second factor. You land on an overview that tells you exactly what to do next." points={["Email verification", "Emailed code or authenticator app", "Guided first steps"]} shot={shots.login} />
           <FeatureSplit eyebrow="Step 2" title="Add your people" body="Import a CSV or add employees by hand. Put them in teams so policy can be targeted later." points={["CSV import and export", "Departments and titles", "Teams for targeting"]} shot={shots.employees} reverse />
           <FeatureSplit eyebrow="Step 3" title="Employees install the agent" body="Each employee signs in to their portal and downloads the installer for their operating system. The device enrolls to your organisation automatically." points={["macOS, Windows and Linux", "No IT visit needed", "Enrolled in minutes"]} shot={shots.portalDownload} />
-          <FeatureSplit eyebrow="Step 4" title="Switch on policy" body="Pick the web categories to block, the apps to stop and let DLP watch for sensitive data. The policy is signed and pulled by every device." points={["27 web categories", "Per-app block switches", "DLP on by default"]} shot={shots.categories} reverse />
+          <FeatureSplit eyebrow="Step 4" title="Switch on policy" body="Pick the web categories to block and the apps to stop. VPN blocking and malware scanning are already on. The policy is signed and pulled by every device." points={["27 web categories", "Per-app block switches", "VPN blocking on by default"]} shot={shots.categories} reverse />
           <FeatureSplit eyebrow="Step 5" title="Watch the first events arrive" body="Blocks, alerts and posture issues show up on the overview within minutes, tied to the person and the device." points={["Live activity feed", "Needs-attention list", "Email alerts for high risk"]} shot={shots.overview} />
         </div>
       </Section>

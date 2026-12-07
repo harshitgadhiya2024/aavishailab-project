@@ -7,15 +7,7 @@ import (
 // Human-readable operation labels. Kept as constants so the dashboard shows
 // one consistent vocabulary rather than per-call-site wording.
 const (
-	OpEmailSent           = "Email sent"
-	OpMessageSent         = "Message sent"
-	OpFileUpload          = "File upload"
-	OpFileShared          = "File shared"
 	OpFileDownload        = "File download"
-	OpFormSubmit          = "Form submitted"
-	OpDataSubmit          = "Data submitted"
-	OpCommentPosted       = "Comment posted"
-	OpAIPrompt            = "AI prompt sent"
 	OpWebRequest          = "Web request"
 	OpDNSQuery            = "DNS lookup"
 	OpAppLaunch           = "App launched"
@@ -28,9 +20,7 @@ const (
 	OpSignOut             = "Sign-out"
 )
 
-// Classifying a live intercepted request — which of these labels it gets,
-// or whether it is a user action at all — is dlp-service's job (see its
-// inspect.rs). What stays here is the display fallback for stored events.
+// What stays here is the display fallback for stored events.
 
 // operationForEventType is the fallback label for events captured before the
 // operation column existed, and for event types that don't carry request
@@ -65,16 +55,9 @@ func fillOperations(events []models.ActivityEvent) {
 		if events[i].Operation != "" {
 			continue
 		}
-		// Category is the stronger hint where it exists: every DLP event came
-		// from an outbound upload, every malware event from a download, no
-		// matter which event_type they were filed under.
+		// Category is the stronger hint where it exists: every malware event
+		// came from a download, no matter which event_type it was filed under.
 		switch events[i].Category {
-		case "dlp":
-			if events[i].Target != "" {
-				events[i].Operation = OpFileUpload
-			} else {
-				events[i].Operation = OpDataSubmit
-			}
 		case "malware_detection":
 			events[i].Operation = OpFileDownload
 		default:

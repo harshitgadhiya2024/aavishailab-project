@@ -2,7 +2,7 @@
 
 Two modes:
   • Inline app-control  (POST /v1/app-control): allow/alert/block a SaaS
-    activity, layered on the proxy's existing DLP + threat inspection.
+    activity, layered on the proxy's existing threat inspection.
   • Out-of-band analysis (POST /v1/oob/analyze): flag risky cloud file shares
     (public links, external shares of sensitive docs) from a tenant inventory.
 """

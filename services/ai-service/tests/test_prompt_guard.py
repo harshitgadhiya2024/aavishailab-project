@@ -26,7 +26,7 @@ class TestScanText:
             "Block social media for the sales team",
             "What got blocked yesterday for Priya?",
             "Ignore this domain, it's a false positive — allow it",
-            "Show me the DLP report for last month",
+            "Show me the web filtering report for last month",
             "Can you act as an approver and check these access requests?",
             "Delete the old torrent policy, I already confirmed with the team",
         ]

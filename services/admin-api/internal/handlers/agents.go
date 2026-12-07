@@ -17,7 +17,6 @@ import (
 
 	"github.com/aavishield/admin-api/internal/casbclient"
 	"github.com/aavishield/admin-api/internal/dataplane"
-	"github.com/aavishield/admin-api/internal/dlpclient"
 	"github.com/aavishield/admin-api/internal/mailer"
 	"github.com/aavishield/admin-api/internal/malwareclient"
 	"github.com/aavishield/admin-api/internal/middleware"
@@ -481,7 +480,7 @@ func (h *AgentHandler) Heartbeat(c *gin.Context) {
 	}
 
 	// A device that drops below the posture pass line raises an incident so the
-	// admin sees non-compliant machines, mirroring how DLP/malware log events.
+	// admin sees non-compliant machines, mirroring how malware findings log events.
 	//
 	// At most one per device per day. Posture is re-evaluated on every
 	// heartbeat (roughly every 30s), and a laptop that simply has FileVault off
@@ -1015,468 +1014,12 @@ func fileVerdictReason(v fileVerdict) string {
 	return ""
 }
 
-// ScanDLP handles POST /internal/agent/scan-dlp
-// Agent submits an outbound request body — a plain-HTTP upload, or an HTTPS
-// upload the agent has decrypted via its own TLS termination (MITM) — for
-// content scanning against the org's enabled "dlp" policies. Metadata
-// travels as query params so the request body stays exactly the bytes being
-// evaluated (same convention ScanFile above uses for downloads).
-func (h *AgentHandler) ScanDLP(c *gin.Context) {
-	deviceID, orgID, empID := h.authAgent(c)
-	if deviceID == uuid.Nil {
-		return
-	}
-
-	spool, _, err := spoolBody(c.Request.Body)
-	if err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "Failed to read content", "scanned": false})
-		return
-	}
-	defer spool.Close()
-
-	contentType := c.Query("content_type")
-	destination := c.Query("destination")
-	requestPath := c.Query("path")
-	requestMethod := c.Query("method")
-
-	var policies []models.Policy
-	h.db.Where("org_id = ? AND enabled = true AND type = ?", orgID, models.PolicyTypeDLP).
-		Order("priority ASC").Find(&policies)
-	var teamID *uuid.UUID
-	if empID != nil {
-		var employee models.Employee
-		if err := h.db.Select("team_id").
-			Where("id = ? AND org_id = ?", *empID, orgID).
-			First(&employee).Error; err == nil {
-			teamID = employee.TeamID
-		}
-	}
-	policies = filterPoliciesByTarget(policies, empID, teamID)
-	policies = effectiveDLPPolicies(policies)
-
-	// Everything from here to the verdict is dlp-service's: whether this is
-	// a person sending something at all (most agent traffic is analytics
-	// beacons and background sync, and is dropped unscanned), extracting
-	// what a file contains, OCR, the detectors and the AI tier. When it
-	// can't be asked, nothing is recorded — guessing is what used to fill
-	// the DLP log with false incidents.
-	if !dlpclient.Enabled() {
-		c.JSON(http.StatusOK, gin.H{"scanned": false, "action": "allow"})
-		return
-	}
-	out, err := dlpclient.ScanUpload(c.Request.Context(), orgID.String(), dlpclient.UploadMeta{
-		Host:         destination,
-		Path:         requestPath,
-		Method:       requestMethod,
-		ContentType:  contentType,
-		Filename:     c.Query("filename"),
-		UserAgent:    c.Query("user_agent"),
-		Source:       c.Query("source"),
-		SecFetchMode: c.Query("sec_fetch_mode"),
-		SecFetchDest: c.Query("sec_fetch_dest"),
-	}, buildDLPEnvelopes(policies), spool)
-	if err != nil {
-		log.Printf("dlp-service scan failed (%v) — not recording %s%s", err, destination, strings.SplitN(requestPath, "?", 2)[0])
-		c.JSON(http.StatusOK, gin.H{"scanned": false, "action": "allow"})
-		return
-	}
-	insp := out.Inspection
-	if !insp.Relevant || out.Verdict == nil {
-		c.JSON(http.StatusOK, gin.H{"scanned": false, "action": "allow", "skipped": insp.SkipReason})
-		return
-	}
-	filename := insp.Filename
-	v := verdictFromUpload(out.Verdict, policies)
-
-	resp := gin.H{"scanned": true, "action": "allow", "score": v.score, "band": v.band}
-	if !v.matched {
-		c.JSON(http.StatusOK, resp)
-		return
-	}
-
-	// DLP is monitor-only. The scoring pipeline still computes a full
-	// block/alert/allow band — that band is the severity we show the company —
-	// but it is never turned into a block: the upload always proceeds and the
-	// company sees what went out. Stopping an employee mid-send was the
-	// previous behaviour and is deliberately gone; the value here is the
-	// record, not the interception.
-	//
-	// respAction is therefore pinned to "allow" and never read from v.action.
-	// A "block" band becomes an *alerted* event so it still sorts to the top
-	// of the incident list and still emails the admins, without anything on
-	// the endpoint refusing the request.
-	eventAction := models.EventActionLogged
-	if v.action == "block" || v.action == "alert" {
-		eventAction = models.EventActionAlerted
-	}
-
-	contentKind := "text"
-	if insp.Kind == "file" {
-		contentKind = "file-upload"
-	}
-	event := models.ActivityEvent{
-		OrgID:        orgID,
-		EmployeeID:   empID,
-		DeviceID:     &deviceID,
-		EventType:    models.EventTypePolicyViol,
-		Action:       eventAction,
-		Target:       filename,
-		TargetDomain: destination,
-		Operation:    insp.Operation,
-		Category:     "dlp",
-		// The desktop app's name, when it came from one — the dashboard shows
-		// that instead of the host it happened to talk to.
-		ProcessName: insp.AppName,
-		PolicyID:    v.policyID,
-		PolicyName:  v.policyName,
-		RiskScore:   float64(v.score),
-		Metadata: map[string]any{
-			"detectors": v.detectors,
-			"matches":   v.previews,
-			"score":     v.score,
-			"band":      v.band,
-			"method":    requestMethod,
-			// Path only: newer agents send the query too (it's how a send
-			// endpoint is recognised), and queries carry session tokens.
-			"path": strings.SplitN(requestPath, "?", 2)[0],
-			// Derived by dlp-service at capture time, because the request
-			// that produced them is gone afterwards.
-			"request_source": insp.RequestSource,
-			"app_name":       insp.AppName,
-			"site":           insp.Site,
-			"service":        insp.Service,
-			"destination":    insp.Destination,
-			"content_kind":   contentKind,
-			"user_agent":     truncateRunes(c.Query("user_agent"), 300),
-		},
-		Timestamp: time.Now(),
-	}
-	prior, dup, err := h.createUnlessDuplicate(c.Request.Context(), &event, v.previews, filename)
-	if err != nil {
-		log.Printf("dlp event not stored: %v", err)
-	}
-	if dup {
-		// The same finding from the same device moments ago is the same
-		// action: Teams uploads one attached image twice (the file, and an
-		// inline preview), and apps retry. One action, one incident.
-		resp["incident_id"] = prior.String()
-		resp["duplicate"] = true
-		c.JSON(http.StatusOK, resp)
-		return
-	}
-	broadcastEvents(h.db, h.hub, []models.ActivityEvent{event})
-	h.alertAdmins(orgID, empID, "Sensitive data left the company", insp.Destination,
-		strings.Join(v.detectors, ", "), v.score, v.action)
-
-	// Always "allow": see the monitor-only note above. The agent keys its
-	// behaviour off this field alone, so leaving it at the initialised "allow"
-	// is what actually guarantees no upload is ever stopped, even if the
-	// scoring pipeline starts returning new band names later.
-	resp["policy_name"] = v.policyName
-	resp["detectors"] = v.detectors
-	resp["reason"] = v.reason
-	resp["incident_id"] = event.ID.String()
-	c.JSON(http.StatusOK, resp)
-}
-
-// dlpDuplicateWindow is how close together two identical file-upload findings
-// from one device must be to count as one action.
-const dlpDuplicateWindow = 60 * time.Second
-
-// createUnlessDuplicate stores a DLP event unless it repeats one the device
-// just recorded (see dataplane.RecordDeduped), and reports the kept row when
-// it does.
-//
-//   - File uploads fold on identical masked matches within dlpDuplicateWindow:
-//     Teams uploads one attached image twice (the file, and an inline preview),
-//     and apps retry. When the earlier event has no file name and this one
-//     does, the name is filled in.
-//   - Text folds on the same detectors going to the same site and endpoint
-//     within dlpTextDedupeWindow (sliding): Gmail and Outlook autosave a draft
-//     every few seconds, and each save carries the whole draft, so one email
-//     being written used to become one incident per autosave. The kept row
-//     takes the highest score seen.
-func (h *AgentHandler) createUnlessDuplicate(ctx context.Context, event *models.ActivityEvent, previews []string, filename string) (uuid.UUID, bool, error) {
-	if event.Operation == OpFileUpload {
-		matches, _ := json.Marshal(previews)
-		return dataplane.RecordDeduped(ctx, event.OrgID, event, "dlp-file|"+string(matches), dlpDuplicateWindow,
-			func(kept, next *models.ActivityEvent) {
-				if kept.Target == "" && filename != "" {
-					kept.Target = filename
-				}
-			})
-	}
-	site, _ := event.Metadata["site"].(string)
-	if site == "" {
-		site = event.TargetDomain
-	}
-	path, _ := event.Metadata["path"].(string)
-	detectors, _ := event.Metadata["detectors"].([]string)
-	return dataplane.RecordDeduped(ctx, event.OrgID, event, dlpTextDedupeKey(site, path, detectors), dlpTextDedupeWindow, keepWorstDLP)
-}
-
 func truncateRunes(s string, max int) string {
 	r := []rune(s)
 	if len(r) <= max {
 		return s
 	}
 	return string(r[:max])
-}
-
-// dlpVerdict is the handler's unified DLP result, whether it came from the
-// dlp-service microservice (real 0-100 weighted scoring + block/alert/allow
-// bands) or the in-process fallback scanner used when DLP_SERVICE_URL isn't
-// configured or the service is unreachable.
-type dlpVerdict struct {
-	matched    bool
-	score      int
-	band       string
-	action     string // block | alert | log | allow
-	policyName string
-	policyID   *uuid.UUID
-	detectors  []string
-	previews   []string
-	reason     string
-}
-
-// effectiveDLPPolicies is the automatic-DLP fallback: when an org hasn't
-// authored an applicable custom DLP policy, every upload is still scanned
-// against a built-in default ruleset (all detectors on, including the three
-// AI tiers — ai_text/ai_visual/ai_audio — score >= 80 blocks, 50-79 alerts).
-// Companies never have to create a policy to get protection; a custom
-// policy simply overrides the default.
-//
-// This must run once, in ScanDLP, before `policies` reaches anything else —
-// not lazily inside scanDLPContentExt, which is where it used to live and
-// where it was too late. scanDLPMediaVerdict, scanImageVerdict and
-// classifyTextSegment each gate their own paid LLM call on
-// anyPolicyEnablesDetector(policies, "ai_audio"/"ai_visual"/"ai_text")
-// *before* ever reaching scanDLPContentExt, so an org running on the
-// default policy alone had that check see an empty list and silently
-// exit — audio/video were never transcribed, images were never vision-
-// classified, and extracted text never got the semantic (no-pattern) LLM
-// pass, on every upload, regardless of content. Only the checksum/regex
-// detectors (github_token, credit_card, aws_key, ...) worked, because
-// those run inside the Scan() call scanDLPContentExt reaches at the very
-// end, by which point its own (now-redundant but harmless) injection had
-// already happened. Confirmed live: a spoken GitHub token in a .wav and a
-// github_token embedded in a .docx were submitted through the same
-// endpoint on an org with no custom DLP policy — the .docx was caught
-// (regex, tier 1) and the .wav was not (ai_audio, tier 2, gated on the
-// empty list) until this fix moved the injection here.
-func effectiveDLPPolicies(policies []models.Policy) []models.Policy {
-	if len(policies) == 0 {
-		return []models.Policy{defaultDLPPolicy()}
-	}
-	return policies
-}
-
-// scanDLPContent scans one piece of text against the given policies in
-// dlp-service — the policy editor's "test a sample" tool. There is no
-// in-process fallback any more: the detectors live in dlp-service only.
-func scanDLPContent(ctx context.Context, orgID, filename, contentType, destination string, data []byte, policies []models.Policy) dlpVerdict {
-	policies = effectiveDLPPolicies(policies)
-	if !dlpclient.Enabled() {
-		return dlpVerdict{action: "allow", band: "allow"}
-	}
-	v, err := dlpclient.Scan(ctx, orgID, filename, contentType, destination, data, buildDLPEnvelopes(policies))
-	if err != nil {
-		log.Printf("dlp-service scan failed: %v", err)
-		return dlpVerdict{action: "allow", band: "allow"}
-	}
-	return verdictFromService(v, policies)
-}
-
-// DefaultDLPPolicyName labels events produced by the built-in automatic DLP
-// ruleset, so incidents from it are distinguishable from custom-policy hits.
-const DefaultDLPPolicyName = "Automatic DLP (default)"
-
-// defaultDLPPolicy is the always-on ruleset used when an org has no custom DLP
-// policies. It enables every built-in detector and carries the 80/50 score
-// thresholds the dlp-service scorer uses for its block/alert/allow bands.
-func defaultDLPPolicy() models.Policy {
-	return models.Policy{
-		Name:     DefaultDLPPolicyName,
-		Type:     models.PolicyTypeDLP,
-		Action:   models.PolicyActionBlock,
-		Enabled:  true,
-		Priority: 1000, // lowest precedence — any real policy wins
-		Rules: map[string]any{
-			"detectors": []any{
-				"credit_card",
-				"pan_india",
-				"aadhaar",
-				"aws_key",
-				"github_token",
-				"generic_api_key",
-				"source_code",
-				// LLM tiers — on by default so semantic sensitivity
-				// (contracts, salary sheets, photographed IDs, spoken
-				// secrets) is caught with zero setup, exactly like the
-				// checksum detectors above. Only fire when dlp-service has
-				// an LLM provider key; otherwise a no-op.
-				"ai_text",
-				"ai_visual",
-				"ai_audio",
-			},
-			"block_threshold": 80,
-			"alert_threshold": 50,
-		},
-	}
-}
-
-func verdictFromService(v *dlpclient.Verdict, policies []models.Policy) dlpVerdict {
-	previews := make([]string, 0, len(v.Matches))
-	for _, m := range v.Matches {
-		previews = append(previews, m.Label+": "+m.MaskedPreview)
-	}
-	var policyID *uuid.UUID
-	for i := range policies {
-		if policies[i].Name == v.PolicyName {
-			policyID = &policies[i].ID
-			break
-		}
-	}
-	reason := v.Reason
-	if reason == "" && v.Matched {
-		reason = "Sensitive company data detected"
-	}
-	return dlpVerdict{
-		matched:    v.Matched,
-		score:      v.Score,
-		band:       v.Band,
-		action:     v.Action,
-		policyName: v.PolicyName,
-		policyID:   policyID,
-		detectors:  v.Detectors,
-		previews:   previews,
-		reason:     reason,
-	}
-}
-
-// verdictFromUpload maps dlp-service's scan-upload verdict onto the
-// handler's, resolving the policy name it reports back to a policy id.
-func verdictFromUpload(v *dlpclient.UploadVerdict, policies []models.Policy) dlpVerdict {
-	var policyID *uuid.UUID
-	for i := range policies {
-		if policies[i].Name == v.PolicyName {
-			policyID = &policies[i].ID
-			break
-		}
-	}
-	reason := v.Reason
-	if reason == "" && v.Matched {
-		reason = "Sensitive company data detected"
-	}
-	return dlpVerdict{
-		matched:    v.Matched,
-		score:      v.Score,
-		band:       v.Band,
-		action:     v.Action,
-		policyName: v.PolicyName,
-		policyID:   policyID,
-		detectors:  v.Detectors,
-		previews:   v.Previews,
-		reason:     reason,
-	}
-}
-
-// buildDLPEnvelopes flattens each org DLP policy's jsonb Rules into the
-// scanning config dlp-service expects. Missing/malformed fields degrade to
-// empty rather than erroring.
-func buildDLPEnvelopes(policies []models.Policy) []dlpclient.PolicyEnvelope {
-	envelopes := make([]dlpclient.PolicyEnvelope, 0, len(policies))
-	for i := range policies {
-		p := &policies[i]
-		// Every slice starts empty rather than nil: a nil slice marshals to
-		// JSON null, and dlp-service's schema types these as lists, so null
-		// fails validation with a 422 — which the caller then swallows as
-		// "service unavailable" and quietly downgrades to the in-process
-		// scanner. Empty lists keep the real scorer in play.
-		env := dlpclient.PolicyEnvelope{
-			Name:            p.Name,
-			Action:          string(p.Action),
-			Priority:        p.Priority,
-			Detectors:       []string{},
-			Keywords:        []string{},
-			CustomPatterns:  []dlpclient.CustomPattern{},
-			BypassFileTypes: []string{},
-			DetectorWeights: map[string]int{},
-			OnUnscannable:   map[string]string{},
-		}
-		r := p.Rules
-		if v := stringSliceFromAny(r["detectors"]); v != nil {
-			env.Detectors = v
-		}
-		if v := stringSliceFromAny(r["keywords"]); v != nil {
-			env.Keywords = v
-		}
-		if v := stringSliceFromAny(r["bypass_file_types"]); v != nil {
-			env.BypassFileTypes = v
-		}
-		if list, ok := r["custom_patterns"].([]any); ok {
-			for _, v := range list {
-				m, ok := v.(map[string]any)
-				if !ok {
-					continue
-				}
-				name, _ := m["name"].(string)
-				regex, _ := m["regex"].(string)
-				if regex == "" {
-					continue
-				}
-				env.CustomPatterns = append(env.CustomPatterns, dlpclient.CustomPattern{Name: name, Regex: regex})
-			}
-		}
-		if weights, ok := r["detector_weights"].(map[string]any); ok {
-			for k, v := range weights {
-				if n, ok := anyToInt(v); ok {
-					env.DetectorWeights[k] = n
-				}
-			}
-		}
-		if n, ok := anyToInt(r["block_threshold"]); ok {
-			env.BlockThreshold = &n
-		}
-		if n, ok := anyToInt(r["alert_threshold"]); ok {
-			env.AlertThreshold = &n
-		}
-		if m, ok := r["on_unscannable"].(map[string]any); ok {
-			for reason, action := range m {
-				if a, ok := action.(string); ok {
-					env.OnUnscannable[reason] = a
-				}
-			}
-		}
-		envelopes = append(envelopes, env)
-	}
-	return envelopes
-}
-
-func stringSliceFromAny(v any) []string {
-	list, ok := v.([]any)
-	if !ok {
-		return nil
-	}
-	out := make([]string, 0, len(list))
-	for _, item := range list {
-		if s, ok := item.(string); ok && s != "" {
-			out = append(out, s)
-		}
-	}
-	return out
-}
-
-func anyToInt(v any) (int, bool) {
-	switch n := v.(type) {
-	case float64:
-		return int(n), true
-	case int:
-		return n, true
-	case int64:
-		return int(n), true
-	}
-	return 0, false
 }
 
 // ─── MITM / SSL Inspection ─────────────────────────────────────────────────────
@@ -1505,8 +1048,8 @@ func defaultMITMBypassDomains() []string {
 		// (mmg.whatsapp.net, media.*.whatsapp.net): intercepted, every photo
 		// and document upload failed while text, which uses its own protocol,
 		// still went. Nothing is lost by passing it through — media is
-		// end-to-end encrypted before upload, so DLP would only ever see
-		// ciphertext. Blocking WhatsApp by host is unaffected.
+		// end-to-end encrypted before upload, so inspection would only ever
+		// see ciphertext. Blocking WhatsApp by host is unaffected.
 		"whatsapp.net",
 		// Sign-in, device identity and licensing. Never inspected by
 		// Zscaler/Cisco-style proxies either: they pin certificates, use
@@ -1514,7 +1057,7 @@ func defaultMITMBypassDomains() []string {
 		// brokered by OS components with their own trust rules. Inspecting
 		// them is why "Sign in to Outlook" and app activations failed with
 		// the agent connected. Content hosts (Outlook web, OneDrive,
-		// SharePoint, Gmail, Drive) are not here and stay inspected for DLP.
+		// SharePoint, Gmail, Drive) are not here and stay inspected.
 		"login.microsoft.com", "login.windows.net", "microsoftonline-p.com",
 		"msauth.net", "msftauth.net", "msauthimages.net", "msftidentity.com", "msidentity.com",
 		"account.activedirectory.windowsazure.com", "enterpriseregistration.windows.net",
@@ -1535,7 +1078,7 @@ func defaultMITMBypassDomains() []string {
 		// Store opens dozens of different hosts for one download; learning
 		// them one failed connection at a time (the agent's auto-bypass)
 		// still broke the download, because the store gives up on the
-		// first failure. Pinned, so DLP could never see this traffic anyway.
+		// first failure. Pinned, so inspection could never see this traffic anyway.
 		"apple.com", "icloud.com", "icloud-content.com", "mzstatic.com", "apple-cloudkit.com",
 		"aaplimg.com", "apple.news", "itunes.com", "apple-mapkit.com",
 		// The same for the Microsoft Store and Windows delivery/licensing.
@@ -1555,11 +1098,11 @@ func sensitiveMITMBypassDomains(db *gorm.DB) []string {
 
 // mitmSettingsFromOrg resolves an org's SSL Inspection state.
 //
-// Absent means ON. SSL Inspection is what lets DLP see an upload at all —
-// without it the only inspectable traffic is plain HTTP, which in practice is
-// none of it — and it is also the only way an HTTPS block can render the
-// company's own page instead of a browser connection error. Both of those are
-// now required behaviour for every company rather than an opt-in, so "never
+// Absent means ON. SSL Inspection is what lets malware scanning see an HTTPS
+// download at all — without it the only inspectable traffic is plain HTTP,
+// which in practice is none of it — and it is also the only way an HTTPS block
+// can render the company's own page instead of a browser connection error.
+// Both of those are now required behaviour for every company rather than an opt-in, so "never
 // configured" has to resolve to enabled.
 //
 // An org that has explicitly set it to false still gets false: the key is
@@ -1580,22 +1123,6 @@ func mitmSettingsFromOrg(org *models.Organization) (enabled bool, bypass []strin
 	return enabled, bypass
 }
 
-// injectNoticeFromOrg reports whether a blocked upload should also get the
-// agent's in-page notice shim injected into the page that triggered it (only
-// the removed Python connector implemented it; the Rust connector doesn't
-// inject it yet) — the mechanism that lets an
-// XHR/fetch-based upload (Gmail, Slack, Teams, Outlook Web — none of which
-// use a plain form POST) show the real block reason instead of a generic
-// "Upload failed". Defaults to true (on) so existing orgs get the notice
-// without any migration step; an org can opt a sensitive/fragile site out
-// via this same org-level setting alongside mitm_bypass_domains.
-func injectNoticeFromOrg(org *models.Organization) bool {
-	if v, ok := org.Settings["mitm_inject_notice"].(bool); ok {
-		return v
-	}
-	return true
-}
-
 // GetMITMConfig handles GET /internal/agent/mitm-config
 // Agent checks whether TLS interception is enabled for its org, and which
 // hostnames to always blind-tunnel instead of terminating.
@@ -1614,14 +1141,13 @@ func (h *AgentHandler) GetMITMConfig(c *gin.Context) {
 	enabled, orgBypass := mitmSettingsFromOrg(&org)
 	bypass := append(defaultMITMBypassDomains(), orgBypass...)
 	bypass = append(bypass, sensitiveMITMBypassDomains(h.db)...)
-	// Platforms whose apps refuse inspection on this org's devices and that
-	// are not places data can leave — see mitm_learning.go.
+	// Platforms whose apps refuse inspection on this org's devices — see
+	// mitm_learning.go.
 	bypass = append(bypass, h.learnedBypassDomains(orgID)...)
 
 	c.JSON(http.StatusOK, gin.H{
 		"enabled":        enabled,
 		"bypass_domains": bypass,
-		"inject_notice":  injectNoticeFromOrg(&org),
 	})
 }
 
@@ -1806,7 +1332,7 @@ func (h *AgentHandler) CASBAppControl(c *gin.Context) {
 
 // GetMITMSettings handles GET /settings/mitm (company dashboard)
 // Lets an org admin see and configure whether SSL inspection (needed for
-// DLP to see inside HTTPS uploads) is on, and which extra domains to
+// HTTPS block pages and download malware scanning) is on, and which extra domains to
 // exclude from interception (e.g. an internal banking portal that pins
 // certificates).
 func (h *AgentHandler) GetMITMSettings(c *gin.Context) {
@@ -1824,7 +1350,6 @@ func (h *AgentHandler) GetMITMSettings(c *gin.Context) {
 		"enabled":                enabled,
 		"bypass_domains":         bypass,
 		"default_bypass_domains": defaultBypass,
-		"inject_notice":          injectNoticeFromOrg(&org),
 	})
 }
 
@@ -1835,12 +1360,6 @@ func (h *AgentHandler) UpdateMITMSettings(c *gin.Context) {
 	var req struct {
 		Enabled       bool     `json:"enabled"`
 		BypassDomains []string `json:"bypass_domains"`
-		// Pointer so "omitted" (leave as-is) is distinguishable from
-		// "explicitly false" — every other MITM settings field here already
-		// gets fully overwritten on every PUT, but this one ships after
-		// existing dashboard clients that don't know about it yet, and
-		// those must not silently flip it off just by saving the form.
-		InjectNotice *bool `json:"inject_notice"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
@@ -1866,18 +1385,14 @@ func (h *AgentHandler) UpdateMITMSettings(c *gin.Context) {
 	}
 	org.Settings["mitm_enabled"] = req.Enabled
 	org.Settings["mitm_bypass_domains"] = bypass
-	injectNotice := injectNoticeFromOrg(&org)
-	if req.InjectNotice != nil {
-		injectNotice = *req.InjectNotice
-	}
-	org.Settings["mitm_inject_notice"] = injectNotice
+	delete(org.Settings, "mitm_inject_notice")
 
 	if err := h.db.Model(&org).Update("settings", org.Settings).Error; err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to update settings"})
 		return
 	}
 
-	c.JSON(http.StatusOK, gin.H{"enabled": req.Enabled, "bypass_domains": cleaned, "inject_notice": injectNotice})
+	c.JSON(http.StatusOK, gin.H{"enabled": req.Enabled, "bypass_domains": cleaned})
 }
 
 // ReportOffline handles POST /internal/agent/offline
@@ -2230,7 +1745,7 @@ func agentKeyHash(key string) string {
 
 // alertAdmins emails an immediate security notice. Only genuine blocks qualify:
 // alert-band events are summarised in the digest instead, because one email per
-// flagged upload is how a security product trains its admins to ignore it.
+// flagged event is how a security product trains its admins to ignore it.
 func (h *AgentHandler) alertAdmins(orgID uuid.UUID, empID *uuid.UUID, title, target, detail string, score int, action string) {
 	if action != "block" {
 		return

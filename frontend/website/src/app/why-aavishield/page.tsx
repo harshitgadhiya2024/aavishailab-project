@@ -1,4 +1,4 @@
-import { CompliancePanel, DlpIncidentPanel } from "@/components/panels/screens";
+import { AppsPanel, CompliancePanel } from "@/components/panels/screens";
 import type { Metadata } from "next";
 import { PixelPanel } from "@/components/landing/visuals";
 import { ConsolidateHero, ControlsHero } from "@/components/landing/hero-widgets";
@@ -16,7 +16,7 @@ import { shots } from "@/lib/shots";
 
 export const metadata: Metadata = {
   title: "Why One Endpoint Security Agent Beats Four",
-  description: "Why companies choose Aavishield over office firewalls, VPN-based cloud proxies and a stack of separate point tools for web filtering, DLP and device compliance.",
+  description: "Why companies choose Aavishield over office firewalls, VPN-based cloud proxies and a stack of separate point tools for web filtering, app control and device compliance.",
   alternates: { canonical: "/why-aavishield" },
   openGraph: { url: "/why-aavishield" },
 };
@@ -26,7 +26,7 @@ const rows: { label: string; fw: V; proxy: V; points: V; ds: V }[] = [
   { label: "Protects laptops off the office network", fw: "no", proxy: "yes", points: "part", ds: "yes" },
   { label: "No VPN or traffic backhaul", fw: "no", proxy: "part", points: "yes", ds: "yes" },
   { label: "Web filtering by category", fw: "yes", proxy: "yes", points: "part", ds: "yes" },
-  { label: "DLP across web and desktop apps", fw: "no", proxy: "part", points: "part", ds: "yes" },
+  { label: "Download malware scanning on every network", fw: "part", proxy: "part", points: "part", ds: "yes" },
   { label: "Application and VPN blocking", fw: "part", proxy: "no", points: "part", ds: "yes" },
   { label: "Device posture checks", fw: "no", proxy: "no", points: "part", ds: "yes" },
   { label: "One agent and one console", fw: "yes", proxy: "part", points: "no", ds: "yes" },
@@ -34,20 +34,20 @@ const rows: { label: string; fw: V; proxy: V; points: V; ds: V }[] = [
 ];
 
 const reasons = [
-  { title: "One agent, not four", body: "Web gateway, DLP, application control, VPN blocking, malware scanning, posture and monitoring share one binary and one install." },
+  { title: "One agent, not four", body: "Web gateway, application control, VPN blocking, malware scanning, posture and monitoring share one binary and one install." },
   { title: "Policy on the device", body: "Enforcement happens on the laptop, so it works at home, in the office and on the road, with no backhaul." },
-  { title: "Visibility before blocking", body: "Monitor-only DLP shows what is happening without stopping work, so you tighten policy based on facts." },
+  { title: "Visibility before blocking", body: "Every allowed and blocked visit is logged, so you tighten policy based on facts, not guesses." },
   { title: "Built for small teams", body: "A console designed for one IT person, with plain-language alerts, guided fixes and an assistant." },
   { title: "Cross-platform from day one", body: "macOS, Windows and Linux with the same policy, not a Windows product with a Mac afterthought." },
   { title: "Security of its own", body: "Signed policy bundles, per-organisation isolation, encrypted keys and signed media links." },
 ];
 
-const stop = ["A separate DLP product", "A cloud proxy contract", "An office firewall subscription for remote staff", "A posture or compliance agent", "Hours collecting audit screenshots"];
+const stop = ["A separate app-blocking tool", "A cloud proxy contract", "An office firewall subscription for remote staff", "A posture or compliance agent", "Hours collecting audit screenshots"];
 
 const faq = [
   { q: "Does Aavishield replace our firewall?", a: "It replaces the role an office firewall played for laptops, because policy is enforced on the device. Your office network may still have its own firewall for servers and guests." },
   { q: "Does it replace antivirus?", a: "It adds download scanning and malicious site blocking, and checks that an antivirus product is present. Keep your endpoint antivirus running." },
-  { q: "How is it different from MDM?", a: "Mobile device management configures devices. Aavishield enforces web, data and application policy and records what happens. Many companies use both." },
+  { q: "How is it different from MDM?", a: "Mobile device management configures devices. Aavishield enforces web and application policy and records what happens. Many companies use both." },
   { q: "Is it suitable for large companies?", a: "Yes, but it is designed so smaller teams can run it without a dedicated security department. Talk to us about your fleet size." },
 ];
 
@@ -67,7 +67,7 @@ export default function WhyPage() {
       <JsonLd data={faqLd(faq)} />
 
       {/* 1. Hero */}
-      <PageHero visual={<ConsolidateHero />} eyebrow="Why one endpoint security agent" accent={["four."]} title="One agent instead of four." body="Most companies protect laptops with a patchwork: an office firewall, a VPN, a DLP tool and a compliance checker. Aavishield replaces the patchwork with one agent and one console.">
+      <PageHero visual={<ConsolidateHero />} eyebrow="Why one endpoint security agent" accent={["four."]} title="One agent instead of four." body="Most companies protect laptops with a patchwork: an office firewall, a VPN, an app blocker and a compliance checker. Aavishield replaces the patchwork with one agent and one console.">
         <Button href={trialHref()} size="lg">{CTA.trial}</Button>
       </PageHero>
 
@@ -76,8 +76,8 @@ export default function WhyPage() {
         <BeforeAfter
           beforeTitle="The patchwork"
           afterTitle="Aavishield"
-          before={["Firewall only protects the office", "VPN backhaul slows everyone down", "DLP in one tool, posture in another", "Four consoles, four agents, four bills"]}
-          after={["Policy on every device, every network", "Direct internet with enforcement intact", "Seven controls in one agent", "One console, one bill"]}
+          before={["Firewall only protects the office", "VPN backhaul slows everyone down", "App control in one tool, posture in another", "Four consoles, four agents, four bills"]}
+          after={["Policy on every device, every network", "Direct internet with enforcement intact", "Six controls in one agent", "One console, one bill"]}
         />
       </section>
 
@@ -156,7 +156,7 @@ export default function WhyPage() {
       {/* 8. Visual proof */}
       <Section>
         <PixelPanel className="grid items-start gap-4 p-4 sm:p-6 md:grid-cols-2 md:p-8 [&>*]:min-w-0">
-          <Reveal><DlpIncidentPanel /></Reveal>
+          <Reveal><AppsPanel /></Reveal>
           <Reveal delay={0.1}><CompliancePanel /></Reveal>
         </PixelPanel>
       </Section>

@@ -164,8 +164,8 @@ func AccessRequestResolved(to, firstName, kind, what, outcome, note string) {
 
 // ─── Security notifications ───────────────────────────────────────────────────
 
-// SecurityAlert is the immediate, high-severity notice: malware, or sensitive
-// data actually blocked on its way out.
+// SecurityAlert is the immediate, high-severity notice: malware actually
+// blocked on its way in.
 func SecurityAlert(admins []string, orgName, title, employeeName, target, detail string, riskScore int) {
 	rows := []string{
 		statRow("What happened", title, colorDanger),
@@ -191,13 +191,10 @@ func SecurityAlert(admins []string, orgName, title, employeeName, target, detail
 
 // ActivityDigest is the "several things piled up — come and look" email: the
 // one an admin gets when incidents accumulate rather than one mail per event.
-func ActivityDigest(admins []string, orgName string, hours int, blocked, alerted, dlp, malware, pendingRequests int, topDomains []string) {
+func ActivityDigest(admins []string, orgName string, hours int, blocked, alerted, malware, pendingRequests int, topDomains []string) {
 	rows := []string{
 		statRow("Blocked", fmt.Sprintf("%d", blocked), colorDanger),
 		statRow("Alerted", fmt.Sprintf("%d", alerted), colorWarning),
-	}
-	if dlp > 0 {
-		rows = append(rows, statRow("Sensitive-data incidents", fmt.Sprintf("%d", dlp), colorWarning))
 	}
 	if malware > 0 {
 		rows = append(rows, statRow("Malware detections", fmt.Sprintf("%d", malware), colorDanger))
@@ -293,11 +290,10 @@ func DeviceEnrolled(admins []string, orgName, hostname, employeeName, osType str
 
 // WeeklySummary is the routine report — sent even in a quiet week, so admins
 // always know the system is alive and what it did.
-func WeeklySummary(admins []string, orgName string, blocked, alerted, dlp, employees, devices int, topDomains []string) {
+func WeeklySummary(admins []string, orgName string, blocked, alerted, employees, devices int, topDomains []string) {
 	body := statTable(
 		statRow("Blocked this week", fmt.Sprintf("%d", blocked), colorDanger),
 		statRow("Alerted this week", fmt.Sprintf("%d", alerted), colorWarning),
-		statRow("Sensitive-data incidents", fmt.Sprintf("%d", dlp), ""),
 		statRow("Employees protected", fmt.Sprintf("%d", employees), ""),
 		statRow("Devices enrolled", fmt.Sprintf("%d", devices), ""),
 	)

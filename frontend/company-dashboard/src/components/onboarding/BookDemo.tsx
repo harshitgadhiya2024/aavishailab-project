@@ -22,7 +22,7 @@ const FIRST_SLOT_MIN = 10 * 60;
 const LAST_SLOT_MIN = 17 * 60 + 30;
 const DAYS_SHOWN = 10;
 
-const TOPICS = ["Data loss prevention", "Web gateway", "App and VPN control", "Rolling out to my team", "Pricing and billing", "Compliance reports"];
+const TOPICS = ["Web gateway", "App and VPN control", "Rolling out to my team", "Pricing and billing", "Compliance reports"];
 const DEVICE_RANGES = ["10–25", "26–50", "51–250", "250+"];
 
 export function openBookDemo() {

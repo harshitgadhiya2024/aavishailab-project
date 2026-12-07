@@ -30,7 +30,7 @@ function summaryIcon(label: string): React.ElementType {
   if (/device|laptop|posture/.test(l)) return Monitor;
   if (/employee|people|user|person/.test(l)) return Users;
   if (/app/.test(l)) return AppWindow;
-  if (/file|upload|dlp|data/.test(l)) return FileText;
+  if (/file|upload|data/.test(l)) return FileText;
   if (/domain|site|web|url/.test(l)) return Globe;
   if (/risk/.test(l)) return AlertTriangle;
   return BarChart3;
