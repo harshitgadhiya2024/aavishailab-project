@@ -1,5 +1,6 @@
 import { listPosts } from "@/lib/cms";
 import { modules } from "@/lib/content";
+import { learnPages } from "@/lib/learn";
 import { formatPrice, minDevices } from "@/lib/pricing";
 import { getPricing } from "@/lib/pricing-data";
 import { SITE_URL, SOCIAL } from "@/lib/seo";
@@ -40,6 +41,9 @@ export async function GET() {
     "",
     "## Industries",
     ...industries.map((i) => link(i.name, `/industries/${i.slug}`, i.menu)),
+    "",
+    "## Learn: plain answers",
+    ...learnPages.map((l) => link(l.title, `/learn/${l.slug}`, l.answer)),
     "",
     "## Knowledge hub",
     ...guides.map((g) => link(g.title, `/knowledge-hub/${g.slug}`, g.excerpt || undefined)),

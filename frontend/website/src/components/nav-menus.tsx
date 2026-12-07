@@ -265,6 +265,7 @@ export function SolutionsMenu({ onNavigate }: { onNavigate: () => void }) {
 
 const RESOURCE_TITLE: Record<string, string> = {
   "/knowledge-hub": "Find the guide, then do the step.",
+  "/learn": "Plain answers, before you compare tools.",
   "/blog": "Notes from the team building Aavishield.",
   "/product-tour": "Walk through the real console, screen by screen.",
   "/how-it-works": "From install to first event in an afternoon.",
@@ -290,6 +291,7 @@ function resourcesVisual(href: string) {
       return <ConsolidateHero />;
     case "/security":
       return <TrustHero />;
+    case "/learn":
     case "/faq":
       return <FaqHero />;
     case "/pricing":

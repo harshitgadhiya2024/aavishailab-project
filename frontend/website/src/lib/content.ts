@@ -195,6 +195,7 @@ export const nav = [
 
 export const resources = [
   { href: "/knowledge-hub", label: "Knowledge hub", body: "Step-by-step guides for setup, policy and rollout." },
+  { href: "/learn", label: "Learn", body: "Plain answers to common endpoint security questions." },
   { href: "/blog", label: "Blog", body: "Notes on web filtering, AI tools and remote work security." },
   { href: "/product-tour", label: "Product tour", body: "Walk through the real console, screen by screen." },
   { href: "/how-it-works", label: "How it works", body: "From install to first event in an afternoon." },
