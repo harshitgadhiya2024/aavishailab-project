@@ -23,6 +23,9 @@ const nextConfig: NextConfig = {
     return [
       { source: "/platform/data-loss-prevention", destination: "/platform", permanent: true },
       { source: "/solutions/ai-data-leakage", destination: "/platform/web-gateway", permanent: true },
+      { source: "/knowledge-hub/how-dlp-works", destination: "/knowledge-hub/what-is-aavishield", permanent: true },
+      { source: "/knowledge-hub/what-dlp-detects", destination: "/knowledge-hub/what-is-aavishield", permanent: true },
+      { source: "/blog/what-your-team-pastes-into-ai-tools", destination: "/blog", permanent: true },
     ];
   },
   async headers() {
