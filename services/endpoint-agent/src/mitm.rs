@@ -1,6 +1,6 @@
 //! TLS-interception engine — a port of Python's `MITMEngine`. Terminates
 //! TLS locally for HTTPS connections whose destination is neither
-//! policy-blocked nor on the org's bypass list, so DLP/malware scanning
+//! policy-blocked nor on the org's bypass list, so malware scanning
 //! can see the plaintext, then re-encrypts to the real upstream. Both legs
 //! use short-lived, per-host leaf certificates signed by the org's own CA
 //! (admin-api's internal/mitm) — the CA private key never reaches this

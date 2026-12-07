@@ -18,7 +18,7 @@ export const revalidate = 300;
 export const metadata: Metadata = {
   title: "Knowledge Hub: Endpoint Security Guides",
   description:
-    "Step-by-step guides for Aavishield: set up your organisation, install the agent, block websites and apps, understand DLP, and roll out to your team.",
+    "Step-by-step guides for Aavishield: set up your organisation, install the agent, block websites and apps, check device posture, and roll out to your team.",
   alternates: { canonical: "/knowledge-hub" },
   openGraph: { url: "/knowledge-hub" },
 };

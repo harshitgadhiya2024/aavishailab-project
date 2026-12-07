@@ -81,16 +81,6 @@ func (h *PortalHandler) Overview(c *gin.Context) {
 		})
 	}
 
-	var sensitive, sensitiveHigh int
-	for i := range d.cur {
-		if d.cur[i].Category == "dlp" {
-			sensitive++
-			if d.cur[i].highDLP() {
-				sensitiveHigh++
-			}
-		}
-	}
-
 	c.JSON(http.StatusOK, gin.H{
 		"period": w.meta(),
 		"employee": gin.H{
@@ -104,18 +94,14 @@ func (h *PortalHandler) Overview(c *gin.Context) {
 			"incidents": total, "prev": prevTotal, "delta": delta(total, prevTotal),
 			"blocked": blocked, "flagged": flagged,
 		},
-		"controls":  stats,
-		"trend":     trend(d, w, nil),
-		"top_sites": siteRows,
-		"top_apps":  topApps(d, 5),
-		"sensitive_data": gin.H{
-			"count": sensitive, "high": sensitiveHigh,
-			"services": dlpServices(d, 5), "types": dlpTypes(d, 5),
-		},
+		"controls":        stats,
+		"trend":           trend(d, w, nil),
+		"top_sites":       siteRows,
+		"top_apps":        topApps(d, 5),
 		"work":            work,
 		"access_requests": requests,
 		"recent":          recentIncidents(d, w, 6),
-		"tips":            employeeTips(devices, stats, sensitiveHigh, requests, siteRows),
+		"tips":            employeeTips(devices, stats, requests, siteRows),
 		"truncated":       d.truncated,
 	})
 }
@@ -395,20 +381,10 @@ func recentIncidents(d *reportData, w reportWindow, limit int) []gin.H {
 		if what == "" || e.Control == "apps" || e.Control == "vpn" {
 			what = e.Target
 		}
-		if e.Category == "dlp" && e.Service != "" {
-			what = e.Service
-		}
 		row := gin.H{
 			"at": e.At, "control": e.Control, "control_label": controlLabel(e.Control),
 			"action": e.Action, "what": what, "operation": e.Operation,
 			"policy": strings.TrimSpace(policyPrefix.ReplaceAllString(e.Policy, "")),
-		}
-		if len(e.Detectors) > 0 {
-			names := make([]string, 0, len(e.Detectors))
-			for _, id := range e.Detectors {
-				names = append(names, detectorLabel(id))
-			}
-			row["data_types"] = names
 		}
 		out = append(out, row)
 	}
@@ -427,7 +403,7 @@ type employeeTip struct {
 
 // employeeTips is the short, personal to-do list — most urgent first, each
 // pointing at the page where it gets done.
-func employeeTips(devices []overviewDevice, stats []controlStat, highDLP int, requests gin.H, sites []gin.H) []employeeTip {
+func employeeTips(devices []overviewDevice, stats []controlStat, requests gin.H, sites []gin.H) []employeeTip {
 	tips := []employeeTip{}
 	if len(devices) == 0 {
 		tips = append(tips, employeeTip{"high", "Install Aavishield on your laptop",
@@ -450,11 +426,6 @@ func employeeTips(devices []overviewDevice, stats []controlStat, highDLP int, re
 			tips = append(tips, employeeTip{"medium", "Update Aavishield on " + d.Hostname,
 				fmt.Sprintf("You have %s; %s is available.", d.AgentVersion, d.LatestVersion), "/dashboard/download", "Get update"})
 		}
-	}
-	if highDLP > 0 {
-		tips = append(tips, employeeTip{"medium", plural(int64(highDLP), "high-risk data share was", "high-risk data shares were") + " flagged",
-			"Sensitive information like card numbers or ID documents left your laptop. Share it only through channels your company approves.",
-			"/dashboard/activity?source=dlp", "Review"})
 	}
 	for _, s := range stats {
 		if s.ID == "vpn" && s.Count > 0 {

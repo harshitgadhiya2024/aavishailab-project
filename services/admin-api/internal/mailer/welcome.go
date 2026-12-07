@@ -352,7 +352,7 @@ func WelcomeOrg(to, firstName, orgName string) {
 			"Open employees", cfg.AppURL+"/dashboard/employees", false),
 		step("02", "Enrol their devices", "Install the agent on macOS, Windows or Linux. Each laptop shows up in your dashboard as soon as it connects. No hardware or network changes.",
 			"Open devices", cfg.AppURL+"/dashboard/devices", false),
-		step("03", "Set your policies", "Decide what is allowed, flagged or blocked: websites, AI tools, apps, VPNs and sensitive data leaving the laptop.",
+		step("03", "Set your policies", "Decide what is allowed, flagged or blocked: websites, AI tools, apps and VPNs.",
 			"Open policies", cfg.AppURL+"/dashboard/swg", true),
 	)
 

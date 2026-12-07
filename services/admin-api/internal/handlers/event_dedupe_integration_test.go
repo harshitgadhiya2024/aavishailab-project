@@ -57,41 +57,39 @@ func TestEventDedupeIntegration(t *testing.T) {
 		return out
 	}
 
-	// Gmail autosave: six saves of one draft within 40s → one incident, which
-	// ends up with the highest score seen.
-	key := dlpTextDedupeKey("mail.google.com", "/sync/u/1/i/s", []string{"ai_text"})
-	for i, score := range []float64{67, 67, 70, 67, 92, 67} {
-		e := ev(dev, models.EventTypePolicyViol, models.EventActionAlerted, t0.Add(time.Duration(i*8)*time.Second),
-			map[string]any{"score": score, "band": "alert"})
-		e.RiskScore = score
-		_, _, err := dataplane.RecordDeduped(ctx, org, e, key, dlpTextDedupeWindow, keepWorstDLP)
+	// An app whose helper processes are each stopped: six reports within 40s
+	// → one row that counts them all.
+	key := "app|code"
+	for i := 0; i < 6; i++ {
+		e := ev(dev, models.EventTypeProcessStart, models.EventActionBlocked, t0.Add(time.Duration(i*8)*time.Second), map[string]any{})
+		_, _, err := dataplane.RecordDeduped(ctx, org, e, key, appBlockDedupeWindow, nil)
 		must(err)
 	}
 	got := rows(key)
 	if len(got) != 1 {
-		t.Fatalf("autosaved draft stored %d rows, want 1", len(got))
+		t.Fatalf("repeated app block stored %d rows, want 1", len(got))
 	}
-	if dataplane.RepeatCount(got[0].Metadata) != 6 || got[0].RiskScore != 92 {
-		t.Fatalf("kept row: repeat=%v score=%v, want 6 and 92", got[0].Metadata["repeat_count"], got[0].RiskScore)
+	if dataplane.RepeatCount(got[0].Metadata) != 6 {
+		t.Fatalf("kept row: repeat=%v, want 6", got[0].Metadata["repeat_count"])
 	}
 	if !got[0].Timestamp.Equal(t0) && got[0].Timestamp.Sub(t0).Abs() > time.Millisecond {
 		t.Fatalf("kept row should keep the first timestamp, got %v", got[0].Timestamp)
 	}
 
 	// The window slides from the last repeat, but a real gap starts a new row.
-	_, dup, err := dataplane.RecordDeduped(ctx, org, ev(dev, models.EventTypePolicyViol, models.EventActionAlerted, t0.Add(40*time.Second+dlpTextDedupeWindow-time.Second), map[string]any{}), key, dlpTextDedupeWindow, keepWorstDLP)
+	_, dup, err := dataplane.RecordDeduped(ctx, org, ev(dev, models.EventTypeProcessStart, models.EventActionBlocked, t0.Add(40*time.Second+appBlockDedupeWindow-time.Second), map[string]any{}), key, appBlockDedupeWindow, nil)
 	must(err)
 	if !dup {
 		t.Fatal("a repeat inside the sliding window should fold")
 	}
-	_, dup, err = dataplane.RecordDeduped(ctx, org, ev(dev, models.EventTypePolicyViol, models.EventActionAlerted, t0.Add(30*time.Minute), map[string]any{}), key, dlpTextDedupeWindow, keepWorstDLP)
+	_, dup, err = dataplane.RecordDeduped(ctx, org, ev(dev, models.EventTypeProcessStart, models.EventActionBlocked, t0.Add(30*time.Minute), map[string]any{}), key, appBlockDedupeWindow, nil)
 	must(err)
 	if dup || len(rows(key)) != 2 {
-		t.Fatal("the same finding half an hour later is a new incident")
+		t.Fatal("the same block half an hour later is a new row")
 	}
 
 	// Same key on another device is never folded.
-	_, dup, err = dataplane.RecordDeduped(ctx, org, ev(other, models.EventTypePolicyViol, models.EventActionAlerted, t0, map[string]any{}), key, dlpTextDedupeWindow, keepWorstDLP)
+	_, dup, err = dataplane.RecordDeduped(ctx, org, ev(other, models.EventTypeProcessStart, models.EventActionBlocked, t0, map[string]any{}), key, appBlockDedupeWindow, nil)
 	must(err)
 	if dup {
 		t.Fatal("events from different devices must not fold")

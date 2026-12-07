@@ -817,7 +817,7 @@ fn browser_name(exe_path: &str) -> Option<&'static str> {
 /// Called at the moment the agent points the system proxy at itself. A
 /// browser that was already open keeps the connections it opened before
 /// that — a reload reuses them — so until it is closed, every tab it
-/// already had bypasses the proxy entirely: no web filtering, no DLP (found
+/// already had bypasses the proxy entirely: no web filtering, no download scanning (found
 /// testing on a second Mac: Gmail and Outlook tabs opened before install
 /// were never inspected, while sites first opened after install were).
 /// There is no way to make another process drop its sockets, so the

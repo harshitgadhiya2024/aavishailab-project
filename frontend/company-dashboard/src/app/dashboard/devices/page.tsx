@@ -485,7 +485,7 @@ export default function DevicesPage() {
             <h4 className="font-semibold text-brand-500">Endpoint Agent Deployment</h4>
             <p className="text-sm text-body mt-1">
               Install the Aavishield Windows agent on employee machines to enable real-time DNS filtering,
-              web policy enforcement, DLP, malware scanning, and SSL inspection where the org CA is trusted.
+              web policy enforcement, application control, malware scanning, and SSL inspection where the org CA is trusted.
               Employees can download installers from the employee portal.
             </p>
           </div>

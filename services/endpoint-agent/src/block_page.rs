@@ -104,7 +104,7 @@ pub fn escape(s: &str) -> String {
 
 /// Renders the block page.
 ///
-/// `category` is the kind of block ("Data Loss Prevention", "Malware
+/// `category` is the kind of block ("Malware
 /// Protection", a URL category) and is shown as supporting detail rather than
 /// the headline — the employee's first question is "why can't I open this",
 /// not "which subsystem stopped it".

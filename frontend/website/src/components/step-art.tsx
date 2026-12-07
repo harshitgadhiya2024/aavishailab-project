@@ -9,7 +9,7 @@ import { wgDecide, wgIntercept, wgRecord } from "./wg-story";
 /*
  * The animation in each "Under the hood" cell: three pixel scenes per
  * control that follow one item across the band (Web Gateway in
- * wg-story.tsx, the other six in stories.tsx). Other bands borrow these by
+ * wg-story.tsx, the other five in stories.tsx). Other bands borrow these by
  * control and step. They run continuously while on screen and hold still
  * with reduced motion.
  */

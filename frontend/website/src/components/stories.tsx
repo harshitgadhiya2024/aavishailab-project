@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Arrive, B, Console, Dissolve, Field, Guide, HandOff, Label, Packet, PixelRect, Px, W, cycleOf, ease, frac, r, span } from "./pixel-kit";
+import { Arrive, B, Console, Dissolve, Field, HandOff, Label, Packet, PixelRect, Px, W, cycleOf, ease, frac, r, span } from "./pixel-kit";
 
 /*
  * "Under the hood" pixel stories for every control except Web Gateway (see
@@ -8,78 +8,6 @@ import { Arrive, B, Console, Dissolve, Field, Guide, HandOff, Label, Packet, Pix
  */
 
 type Scene = (t: number) => ReactNode;
-
-/* ── Data Loss Prevention: Capture, Inspect, Report ───────────────────── */
-
-const FILES = [
-  { f: "Q3-salaries.xlsx", to: "ChatGPT", found: "SALARY DATA" },
-  { f: "brochure.pdf", to: "Gmail", found: "" },
-  { f: "deploy.env", to: "Teams", found: "API KEY" },
-  { f: "IMG_2041.jpg", to: "WhatsApp", found: "AADHAAR · OCR" },
-];
-
-// A document drawn in pixels: a folded corner and rows of text.
-function PixelDoc({ x, y, rows = 5, hot = [] as number[], scan = -1, c = W }: { x: number; y: number; rows?: number; hot?: number[]; scan?: number; c?: string }) {
-  return (
-    <>
-      <PixelRect x={x} y={y} w={42} h={rows * 9 + 12} c={c} o={0.75} />
-      {Array.from({ length: rows }, (_, i) => {
-        const yy = y + 10 + i * 9;
-        const lit = hot.includes(i) && scan >= i;
-        return Array.from({ length: 6 - (i % 2) }, (_, k) => <Px key={`${i}-${k}`} x={x + 8 + k * 5.5} y={yy} s={3} c={lit ? B : W} o={lit ? 1 : 0.4} />);
-      })}
-    </>
-  );
-}
-
-const dlpCapture: Scene = (t) => {
-  const { p, item } = cycleOf(FILES, t);
-  const up = span(p, 0.05, 0.3);
-  return (
-    <>
-      <Field />
-      <PixelDoc x={30} y={72} />
-      <Label x={51} y={142} o={0.85}>{item.f}</Label>
-      <Guide x1={76} y1={96} x2={124} y2={74} />
-      <PixelRect x={124} y={52} w={54} h={34} o={0.6} />
-      <Label x={151} y={72} o={0.6}>DLP SCAN</Label>
-      {up > 0 && up < 1 && <Packet x={76 + ease(up) * 48} y={96 - ease(up) * 22} />}
-      <HandOff p={p} from={150} y={100} />
-      <Label x={100} y={178} o={0.45}>{`upload to ${item.to}`}</Label>
-    </>
-  );
-};
-
-const dlpInspect: Scene = (t) => {
-  const { p, item } = cycleOf(FILES, t);
-  const scan = span(p, 0.62, 0.84) * 6 - 1;
-  const done = p > 0.84;
-  const hit = !!item.found;
-  return (
-    <>
-      <Field />
-      <Arrive p={p} to={70} label={item.f} />
-      {p >= 0.6 && (
-        <>
-          <PixelDoc x={78} y={64} rows={6} hot={hit ? [1, 3] : []} scan={scan} />
-          {!done && <line x1={70} y1={r(74 + Math.max(0, scan) * 9)} x2={128} y2={r(74 + Math.max(0, scan) * 9)} stroke={B} strokeOpacity={0.9} />}
-          {done && <Label x={100} y={156} c={hit ? B : W} o={0.95}>{hit ? `FOUND · ${item.found}` : "NO FINDING"}</Label>}
-        </>
-      )}
-      <Label x={100} y={40} o={0.45}>patterns · OCR · AI</Label>
-    </>
-  );
-};
-
-const dlpReport: Scene = (t) => {
-  const { n, p, nth } = cycleOf(FILES, t);
-  return (
-    <>
-      <Field />
-      <Console title="CONSOLE · DLP" n={n} p={p} row={(k) => { const d = nth(k); return { text: d.f, tag: d.found ? "FLAGGED" : "CLEAN", hot: !!d.found }; }} />
-    </>
-  );
-};
 
 /* ── Application Control: Inventory, Target, Enforce ──────────────────── */
 
@@ -454,7 +382,6 @@ const actReview: Scene = (t) => {
 };
 
 export const STORIES = {
-  "data-loss-prevention": [dlpCapture, dlpInspect, dlpReport],
   "application-control": [appInventory, appTarget, appEnforce],
   "vpn-control": [vpnRecognise, vpnBlock, vpnSurface],
   "malware-scanning": [malStream, malScore, malRelease],

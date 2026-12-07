@@ -11,7 +11,7 @@
 //!    install or upgrade, and again within seconds if it exits or crashes.
 //! 2. **Trusts the organisation's inspection CA** machine-wide
 //!    (LocalMachine\Root), as soon as a person on this PC enrolls. Without
-//!    it HTTPS stays a blind tunnel: no DLP, no download scanning, no block
+//!    it HTTPS stays a blind tunnel: no web filtering, no download scanning, no block
 //!    page. The certificate is fetched by this service itself, from the
 //!    built-in admin API over TLS with the device's own credentials, so a
 //!    local user cannot get an arbitrary root installed by editing a file.

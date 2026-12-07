@@ -76,11 +76,6 @@ services:
       CLAMAV_HOST: clamav
       CLAMAV_PORT: "3310"
       CA_KEY_ENCRYPTION_KEY: ${CA_KEY_ENCRYPTION_KEY:-change-this-to-a-long-random-string-in-production}
-      # The whole DLP pipeline runs in dlp-service; /internal/agent/scan-dlp
-      # loads the org's policies, hands it the upload, and records the result.
-      # Unset -> nothing is scanned or recorded.
-      DLP_SERVICE_URL: http://dlp-service:6200
-      DLP_SERVICE_SECRET: ${DLP_SERVICE_SECRET:-change-this-dlp-shared-secret-in-production}
       # Malware microservice: when set, /internal/agent/scan-file proxies
       # downloads to malware-service for 0-100 risk scoring; unset -> in-process
       # ClamAV fallback.
@@ -163,85 +158,11 @@ services:
       # scanning fails open until ClamAV is up.
       clamav:
         condition: service_started
-      dlp-service:
-        condition: service_healthy
       malware-service:
         condition: service_healthy
       threatintel-service:
         condition: service_healthy
       posture-service:
-        condition: service_healthy
-    networks:
-      - aavishield-net
-
-  # Stateless DLP content-scanning service: weighted sensitivity scoring +
-  # >=80 block / 50-79 alert bands. Holds no data; scale replicas freely.
-  # These are the automatic-DLP defaults; admin-api's built-in ruleset sends
-  # the same 80/50 per-scan, so a company gets protection with zero setup.
-  dlp-service:
-    build:
-      # The whole DLP pipeline, in Rust (services/dlp-service-rust): which
-      # requests are a person sending something, extraction of documents/
-      # archives/PDFs/email, OCR, the detectors and the AI tier. admin-api
-      # only loads policies before it and records the event after.
-      context: ./services/dlp-service-rust
-      dockerfile: Dockerfile
-    container_name: aavishield-dlp-service
-    deploy:
-      resources:
-        limits:
-          # PDF rendering and OCR need headroom that pattern matching never did.
-          memory: 2g
-          # tesseract is the only subprocess it legitimately spawns.
-          pids: 512
-    restart: unless-stopped
-    # It parses untrusted, possibly hostile files: read-only root, no
-    # capabilities, and one writable scratch dir. The short `tmpfs:` form
-    # mounts root-owned, which the non-root user can't write — OCR then
-    # fails silently on every image — so the mode is set explicitly.
-    read_only: true
-    cap_drop:
-      - ALL
-    security_opt:
-      - no-new-privileges:true
-    volumes:
-      - type: tmpfs
-        target: /tmp/dlp-scratch
-        tmpfs:
-          mode: 01777
-    environment:
-      DLP_SERVICE_SECRET: ${DLP_SERVICE_SECRET:-change-this-dlp-shared-secret-in-production}
-      DLP_SERVICE_SECRET_PREVIOUS: ${DLP_SERVICE_SECRET_PREVIOUS:-}
-      DLP_REQUIRE_AUTH: "true"
-      DLP_BLOCK_THRESHOLD: ${DLP_BLOCK_THRESHOLD:-80}
-      DLP_ALERT_THRESHOLD: ${DLP_ALERT_THRESHOLD:-50}
-      EXTRACT_OCR_LANGS: ${EXTRACT_OCR_LANGS:-eng+hin}
-      # ─── AI tier (ai_text / ai_visual / ai_audio) ─────────────────────────
-      # Off when no provider key is set; pattern detection then runs alone.
-      REDIS_URL: redis://:${REDIS_PASSWORD:-aavishield_redis_dev}@redis:6379/0
-      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
-      OPENROUTER_BASE_URL: ${OPENROUTER_BASE_URL:-https://openrouter.ai/api/v1}
-      LLM_TIMEOUT_SECONDS: ${LLM_TIMEOUT_SECONDS:-60}
-      LLM_MAX_RETRIES: ${LLM_MAX_RETRIES:-3}
-      # Each tier: a primary model, then comma-separated fallbacks.
-      DLP_TEXT_MODEL: ${DLP_TEXT_MODEL:-mistralai/mistral-small-2603}
-      DLP_TEXT_FALLBACK_MODELS: ${DLP_TEXT_FALLBACK_MODELS:-google/gemini-3.1-flash-lite}
-      DLP_TEXT_CACHE_TTL_SECONDS: ${DLP_TEXT_CACHE_TTL_SECONDS:-2592000}
-      DLP_TEXT_DAILY_CAP: ${DLP_TEXT_DAILY_CAP:-20000}
-      DLP_TEXT_MAX_CHARS: ${DLP_TEXT_MAX_CHARS:-24000}
-      DLP_VISION_MODEL: ${DLP_VISION_MODEL:-mistralai/mistral-small-2603}
-      DLP_VISION_FALLBACK_MODELS: ${DLP_VISION_FALLBACK_MODELS:-google/gemma-4-26b-a4b-it}
-      DLP_VISION_CACHE_TTL_SECONDS: ${DLP_VISION_CACHE_TTL_SECONDS:-2592000}
-      DLP_VISION_DAILY_CAP: ${DLP_VISION_DAILY_CAP:-2000}
-      DLP_AUDIO_MODEL: ${DLP_AUDIO_MODEL:-google/gemini-3.1-flash-lite}
-      DLP_AUDIO_FALLBACK_MODELS: ${DLP_AUDIO_FALLBACK_MODELS:-}
-      DLP_AUDIO_CACHE_TTL_SECONDS: ${DLP_AUDIO_CACHE_TTL_SECONDS:-2592000}
-      DLP_AUDIO_DAILY_CAP: ${DLP_AUDIO_DAILY_CAP:-500}
-      DLP_AUDIO_MAX_BYTES: ${DLP_AUDIO_MAX_BYTES:-25165824}
-    ports:
-      - "127.0.0.1:7200:6200"
-    depends_on:
-      redis:
         condition: service_healthy
     networks:
       - aavishield-net

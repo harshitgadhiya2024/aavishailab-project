@@ -1,10 +1,9 @@
 import { createElement, type ComponentType, type ReactElement } from "react";
 import type { ModuleSlug } from "@/lib/content";
 import { shots, type Shot, type ShotKey } from "@/lib/shots";
-import { ActivityOverview, AppControlOverview, DlpOverview, MalwareOverview, PostureOverview, VpnOverview } from "./overviews";
+import { ActivityOverview, AppControlOverview, MalwareOverview, PostureOverview, VpnOverview } from "./overviews";
 import {
   AccessRequestsPanel,
-  ActivityDlpPanel,
   ActivityDownloadsPanel,
   ActivityPanel,
   ActivityPosturePanel,
@@ -13,7 +12,6 @@ import {
   AssistantPanel,
   CompliancePanel,
   DevicesPanel,
-  DlpIncidentPanel,
   DownloadPanel,
   EmployeesPanel,
   InventoryPanel,
@@ -43,8 +41,6 @@ const BY_SHOT: Partial<Record<ShotKey, ComponentType>> = {
   overview: OverviewPanel,
   overviewScroll: OverviewPanel,
   overviewDark: OverviewPanel,
-  dlp: DlpIncidentPanel,
-  dlpDark: DlpIncidentPanel,
   webGateway: PolicyPanel,
   webGatewayDark: PolicyPanel,
   urlChecker: UrlCheckPanel,
@@ -52,7 +48,6 @@ const BY_SHOT: Partial<Record<ShotKey, ComponentType>> = {
   applications: AppsPanel,
   activity: ActivityPanel,
   activityDark: ActivityPanel,
-  activityDlp: ActivityDlpPanel,
   activityDownloads: ActivityDownloadsPanel,
   activityPosture: ActivityPosturePanel,
   reports: ReportsPanel,
@@ -84,7 +79,6 @@ export function panelForShot(shot: Shot): ReactElement | undefined {
 /** The large overview at the top of each feature page. */
 const SHOWCASE: Record<ModuleSlug, ComponentType> = {
   "web-gateway": WebGatewayOverview,
-  "data-loss-prevention": DlpOverview,
   "application-control": AppControlOverview,
   "vpn-control": VpnOverview,
   "malware-scanning": MalwareOverview,
@@ -108,7 +102,6 @@ const GALLERY: Partial<Record<ModuleSlug, (ComponentType | undefined)[]>> = {
 /** A focused widget per control for the Platform page cards, so no two look alike. */
 const CARD: Record<ModuleSlug, ComponentType> = {
   "web-gateway": UrlCheckPanel,
-  "data-loss-prevention": DlpIncidentPanel,
   "application-control": AppsPanel,
   "vpn-control": VpnAttemptsPanel,
   "malware-scanning": MalwareScanPanel,

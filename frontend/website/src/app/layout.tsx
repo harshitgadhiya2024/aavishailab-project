@@ -18,17 +18,16 @@ const sora = Sora({ variable: "--font-sora", subsets: ["latin"], weight: ["600"]
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
-    default: "Endpoint Security and DLP for Every Laptop | Aavishield",
+    default: "Endpoint Security and Web Filtering for Every Laptop | Aavishield",
     template: "%s | Aavishield",
   },
   description:
-    "Endpoint security for companies: one agent enforces web filtering, DLP, app and VPN control, malware scanning and device posture on macOS, Windows and Linux.",
+    "Endpoint security for companies: one agent enforces web filtering, app and VPN control, malware scanning and device posture on macOS, Windows and Linux.",
   applicationName: SITE_NAME,
   keywords: [
     "endpoint security",
     "secure web gateway",
-    "data loss prevention",
-    "DLP",
+    "web filtering",
     "application control",
     "VPN blocking",
     "malware scanning",
@@ -46,12 +45,12 @@ export const metadata: Metadata = {
     locale: "en_US",
     url: "/",
     title: "Aavishield | Endpoint security for every device",
-    description: "Web gateway, DLP, application control, VPN control, malware scanning and device posture in one agent.",
+    description: "Web gateway, application control, VPN control, malware scanning and device posture in one agent.",
   },
   twitter: {
     card: "summary_large_image",
     title: "Aavishield | Endpoint security for every device",
-    description: "Web gateway, DLP, application control, VPN control, malware scanning and device posture in one agent.",
+    description: "Web gateway, application control, VPN control, malware scanning and device posture in one agent.",
   },
   robots: { index: true, follow: true, googleBot: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1 } },
   formatDetection: { telephone: false, email: false, address: false },
@@ -86,7 +85,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
                 url: SITE_URL,
                 logo: `${SITE_URL}/brand/app-icon-512.png`,
                 description:
-                  "Aavishield is an endpoint security platform: one agent enforces web filtering, data loss prevention, application and VPN control, malware scanning and device posture on macOS, Windows and Linux.",
+                  "Aavishield is an endpoint security platform: one agent enforces web filtering, application and VPN control, malware scanning and device posture on macOS, Windows and Linux.",
                 email: "info@aavishield.com",
                 sameAs: SOCIAL.map((s) => s.href),
                 contactPoint: { "@type": "ContactPoint", contactType: "sales", email: "info@aavishield.com", url: `${SITE_URL}/contact`, availableLanguage: ["English"] },

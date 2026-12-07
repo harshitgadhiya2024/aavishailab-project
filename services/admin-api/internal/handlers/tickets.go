@@ -40,13 +40,12 @@ func NewTicketHandler(db *gorm.DB) *TicketHandler {
 // ─── Vocabulary ───────────────────────────────────────────────────────────────
 
 var ticketCategories = map[string]string{
-	"agent":           "Agent & devices",
-	"policies":        "Policies & blocking",
-	"data_protection": "Data protection",
-	"billing":         "Billing & plans",
-	"account":         "Account & access",
-	"data_residency":  "Data residency & storage",
-	"other":           "Something else",
+	"agent":          "Agent & devices",
+	"policies":       "Policies & blocking",
+	"billing":        "Billing & plans",
+	"account":        "Account & access",
+	"data_residency": "Data residency & storage",
+	"other":          "Something else",
 }
 
 func categoryOf(s string) string {

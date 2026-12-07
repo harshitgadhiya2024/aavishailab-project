@@ -119,8 +119,8 @@
           <div class="flex min-w-[280px] flex-1 items-start gap-3">
             <span class="grid h-9 w-9 shrink-0 place-items-center rounded-md border border-red-500/20 bg-red-500/10 text-danger"><i data-lucide="circle-alert"></i></span>
             <div>
-              <p class="text-[15px] font-medium">3 things need you this week</p>
-              <p class="mt-0.5 text-[13px] text-muted">96 high-severity data leaks, 330 threats, and 14 laptops with security settings off.</p>
+              <p class="text-[15px] font-medium">2 things need you this week</p>
+              <p class="mt-0.5 text-[13px] text-muted">330 threats and 14 laptops with security settings off.</p>
             </div>
           </div>
           <div class="flex items-center divide-x divide-border">
@@ -173,7 +173,7 @@
         <!-- 5 · Needs attention -->
         <section class="relative rounded-lg border border-border bg-card">
           <div class="note -left-2.5 -top-2.5"><span class="pin">5</span><span class="tag"><b>Grouped and ranked</b>: one item per problem (not one per laptop), worst first, each with the button that fixes it.</span></div>
-          <div class="flex items-center justify-between border-b border-border px-5 py-3"><h3 class="card-t">Needs attention</h3><span class="text-[12px] text-subtle">6 open items</span></div>
+          <div class="flex items-center justify-between border-b border-border px-5 py-3"><h3 class="card-t">Needs attention</h3><span class="text-[12px] text-subtle">4 open items</span></div>
           <ul class="space-y-2 p-5" id="attention"></ul>
         </section>
       </div>
@@ -183,11 +183,10 @@
         <div class="note left-1/2 -top-2.5 -translate-x-1/2"><span class="pin">6</span><span class="tag"><b>One list style</b>: ranked rows with a mono number, the count and its share of the total. No bars behind the text.</span></div>
 
         <section class="rounded-lg border border-border bg-card">
-          <div class="flex items-center justify-between border-b border-border px-5 py-3"><h3 class="card-t">Where sensitive data went</h3><a class="head-link" href="#">Report <i data-lucide="arrow-right" style="width:12px;height:12px"></i></a></div>
+          <div class="flex items-center justify-between border-b border-border px-5 py-3"><h3 class="card-t">Blocked applications</h3><a class="head-link" href="#">Report <i data-lucide="arrow-right" style="width:12px;height:12px"></i></a></div>
           <div class="p-5">
-            <p class="-mt-1 mb-4 text-[13px] text-muted">Data protection findings by destination</p>
-            <div id="dlp"></div>
-            <div class="mt-4 flex flex-wrap gap-1.5"><span class="chip">AI-detected text 365</span><span class="chip">PAN (India) 54</span><span class="chip">API key 39</span><span class="chip">Aadhaar 29</span><span class="chip">GitHub token 22</span><span class="chip">AI-detected image 13</span></div>
+            <p class="-mt-1 mb-4 text-[13px] text-muted">Application and VPN control blocks by app</p>
+            <div id="apps"></div>
           </div>
         </section>
 
@@ -238,7 +237,7 @@
   const NAV = [
     [null, [["layout-dashboard", "Dashboard", true]]],
     ["Organization", [["users", "Employees"], ["users-round", "Teams"], ["monitor", "Devices"], ["user-cog", "Team & Access"]]],
-    ["Policy management", [["tags", "Policy Categories"], ["globe", "Web Gateway"], ["app-window", "Application Control"], ["file-warning", "Data Loss Prevention"]]],
+    ["Policy management", [["tags", "Policy Categories"], ["globe", "Web Gateway"], ["app-window", "Application Control"]]],
     ["Monitoring", [["activity", "Activity"], ["camera", "Screenshots"], ["inbox", "Access Requests"], ["bar-chart-3", "Reports"]]],
   ];
   document.getElementById("nav").innerHTML = NAV.map(([g, items]) => `
@@ -265,12 +264,11 @@
     { ic: "monitor", label: "Devices online", value: "13 of 14", detail: "1 not seen for 7+ days", tone: "warn" },
     { ic: "users", label: "Employee coverage", value: "78%", detail: "4 people without a protected device", tone: "warn" },
     { ic: "shield-check", label: "Laptops secured", value: "0 of 14", detail: "Firewall, updates or screen lock off", tone: "bad" },
-    { ic: "file-text", label: "Policies on", value: "2 of 3", detail: "Data loss policy is off →", tone: "warn", link: true },
+    { ic: "file-text", label: "Policies on", value: "2 of 2", detail: "Enforcing on every device", tone: "good" },
   ].map(metric).join("");
 
   // Controls: icons from lib/controls.ts, colours from chart-theme LIGHT.categorical (+ neutral for device health)
   const CTRL = [
-    { k: "Data protection", ic: "file-warning", c: "#2a78d6", n: 435, b: 0, trend: [8, 4, 30, 230, 50, 20, 93] },
     { k: "Web filtering", ic: "globe", c: "#eb6834", n: 1670, b: 477, trend: [40, 30, 380, 480, 200, 25, 300] },
     { k: "App control", ic: "app-window", c: "#1baf7a", n: 62, b: 62, trend: [2, 1, 8, 20, 10, 3, 18] },
     { k: "VPN & bypass", ic: "shield-off", c: "#eda100", n: 12, b: 12, trend: [0, 1, 2, 3, 2, 1, 3] },
@@ -308,10 +306,8 @@
 
   // Needs attention (console list style: bordered rows with a circle-alert)
   const ATT = [
-    ["bad", "96 high-severity data leaks", "93 went to Claude, mostly PAN numbers and API keys.", "Review leaks"],
     ["bad", "330 malware and threat detections", "On 9 devices. Shivangi Sosa's laptop has 25.", "Review threats"],
     ["bad", "14 laptops have security settings off", '<span class="mt-1.5 flex flex-wrap gap-1.5"><span class="chip">OS updates 12</span><span class="chip">Firewall 9</span><span class="chip">Screen lock 7</span></span>', "See laptops and fixes"],
-    ["warn", "Data loss policy is off", "Sensitive data is only flagged, not blocked.", "Turn it on", true],
     ["warn", "4 people have no protected device", "Aisha, Rohan and 2 more.", "Send enrollment links"],
     ["warn", "1 device silent for 7+ days", "DESKTOP-03, last seen 9 Nov.", "View device"],
   ];
@@ -342,11 +338,11 @@
       </span>
     </li>`).join("");
 
-  const DLP = [["Claude", 399, 93, "Mostly AI-detected text and PAN"], ["ChatGPT", 66, 1, "AI-detected text"], ["Google", 7, 0, "Docs and Drive uploads"], ["Discord", 5, 2, "Messages"], ["Facebook", 2, 0, "Messages"]];
-  const dlpTotal = DLP.reduce((s, r) => s + r[1], 0);
-  document.getElementById("dlp").outerHTML = `<ul id="dlp">${ranked(DLP.map(([name, count, high, detail]) => ({ name, count, high, detail })), dlpTotal)}</ul>`;
+  const APPS = [["AnyDesk", 31, 0, "Remote access · App block"], ["uTorrent", 14, 0, "File sharing · App block"], ["NordVPN", 9, 0, "VPN · Blocked by default"], ["TeamViewer", 5, 0, "Remote access · Network block"], ["Telegram", 3, 0, "Messaging · Sales team policy"]];
+  const appsTotal = APPS.reduce((s, r) => s + r[1], 0);
+  document.getElementById("apps").outerHTML = `<ul id="apps">${ranked(APPS.map(([name, count, high, detail]) => ({ name, count, high, detail })), appsTotal)}</ul>`;
 
-  const PEOPLE = [["Het Shingala", 941, 0, [["Web filtering", 920], ["Malware", 16]]], ["Darshan Unagar", 318, 0, [["Web filtering", 314], ["Device health", 4]]], ["Jeel Narola", 203, 40, [["Data protection", 167], ["Web filtering", 22]]], ["Nisha Savaliya", 159, 39, [["Data protection", 129], ["Web filtering", 18]]], ["Shivangi Sosa", 113, 15, [["Web filtering", 48], ["Data protection", 34]]], ["Aniket Kamble", 101, 2, [["Data protection", 73], ["Web filtering", 20]]]];
+  const PEOPLE = [["Het Shingala", 941, 0, [["Web filtering", 920], ["Malware", 16]]], ["Darshan Unagar", 318, 0, [["Web filtering", 314], ["Device health", 4]]], ["Jeel Narola", 203, 40, [["Malware", 167], ["Web filtering", 22]]], ["Nisha Savaliya", 159, 39, [["Malware", 129], ["Web filtering", 18]]], ["Shivangi Sosa", 113, 15, [["Web filtering", 48], ["Malware", 34]]], ["Aniket Kamble", 101, 2, [["Malware", 73], ["Web filtering", 20]]]];
   // Blocked websites: real policy blocks (dummy)
   const SITES = [
     ["chat.deepseek.com", 214, "AI tools · Starter web policy", "11 people"],

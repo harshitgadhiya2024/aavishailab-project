@@ -7,7 +7,7 @@ import { FeedPanel, LineChart } from "./kit";
 import { Big, Panel, PanelCard, Row, Tick, Toggle, fmt, useProgress } from "./panel";
 
 /*
- * Panels for the console's shared screens: overview, DLP, applications,
+ * Panels for the console's shared screens: overview, applications,
  * reports, devices, sign-in, installer download, settings, assistant and
  * monitoring, plus the activity feeds. Fictional demo data throughout.
  */
@@ -17,7 +17,7 @@ import { Big, Panel, PanelCard, Row, Tick, Toggle, fmt, useProgress } from "./pa
 const BY_CONTROL = [
   { c: "Web Gateway", n: 1284 },
   { c: "App Control", n: 143 },
-  { c: "DLP", n: 86 },
+  { c: "Posture", n: 86 },
   { c: "VPN Control", n: 57 },
   { c: "Malware", n: 23 },
 ];
@@ -105,53 +105,6 @@ export function OverviewPanel() {
           </Panel>
         </div>
       </div>
-    </div>
-  );
-}
-
-/* DLP: one incident at a time, with who, where, what was found and the risk. */
-const INCIDENTS = [
-  { file: "Q3-salaries.xlsx", who: "Ayumi · Finance", to: "ChatGPT", found: ["Salary data", "PAN × 12"], risk: 86 },
-  { file: "deploy.env", who: "Soren · Engineering", to: "Microsoft Teams", found: ["API key", "Database URL"], risk: 92 },
-  { file: "IMG_2041.jpg", who: "Idris · Sales", to: "WhatsApp Web", found: ["Aadhaar (OCR)"], risk: 74 },
-];
-
-export function DlpIncidentPanel() {
-  const STEP = 45;
-  const { ref, t } = useTimeline(INCIDENTS.length * STEP, 30);
-  const i = Math.floor(t / STEP);
-  const x = INCIDENTS[i];
-  return (
-    <div ref={ref} className="w-full">
-      <Panel context={`DLP incidents · ${i + 1} of ${INCIDENTS.length}`}>
-        <PanelCard>
-          <AnimatePresence mode="wait">
-            <motion.div key={x.file} {...POP}>
-              <div className="flex items-start justify-between gap-4">
-                <div className="min-w-0">
-                  <p className="text-[13px] text-muted">Sent to {x.to}</p>
-                  <p className="mt-2 truncate font-display text-[1.7rem] leading-none tracking-[-0.03em] text-fg sm:text-[2rem]">{x.file}</p>
-                </div>
-                <StatePill state="flagged" />
-              </div>
-              <div className="mt-5 border-t border-line pt-2">
-                <Row label="Employee" value={x.who} />
-                <Row label="Detected" value={<span className="flex flex-wrap justify-end gap-1.5">{x.found.map((f) => <span key={f} className="rounded-[4px] bg-brand-soft px-1.5 py-0.5 font-mono text-[11px] text-brand-ink">{f}</span>)}</span>} />
-                <Row label="Action" value="Recorded, not blocked" />
-              </div>
-            </motion.div>
-          </AnimatePresence>
-        </PanelCard>
-        <PanelCard>
-          <div className="flex items-center justify-between text-[13px]">
-            <span className="text-muted">Risk score</span>
-            <span className="font-display text-[1.5rem] leading-none tracking-[-0.02em] text-fg tabular-nums"><Tick value={x.risk} /></span>
-          </div>
-          <div className="mt-3 h-2 overflow-hidden rounded-full bg-bg-2">
-            <motion.div key={x.file} initial={{ width: 0 }} animate={{ width: `${x.risk}%` }} transition={{ duration: 0.9, ease: [0.16, 1, 0.3, 1] }} className={`h-full rounded-full ${x.risk >= 85 ? "bg-danger" : "bg-brand"}`} />
-          </div>
-        </PanelCard>
-      </Panel>
     </div>
   );
 }
@@ -476,7 +429,7 @@ export function SettingsPanel() {
             {[
               { n: "Two-factor for every admin", s: "Emailed code or authenticator app", on: true },
               { n: "Require an authenticator app", s: "Applies to the whole organisation", on: t >= 12 },
-              { n: "Email me on high-risk findings", s: "DLP, malware and bypass attempts", on: true },
+              { n: "Email me on high-risk events", s: "Malware, posture and bypass attempts", on: true },
             ].map((r) => (
               <li key={r.n} className="flex items-center gap-4 border-b border-line py-3.5 last:border-b-0">
                 <span className="min-w-0 flex-1">
@@ -503,7 +456,7 @@ export function SettingsPanel() {
 /* The assistant: questions answered from live data. */
 const QA = [
   { q: "Which laptops have their firewall off?", a: "2 devices: ThinkPad · Soren and Dell XPS · Ines. Both reported it today." },
-  { q: "What did DLP flag this week?", a: "86 findings, 9 high risk. Most were salary data sent to AI tools." },
+  { q: "What did malware scanning block this week?", a: "23 downloads, 4 high risk. Most were zipped invoices from email links." },
 ];
 
 export function AssistantPanel() {
@@ -596,26 +549,10 @@ export const ActivityPanel = () => (
     aside="Every control, one feed"
     rows={[
       { title: "bet365.com", sub: "Web Gateway · Gambling · Soren", state: "blocked" },
-      { title: "Q3-salaries.xlsx → ChatGPT", sub: "DLP · Salary data · Ayumi", state: "flagged" },
+      { title: "ThinkPad · Soren", sub: "Device Posture · Firewall off", state: "flagged" },
       { title: "AnyDesk", sub: "Application Control · Idris", state: "blocked" },
       { title: "invoice_0932.zip", sub: "Malware Scanning · Risk 94 · Ines", state: "blocked" },
       { title: "NordVPN", sub: "VPN Control · Soren", state: "blocked" },
-    ]}
-  />
-);
-
-export const ActivityDlpPanel = () => (
-  <FeedPanel
-    context="Activity · DLP"
-    label="Findings this week"
-    base={81}
-    aside="Recorded, never blocked"
-    rows={[
-      { title: "Q3-salaries.xlsx → ChatGPT", sub: "Salary data · Ayumi", state: "flagged" },
-      { title: "deploy.env → Teams", sub: "API key · Soren", state: "flagged" },
-      { title: "IMG_2041.jpg → WhatsApp Web", sub: "Aadhaar via OCR · Idris", state: "flagged" },
-      { title: "contract-corvane.pdf → Gmail", sub: "Contract · Ines", state: "flagged" },
-      { title: "customers.csv → OneDrive", sub: "Card numbers · Ayumi", state: "flagged" },
     ]}
   />
 );

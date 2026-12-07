@@ -26,19 +26,6 @@ export const moduleShots: Record<
     ],
     setup: ["Turn on the categories you want blocked", "Add any custom domains to allow or block", "Choose who the policy applies to", "Devices pull the signed policy within moments"],
   },
-  "data-loss-prevention": {
-    hero: "dlp",
-    gallery: [
-      { shot: "dlp", title: "Every incident, in one table", body: "Who sent it, from a browser or a desktop app, to which destination, what kind of content, what was found, and the risk score.", points: ["Gmail, Outlook, Teams, WhatsApp, ChatGPT and more", "File uploads and typed text", "Searchable by destination or file"] },
-      { shot: "activityDlp", title: "In context with everything else", body: "DLP findings sit in the same activity feed as web, app and download events, so an investigation starts in one place.", points: ["Filter by control", "Last 24 hours to 30 days", "Blocked, alerted and incident views"] },
-      { shot: "reportsRisk", title: "Who needs a conversation", body: "The employee risk report ranks people by incidents so coaching goes where it matters.", points: ["Per-employee incident counts", "Export to PDF, Excel or CSV", "Trend versus the previous period"] },
-    ],
-    detail: [
-      { shot: "dlp", crop: { x: 70, y: 70, scale: 1.7 }, caption: "Detectors and risk score on each finding" },
-      { shot: "dlpDark", crop: { x: 25, y: 18, scale: 1.6 }, caption: "On for the whole company, with no setup" },
-    ],
-    setup: ["Nothing to configure: the full detector set is on by default", "Optionally tune which detectors matter most", "Findings arrive in the console within seconds", "Admins get an email for high-risk findings"],
-  },
   "application-control": {
     hero: "applications",
     gallery: [

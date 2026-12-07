@@ -2,8 +2,8 @@
 //!
 //! Scope (see the module-level docs in each file, and the top-level
 //! README, for the full picture): the cross-platform data plane — the
-//! MITM/forward proxy, policy/threat/CASB caching, the working-hours
-//! enforcement gate, activity reporting, DLP/malware scan integration,
+//! MITM/forward proxy, policy/threat caching, the working-hours
+//! enforcement gate, activity reporting, malware scan integration,
 //! heartbeat, device posture, token-file and interactive browser
 //! enrollment, software inventory, application control, screenshot
 //! capture with input-activity counting, auto-update, the single-
@@ -28,7 +28,6 @@ pub mod block_page;
 pub mod brand;
 pub mod browser_ext;
 pub mod ca_trust;
-pub mod casb_cache;
 pub mod config;
 pub mod deps;
 pub mod enforcement;

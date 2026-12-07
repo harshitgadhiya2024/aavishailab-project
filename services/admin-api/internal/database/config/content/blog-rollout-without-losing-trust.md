@@ -16,18 +16,18 @@ Installing an endpoint agent is quick. Getting people to accept it is the real w
 
 ## Start small, start with IT
 
-Enroll five to ten devices, including IT's own laptops. Turn on DLP and the obvious web categories. A pilot like this can be live in an afternoon.
+Enroll five to ten devices, including IT's own laptops. Turn on the obvious web categories, set to flag rather than block. A pilot like this can be live in an afternoon.
 
 ## Look before you tighten
 
-Spend the pilot learning, not blocking. Because Aavishield DLP is monitor-only, you can see real findings without breaking anyone's work. Talk to the teams most affected before you change anything.
+Spend the pilot learning, not blocking. Because flagged sites are recorded rather than blocked, you can see real findings without breaking anyone's work. Talk to the teams most affected before you change anything.
 
 ## Say what it does, and what it does not
 
 Tell people plainly:
 
 - which controls are on,
-- that DLP records findings but does not block work,
+- which of them only record activity and which block it,
 - whether their device has activity monitoring, which is off by default and switched on per device, and
 - who can see the data.
 

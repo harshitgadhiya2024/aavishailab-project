@@ -21,7 +21,7 @@ const INK: [number, number, number] = [17, 24, 39];
 const MUTED: [number, number, number] = [107, 114, 128];
 
 const CONTROL_LABELS: Record<string, string> = {
-  dlp: "Data protection", web: "Web filtering", apps: "App control",
+  web: "Web filtering", apps: "App control",
   vpn: "VPN & bypass", threats: "Malware & threats", devices: "Device health",
 };
 

@@ -1,8 +1,8 @@
 // Package dataplane decides where an organization's employee data lives and
 // gives the rest of admin-api one way to read and write it, wherever that is.
 //
-// "Employee data" here is the data plane: activity and incident events
-// (including DLP findings and their evidence), work sessions, and screenshot
+// "Employee data" here is the data plane: activity and incident events,
+// work sessions, and screenshot
 // records plus their image files. By default it lives in Aavishield's own
 // Postgres and bucket — the primary store. A company that turns on data
 // residency and connects its own database and/or bucket gets a tenant store

@@ -21,15 +21,12 @@ import (
 // here. This decides whether the whole platform should be passed through
 // for everyone, so no other employee hits the same failure:
 //
-//   - A platform where data can leave the company (mail, file sharing,
-//     cloud storage, chat and collaboration, AI tools, code and paste
-//     hosting, social media) is never passed through automatically: losing
-//     inspection there is a DLP blind spot, so admins are told instead.
-//   - Anything else is passed through once it is known to be safe: right
-//     away for a platform in a non-DLP category, and after two different
-//     devices report it for an uncategorised one. A single device can never
-//     switch inspection off for an unknown domain, which is what an
-//     exfiltration server would be.
+//   - A platform with a known category (a URL category or a managed
+//     application) is passed through for the org as soon as one of its
+//     devices reports it.
+//   - An uncategorised platform is passed through after two different
+//     devices in the org, or two organisations, report it. A single device
+//     can never switch inspection off for an unknown domain.
 
 const (
 	learnedBypassTTL       = 30 * 24 * time.Hour
@@ -38,32 +35,6 @@ const (
 )
 
 var hostnameRe = regexp.MustCompile(`^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)+$`)
-
-// dlpRelevantDomains are platforms an employee can move company data to,
-// whatever their category says (most are uncategorised). Matched on the
-// registrable domain.
-var dlpRelevantDomains = map[string]bool{
-	"slack.com": true, "slack-edge.com": true, "microsoft.com": true, "office.com": true, "office365.com": true,
-	"office.net": true, "live.com": true, "outlook.com": true, "sharepoint.com": true, "onedrive.com": true,
-	"teams.microsoft.com": true, "cloud.microsoft": true, "skype.com": true,
-	"google.com": true, "googleapis.com": true, "googleusercontent.com": true, "gmail.com": true,
-	"dropbox.com": true, "dropboxapi.com": true, "box.com": true, "boxcloud.com": true, "wetransfer.com": true,
-	"icloud.com": true, "mega.nz": true, "mediafire.com": true, "pcloud.com": true,
-	"github.com": true, "githubusercontent.com": true, "gitlab.com": true, "bitbucket.org": true,
-	"pastebin.com": true, "hastebin.com": true, "ghostbin.com": true,
-	"notion.so": true, "notion.com": true, "atlassian.net": true, "trello.com": true, "asana.com": true,
-	"discord.com": true, "discordapp.com": true, "telegram.org": true, "t.me": true, "whatsapp.com": true,
-	"openai.com": true, "chatgpt.com": true, "anthropic.com": true, "claude.ai": true, "gemini.google.com": true,
-	"perplexity.ai": true, "deepseek.com": true, "mistral.ai": true, "huggingface.co": true,
-	"yahoo.com": true, "proton.me": true, "protonmail.com": true, "zoho.com": true,
-	"facebook.com": true, "instagram.com": true, "linkedin.com": true, "x.com": true, "twitter.com": true, "reddit.com": true,
-}
-
-// Categories where data can leave the company.
-var dlpRelevantCategories = []string{"ai_tools", "webmail_personal_email", "cloud_storage", "social_media"}
-
-// Managed-application categories where data can leave the company.
-var dlpRelevantAppCategories = map[string]bool{"ai_tools": true, "file_sharing": true, "messaging": true, "remote_access": true}
 
 // registrableDomain is the platform a host belongs to: the last two labels,
 // or three under a two-letter country code's second level (co.uk, com.au).
@@ -92,40 +63,29 @@ func domainSuffixes(host string) []string {
 	return out
 }
 
-// mitmLearning classifies a reported host: whether data can leave through
-// it, and whether it has a non-DLP category at all.
-func (h *AgentHandler) mitmLearning(host, domain string) (dlpRelevant, categorised bool) {
-	for _, s := range append(domainSuffixes(host), domain) {
-		if dlpRelevantDomains[s] {
-			return true, true
-		}
-	}
-	var slugs []string
+// mitmCategorised reports whether a reported host belongs to a known
+// platform: one with a URL category or a managed application.
+func (h *AgentHandler) mitmCategorised(host, domain string) bool {
+	candidates := append(domainSuffixes(host), domain)
+	var n int64
 	h.db.Model(&models.CategoryDomain{}).
 		Joins("JOIN url_categories ON url_categories.id = category_domains.category_id").
-		Where("category_domains.domain IN ?", append(domainSuffixes(host), domain)).
-		Pluck("url_categories.slug", &slugs)
-	for _, s := range slugs {
-		for _, d := range dlpRelevantCategories {
-			if s == d {
-				return true, true
-			}
-		}
+		Where("category_domains.domain IN ?", candidates).
+		Count(&n)
+	if n > 0 {
+		return true
 	}
 	var apps []models.ManagedApplication
-	h.db.Select("category", "domains").Find(&apps)
+	h.db.Select("domains").Find(&apps)
 	for _, a := range apps {
 		for _, d := range a.Domains {
 			d = strings.ToLower(strings.TrimPrefix(d, "*."))
 			if d == domain || d == host || strings.HasSuffix(host, "."+d) {
-				if dlpRelevantAppCategories[a.Category] {
-					return true, true
-				}
-				categorised = true
+				return true
 			}
 		}
 	}
-	return false, categorised || len(slugs) > 0
+	return false
 }
 
 // ReportMITMRefusal handles POST /internal/agent/mitm-refusal
@@ -153,44 +113,35 @@ func (h *AgentHandler) ReportMITMRefusal(c *gin.Context) {
 		reason = reason[:40]
 	}
 	domain := registrableDomain(host)
-	dlpRelevant, categorised := h.mitmLearning(host, domain)
+	categorised := h.mitmCategorised(host, domain)
 	wasLearned := h.learnedBypass(orgID, domain)
 
 	now := time.Now()
 	row := models.MITMRefusal{
 		OrgID: orgID, DeviceID: deviceID, Host: host, Domain: domain, Reason: reason,
-		DLPRelevant: dlpRelevant, Categorised: categorised, Count: 1, FirstSeen: now, LastSeen: now,
+		Categorised: categorised, Count: 1, FirstSeen: now, LastSeen: now,
 	}
 	h.db.Clauses(clause.OnConflict{
 		Columns:   []clause.Column{{Name: "org_id"}, {Name: "device_id"}, {Name: "host"}},
-		DoUpdates: clause.Assignments(map[string]any{"count": gorm.Expr("mitm_refusals.count + 1"), "last_seen": now, "reason": reason, "dlp_relevant": dlpRelevant, "categorised": categorised}),
+		DoUpdates: clause.Assignments(map[string]any{"count": gorm.Expr("mitm_refusals.count + 1"), "last_seen": now, "reason": reason, "categorised": categorised}),
 	}).Create(&row)
 
 	learned := h.learnedBypass(orgID, domain)
-	var event *models.ActivityEvent
-	switch {
-	case dlpRelevant:
-		event = &models.ActivityEvent{
-			Action: models.EventActionAlerted, PolicyName: "DLP blind spot: an app refused SSL inspection",
-			Metadata: map[string]any{"host": host, "reason": reason, "note": "Passed through on this device so the app keeps working. Uploads through it are not scanned."},
-		}
-	case learned && !wasLearned:
-		event = &models.ActivityEvent{
+	if learned && !wasLearned {
+		event := &models.ActivityEvent{
 			Action: models.EventActionLogged, PolicyName: "SSL inspection bypassed automatically",
-			Metadata: map[string]any{"domain": domain, "host": host, "reason": reason, "note": "The platform's apps refuse inspection and it is not a place data can leave the company, so it is passed through for every device."},
+			Metadata: map[string]any{"domain": domain, "host": host, "reason": reason, "note": "The platform's apps refuse inspection, so it is passed through for every device."},
 		}
-	}
-	if event != nil {
 		event.OrgID, event.EmployeeID, event.DeviceID = orgID, empID, &deviceID
 		event.EventType, event.Target, event.TargetDomain = models.EventTypeWebRequest, host, domain
 		event.Category, event.Timestamp = "ssl_inspection", now
 		_ = recordAndBroadcast(c.Request.Context(), h.db, h.hub, event)
 	}
-	c.JSON(http.StatusOK, gin.H{"domain": domain, "bypass_for_everyone": learned, "dlp_relevant": dlpRelevant})
+	c.JSON(http.StatusOK, gin.H{"domain": domain, "bypass_for_everyone": learned})
 }
 
 // learnedBypass: whether `domain` is passed through for every device of
-// this org. Never for a DLP-relevant platform.
+// this org.
 func (h *AgentHandler) learnedBypass(orgID uuid.UUID, domain string) bool {
 	for _, d := range h.learnedBypassDomains(orgID) {
 		if d == domain {
@@ -200,14 +151,14 @@ func (h *AgentHandler) learnedBypass(orgID uuid.UUID, domain string) bool {
 	return false
 }
 
-// learnedBypassDomains: platforms safe to pass through for this org. A
-// categorised non-DLP platform needs one report from this org; an
+// learnedBypassDomains: platforms passed through for this org. A
+// categorised platform needs one report from this org; an
 // uncategorised one needs two devices in this org, or two organisations.
 func (h *AgentHandler) learnedBypassDomains(orgID uuid.UUID) []string {
 	var domains []string
 	h.db.Raw(`
 		SELECT domain FROM mitm_refusals
-		WHERE NOT dlp_relevant AND last_seen > ?
+		WHERE last_seen > ?
 		GROUP BY domain
 		HAVING (bool_or(categorised) AND bool_or(org_id = ?))
 		    OR COUNT(DISTINCT device_id) FILTER (WHERE org_id = ?) >= ?

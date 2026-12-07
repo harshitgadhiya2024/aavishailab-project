@@ -18,22 +18,22 @@ import { industries, solutionsList } from "@/lib/solutions";
 
 export const metadata: Metadata = {
   title: "Endpoint Security by Industry",
-  description: "How Aavishield protects the sensitive data of software companies, financial services, healthcare, BPO and customer support teams, and growing startups.",
+  description: "How Aavishield protects the laptops of software companies, financial services, healthcare, BPO and customer support teams, and growing startups.",
   alternates: { canonical: "/industries" },
   openGraph: { url: "/industries" },
 };
 
 const common = [
-  { title: "Sensitive data on laptops", body: "Every industry now has regulated or confidential data on devices that leave the office." },
+  { title: "Confidential work on laptops", body: "Every industry now has regulated or confidential work happening on devices that leave the office." },
   { title: "Clients ask for proof", body: "Security questionnaires and audits arrive long before a security team exists." },
   { title: "Mixed fleets", body: "Macs, Windows and Linux, company-owned and personal, all need the same baseline." },
   { title: "Small IT teams", body: "One person often runs IT and security for the whole company." },
 ];
 
 const faq = [
-  { q: "Is Aavishield only for one industry?", a: "No. The platform is the same for every customer. Industry pages show which controls matter most for the data you handle." },
+  { q: "Is Aavishield only for one industry?", a: "No. The platform is the same for every customer. Industry pages show which controls matter most for the way you work." },
   { q: "Can policies differ between departments?", a: "Yes. Policies can target the whole company, teams or individual employees." },
-  { q: "Which Indian identifiers does DLP detect?", a: "PAN, Aadhaar, GST numbers and bank account details, alongside card numbers, credentials, source code and AI classification of documents." },
+  { q: "Can we see which devices fall short of our baseline?", a: "Yes. Device posture checks encryption, firewall, OS updates and antivirus on every device and lists the ones that need fixing." },
 ];
 
 export default function IndustriesPage() {
@@ -42,7 +42,7 @@ export default function IndustriesPage() {
       <JsonLd data={breadcrumbLd([{ name: "Home", path: "" }, { name: "Industries", path: "/industries" }])} />
 
       {/* 1. Hero */}
-      <PageHero visual={<DataTypesHero />} eyebrow="Endpoint security by industry" accent={["handle."]} title="Security shaped around the data you handle." body="Different industries carry different data and different obligations. Aavishield adapts the same seven controls to each.">
+      <PageHero visual={<DataTypesHero />} eyebrow="Endpoint security by industry" accent={["work."]} title="Security shaped around the way you work." body="Different industries face different threats and different obligations. Aavishield adapts the same six controls to each.">
         <Button href={trialHref()} size="lg">{CTA.trial}</Button>
       </PageHero>
 
@@ -65,11 +65,6 @@ export default function IndustriesPage() {
                   <div>
                     <h2 className="text-2xl font-normal tracking-tight text-fg">{ind.name}</h2>
                     <p className="mt-2 leading-relaxed text-muted">{ind.headline}</p>
-                    <div className="mt-4 flex flex-wrap gap-2">
-                      {ind.data.slice(0, 3).map((d) => (
-                        <span key={d} className="rounded-[4px] bg-bg-2 px-2.5 py-1 text-xs text-fg-2">{d}</span>
-                      ))}
-                    </div>
                   </div>
                 </div>
               </Link>
@@ -84,18 +79,7 @@ export default function IndustriesPage() {
         <div className="mt-12"><CardGrid items={common} cols={4} /></div>
       </Section>
 
-      {/* 5. Data */}
-      <Section>
-        <FeatureSplit
-          eyebrow="Detection"
-          title="Recognises the data that matters to you"
-          body="From card numbers and bank details to patient reports and source code, DLP detectors and AI classification find sensitive content in uploads, messages and images."
-          points={["Indian identifiers: PAN, Aadhaar, GST, IFSC", "Credentials: API keys, tokens, database URLs", "Documents: salary sheets, contracts, ID scans"]}
-          shot={shots.dlp}
-        />
-      </Section>
-
-      {/* 6. Evidence */}
+      {/* 4. Evidence */}
       <Section>
         <FeatureSplit
           eyebrow="Evidence"
@@ -107,16 +91,16 @@ export default function IndustriesPage() {
         />
       </Section>
 
-      {/* 7. Problems */}
+      {/* 5. Problems */}
       <Section>
         <SectionHead eyebrow="By problem" title="Or start from the problem instead." />
         <div className="mt-12">
           <LinkCards items={solutionsList.slice(0, 6).map((s) => ({ href: `/solutions/${s.slug}`, title: s.name, body: s.menu, icon: <SolutionIcon icon={s.icon} size={22} /> }))} more={{ href: "/solutions", label: "All solutions" }} />
         </div>
-        <Reveal className="mt-8"><Button href="/solutions" variant="ghost">All nine problems</Button></Reveal>
+        <Reveal className="mt-8"><Button href="/solutions" variant="ghost">All eight problems</Button></Reveal>
       </Section>
 
-      {/* 8. FAQ */}
+      {/* 6. FAQ */}
       <FaqSection title="Industry questions" items={faq} />
 
       <CtaBand title="Tell us your industry. We will show you the policy." />

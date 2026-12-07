@@ -10,30 +10,6 @@ import { StatChartPanel, type StatChartData } from "./kit";
 
 const WEEK = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
-const DLP: StatChartData = {
-  context: "Last 7 days · 40 devices",
-  left: {
-    label: "Uploads and messages scanned",
-    big: 18640,
-    split: [{ label: "Findings", value: 86 }, { label: "High risk", value: 9 }],
-    rows: [
-      { label: "Salary data", value: "21 findings" },
-      { label: "API keys", value: "17 findings" },
-      { label: "PAN and Aadhaar", value: "14 findings" },
-    ],
-    foot: { left: <><Eye size={14} /> Monitor-only</>, right: "Never blocks work" },
-  },
-  right: {
-    label: "Findings this week",
-    big: 86,
-    trend: { text: "8%", down: true, good: true },
-    main: [14, 11, 16, 12, 15, 10, 8],
-    second: [2, 1, 2, 1, 2, 1, 0],
-    labels: WEEK,
-    legend: ["Findings", "High risk 9"],
-  },
-};
-
 const APPS: StatChartData = {
   context: "All devices · 40",
   left: {
@@ -152,7 +128,6 @@ const ACTIVITY: StatChartData = {
   },
 };
 
-export const DlpOverview = () => <StatChartPanel data={DLP} />;
 export const AppControlOverview = () => <StatChartPanel data={APPS} />;
 export const VpnOverview = () => <StatChartPanel data={VPN} />;
 export const MalwareOverview = () => <StatChartPanel data={MALWARE} />;

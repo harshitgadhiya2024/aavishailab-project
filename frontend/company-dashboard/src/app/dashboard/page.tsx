@@ -99,8 +99,8 @@ export default function DashboardPage() {
   const when = period.id === "7d" ? "this week" : period.id === "today" ? "today" : "in this period";
 
   const attention = useMemo(
-    () => groupAttention((d.attention ?? []) as ApiAttention[], h.posture_issues ?? 0, h.settings_issues ?? [], d.dlp_services ?? []),
-    [d.attention, d.dlp_services, h.posture_issues, h.settings_issues],
+    () => groupAttention((d.attention ?? []) as ApiAttention[], h.posture_issues ?? 0, h.settings_issues ?? []),
+    [d.attention, h.posture_issues, h.settings_issues],
   );
   const urgent = attention.filter(a => a.severity === "high");
 
@@ -203,8 +203,9 @@ export default function DashboardPage() {
               <Card title="Incidents by control"
                 subtitle={`${n(totals.incidents)} incidents, ${n(totals.affected_employees)} employees involved`}
                 action={<Delta value={totals.delta} />}>
-                <MetricRow>
-                  {CONTROLS.map((c) => {
+                {/* Five controls: three across, then two wider, so no row ends on a gap. */}
+                <MetricRow className="grid-cols-1 sm:grid-cols-6">
+                  {CONTROLS.map((c, i) => {
                     const s = controls.find((x) => x.id === c.id) ?? {};
                     const empty = !s.count;
                     return (
@@ -212,7 +213,7 @@ export default function DashboardPage() {
                         value={n(s.count)}
                         tone={empty ? "neutral" : s.blocked ? "bad" : "warn"}
                         detail={empty ? "None in this period" : `${n(s.blocked)} blocked · ${n(s.alerted)} flagged`}
-                        className={cn(empty && "opacity-70")} />
+                        className={cn(i < 3 ? "sm:col-span-2" : "sm:col-span-3", empty && "opacity-70")} />
                     );
                   })}
                 </MetricRow>
@@ -272,24 +273,8 @@ export default function DashboardPage() {
 
           {/* 6–9 · Detail lists, one ranked-row style. */}
           <div className="grid gap-6 lg:grid-cols-2">
-            <Card title="Where sensitive data went" subtitle="Data protection findings by destination"
-              action={<Link href={reportLink("dlp")} className={HEAD_LINK}>Report <ArrowRight className="h-3 w-3" /></Link>}>
-              <RankedList
-                rows={(d.dlp_services ?? []).map((s: any) => ({ key: s.service, name: s.service, count: s.count, high: s.high }))}
-                empty={<EmptyBox icon={FileText} title="No sensitive data detected" body="Nothing sensitive left through a monitored channel in this period." />}
-              />
-              {(d.dlp_types ?? []).length > 0 && (
-                <div className="mt-4 flex flex-wrap gap-1.5">
-                  {(d.dlp_types as any[]).map((t) => (
-                    <span key={t.label} className="rounded-[4px] border border-border bg-card px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-[0.06em] text-muted-foreground">
-                      {t.label} <span className="tabular-nums text-subtle">{t.count}</span>
-                    </span>
-                  ))}
-                </div>
-              )}
-            </Card>
-
-            <Card title="People with the most incidents" subtitle="Worth a conversation, not necessarily a warning"
+            {/* Full width on top, so the two lists below pair up evenly. */}
+            <Card title="People with the most incidents" subtitle="Worth a conversation, not necessarily a warning" className="lg:col-span-2"
               action={<Link href={reportLink("employee-risk")} className={HEAD_LINK}>Report <ArrowRight className="h-3 w-3" /></Link>}>
               <RankedList
                 total={totals.incidents}
@@ -297,7 +282,6 @@ export default function DashboardPage() {
                   key: u.employee_id,
                   name: u.name?.trim() || u.email,
                   detail: CONTROLS.filter(c => u[c.id] > 0).sort((a, b) => u[b.id] - u[a.id]).slice(0, 2).map(c => `${c.label} ${n(u[c.id])}`).join(" · "),
-                  high: u.high_dlp,
                   count: u.incidents,
                 }))}
                 empty={<EmptyBox icon={Users} title="No employee incidents in this period" />}

@@ -209,7 +209,7 @@ func TestAccessRequestFlowIntegration(t *testing.T) {
 		}
 	}
 
-	// ── Download and DLP ─────────────────────────────────────────────────
+	// ── Downloads ────────────────────────────────────────────────────────
 	dlEv := ev(models.ActivityEvent{EventType: models.EventTypeFileOp, Action: models.EventActionBlocked, Target: "setup.exe",
 		Category: "malware_detection", Metadata: map[string]any{"sha256": "ABC123"}})
 	code, created = call(h.Create, true, "/", map[string]any{"event_id": dlEv.ID, "reason": "vendor installer, checked"}, nil)
@@ -221,11 +221,11 @@ func TestAccessRequestFlowIntegration(t *testing.T) {
 		t.Fatal("a denied download must stay blocked")
 	}
 
-	dlpEv := ev(models.ActivityEvent{EventType: models.EventTypePolicyViol, Action: models.EventActionAlerted, Category: "dlp",
-		Metadata: map[string]any{"service": "Gmail"}})
-	code, created = call(h.Create, true, "/", map[string]any{"event_id": dlpEv.ID, "reason": "sending offer letter to the candidate"}, nil)
-	if code != http.StatusCreated || created["kind"] != "dlp" || created["label"] != "Sensitive data sent to Gmail" {
-		t.Fatalf("create dlp justification: %d %v", code, created)
+	pendEv := ev(models.ActivityEvent{EventType: models.EventTypeFileOp, Action: models.EventActionBlocked, Target: "report.xlsm",
+		Category: "malware_detection", Metadata: map[string]any{"sha256": "DEF456"}})
+	code, created = call(h.Create, true, "/", map[string]any{"event_id": pendEv.ID, "reason": "monthly finance report from our auditor"}, nil)
+	if code != http.StatusCreated || created["kind"] != "download" || created["resource"] != "def456" {
+		t.Fatalf("create pending download request: %d %v", code, created)
 	}
 
 	// ── Company list ─────────────────────────────────────────────────────
@@ -239,7 +239,7 @@ func TestAccessRequestFlowIntegration(t *testing.T) {
 		Counts map[string]int64       `json:"counts"`
 	}
 	must(json.Unmarshal(w.Body.Bytes(), &list))
-	if len(list.Data) != 1 || list.Data[0].Kind != models.AccessKindDLP || list.Data[0].Employee == nil {
+	if len(list.Data) != 1 || list.Data[0].Kind != models.AccessKindDownload || list.Data[0].Employee == nil {
 		t.Fatalf("pending list: %+v", list.Data)
 	}
 	if list.Counts["approved"] != 2 || list.Counts["revoked"] != 1 || list.Counts["denied"] != 1 || list.Counts["pending"] != 1 {

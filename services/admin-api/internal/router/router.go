@@ -468,13 +468,6 @@ func Setup(db *gorm.DB, rdb *redis.Client) *gin.Engine {
 		apps.DELETE("/:id", middleware.RequirePermission(models.PermPoliciesWrite), appH.DeleteApplication)
 	}
 
-	// DLP — dashboard "test a sample" tool (runs pasted text through the org's
-	// DLP scoring without persisting anything).
-	dlpGroup := company.Group("/dlp")
-	{
-		dlpGroup.POST("/test", middleware.RequirePermission(models.PermPoliciesRead), policyH.TestDLP)
-	}
-
 	// Shadow IT — discovered SaaS/cloud apps from activity + sanction control.
 	shadowIT := company.Group("/shadow-it")
 	{
@@ -598,7 +591,7 @@ func Setup(db *gorm.DB, rdb *redis.Client) *gin.Engine {
 		categories.POST("/:id/restore", middleware.RequirePermission(models.PermCategoriesWrite), catH.Restore)
 	}
 
-	// SSL Inspection (org-level MITM config, needed for DLP over HTTPS)
+	// SSL Inspection (org-level MITM config, needed for HTTPS block pages and download scanning)
 	settings := company.Group("/settings")
 	{
 		// Org-wide MFA requirement — managing who may sign in is user
@@ -728,7 +721,6 @@ func Setup(db *gorm.DB, rdb *redis.Client) *gin.Engine {
 			agent.POST("/session/start", monIngestH.StartSession)
 			agent.POST("/session/end", monIngestH.EndSession)
 			agent.POST("/screenshot", monIngestH.UploadScreenshot)
-			agent.POST("/scan-dlp", agentH.ScanDLP)
 			agent.GET("/mitm-config", agentH.GetMITMConfig)
 			// What the employee's block page should say — the company's own
 			// name, logo and message, not the vendor's.

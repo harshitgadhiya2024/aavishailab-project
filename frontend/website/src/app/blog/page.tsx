@@ -15,9 +15,9 @@ import { JsonLd, SITE_URL, breadcrumbLd } from "@/lib/seo";
 export const revalidate = 300;
 
 export const metadata: Metadata = {
-  title: "Blog: Endpoint Security, DLP and Remote Work",
+  title: "Blog: Endpoint Security, Web Filtering and Remote Work",
   description:
-    "Practical writing from the Aavishield team on data loss prevention, AI data leakage, web filtering, VPN bypass and rolling out endpoint security.",
+    "Practical writing from the Aavishield team on web filtering, AI tools at work, VPN bypass, malware and rolling out endpoint security.",
   alternates: { canonical: "/blog" },
   openGraph: { url: "/blog" },
 };
@@ -45,7 +45,7 @@ export default async function BlogPage() {
         eyebrow="Aavishield blog"
         title="Notes on keeping company data where it belongs."
         accent={["belongs."]}
-        body="Practical writing on data loss prevention, AI tools at work, web filtering and rolling out security without losing your team's trust."
+        body="Practical writing on web filtering, AI tools at work, VPN bypass and rolling out security without losing your team's trust."
       >
         <Button href="#posts" size="lg">Read the latest</Button>
         <Button href="/knowledge-hub" variant="ghost" size="lg">Knowledge hub</Button>

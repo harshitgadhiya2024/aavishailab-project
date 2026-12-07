@@ -131,8 +131,7 @@ func appControlMatchers(db *gorm.DB, orgID uuid.UUID, employeeID, teamID *uuid.U
 // blocks unless it says otherwise. VPNs and anonymizers (Tor) exist to carry
 // traffic around the gateway's own inspection and policy, so blocking them is
 // the default security posture rather than something each company has to
-// remember to switch on — the same reasoning as the automatic default DLP
-// policy (see effectiveDLPPolicies).
+// remember to switch on.
 var defaultVPNBlockCategories = []string{"vpn", "anonymizer"}
 
 // defaultVPNMatchers blocks every built-in VPN/anonymizer application this

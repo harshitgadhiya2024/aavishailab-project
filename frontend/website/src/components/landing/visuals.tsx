@@ -1,16 +1,12 @@
 "use client";
 
 import {
-  ArrowRight,
   CheckCircle,
   CircleNotch,
-  Eye,
-  FileXls,
   Laptop,
   LockSimple,
   MagnifyingGlass,
   NavigationArrow,
-  OpenAiLogo,
   Prohibit,
   ShieldCheck,
   WarningCircle,
@@ -200,69 +196,7 @@ export function WebGatewayVisual() {
   );
 }
 
-/* ── 02 Data loss prevention: one finding being built ───────────────────── */
-export function DlpVisual() {
-  const { ref, t } = useTimeline(80, 79);
-  const detectors = ["Salary data · AI", "PAN × 12", "Bank account × 4"];
-  const risk = Math.round(86 * easeOut((t - 30) / 14));
-  const sending = t >= 4 && t < 16;
-  return (
-    <PixelPanel ref={ref} className={WIDGET_STAGE}>
-      <UiCard title="DLP finding" meta={t >= 46 ? <motion.span {...POP}><StatePill state="flagged" /></motion.span> : <span className="font-mono text-[10px] text-muted">Scanning…</span>} className="w-full min-w-0 max-w-[380px]">
-        {/* Wraps on narrow screens: the destination drops to its own line. */}
-        <div className="flex flex-wrap items-center gap-3">
-          <span className="grid size-10 place-items-center rounded-[4px] bg-[#e8f5ec] text-[#1f7a3d]">
-            <FileXls size={22} weight="fill" />
-          </span>
-          <span className="min-w-0 flex-1">
-            <span className="block truncate text-sm font-medium text-fg">Q3-salaries.xlsx</span>
-            <span className="block text-[11.5px] text-muted">Anouk Verbeek · MacBook Pro</span>
-          </span>
-          {/* The file travels along the arrow to its destination. */}
-          <span className="relative h-4 w-8">
-            <ArrowRight size={14} className="absolute right-0 top-0.5 text-muted" />
-            {sending && <motion.span key={t >= 4 ? "go" : "idle"} className="absolute top-1.5 size-1.5 bg-brand" initial={{ left: 0, opacity: 1 }} animate={{ left: 22, opacity: [1, 1, 0] }} transition={{ duration: 1.1, ease: "easeInOut" }} />}
-          </span>
-          <span className={`flex items-center gap-1.5 rounded-[4px] border px-2 py-1 text-[12px] text-fg transition-colors duration-500 ${t >= 14 ? "border-brand/50 bg-brand-soft" : "border-line"}`}>
-            <OpenAiLogo size={14} weight="fill" /> chatgpt.com
-          </span>
-        </div>
-        <div className="mt-4 flex h-[56px] flex-wrap content-start gap-1.5 overflow-hidden">
-          <AnimatePresence>
-            {detectors.map((d, i) =>
-              t >= 16 + i * 4 ? (
-                <motion.span key={d} {...POP} className="h-fit rounded-[4px] bg-bg-2 px-2 py-1 font-mono text-[10.5px] text-fg-2">
-                  {d}
-                </motion.span>
-              ) : null,
-            )}
-          </AnimatePresence>
-        </div>
-        <div className="mt-4">
-          <div className="flex items-center justify-between font-mono text-[10.5px] uppercase tracking-[0.06em] text-muted">
-            <span>Risk score</span>
-            <span className="tabular-nums text-brand-ink">{Math.max(0, risk)} / 100</span>
-          </div>
-          <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-bg-2">
-            <div className="h-full bg-gradient-to-r from-brand-tint to-brand transition-[width] duration-100" style={{ width: `${Math.max(0, risk)}%` }} />
-          </div>
-        </div>
-        <div className="mt-4 h-[18px]">
-          <AnimatePresence>
-            {t >= 46 && (
-              <motion.p {...POP} className="flex items-center gap-1.5 text-[12px] text-muted">
-                <Eye size={13} /> Recorded with the file. The upload was not blocked.
-              </motion.p>
-            )}
-          </AnimatePresence>
-        </div>
-      </UiCard>
-      <AgentTag tone="tint" className="left-6 top-1">Reads inside files</AgentTag>
-    </PixelPanel>
-  );
-}
-
-/* ── 03 Application and VPN control: switches, then a stopped launch ────── */
+/* ── 02 Application and VPN control: switches, then a stopped launch ────── */
 export function AppControlVisual() {
   const { ref, t } = useTimeline(90, 30);
   const apps = [
@@ -327,7 +261,7 @@ export function AppControlVisual() {
   );
 }
 
-/* ── 04 Posture and malware: gauge fills, checks tick, a download is scanned ─ */
+/* ── 03 Posture and malware: gauge fills, checks tick, a download is scanned ─ */
 export function PostureVisual() {
   const { ref, t } = useTimeline(100, 99);
   const score = Math.round(78 * easeOut(t / 14));
@@ -418,13 +352,13 @@ const SCENARIOS: Scenario[] = [
     reason: "Matched the Gambling category. The page never loads.",
   },
   {
-    chip: "Salary sheet to ChatGPT",
+    chip: "Malicious download",
     device: "MacBook Pro · Anouk",
-    verb: "Uploads",
-    target: "Q3-salaries.xlsx",
-    checks: [["Policy signature", "Verified"], ["DLP scan", "Salary data, PAN × 12"], ["Mode", "Monitor only"]],
-    decision: "flagged",
-    reason: "The upload goes through. The finding and file are recorded.",
+    verb: "Downloads",
+    target: "invoice_0932.zip",
+    checks: [["Policy signature", "Verified"], ["Malware scan", "Trojan detected"], ["Rule", "Block malware"]],
+    decision: "blocked",
+    reason: "Caught while it transfers. The file never reaches the disk.",
   },
   {
     chip: "Approved site",

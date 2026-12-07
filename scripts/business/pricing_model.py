@@ -20,29 +20,14 @@ ONLINE_PEAK = 0.60               # share of devices online at the busiest hour (
 ONLINE_PEAK_GLOBAL = 0.45        # once customers span time zones (100k+)
 
 # Requests per online device per second.
-RPS_CURRENT = 0.10 + 1 / 60 + 1 / 300 + 0.005 + 0.010    # rules every 10s, heartbeat 60s, mitm 300s, threat lookups, events/DLP
+RPS_CURRENT = 0.10 + 1 / 60 + 1 / 300 + 0.005 + 0.010    # rules every 10s, heartbeat 60s, mitm 300s, threat lookups, events
 RPS_OPTIMIZED = 1 / 60 + 1 / 120 + 1 / 300 + 0.005 + 0.010  # rules: ETag/long-poll 60s, heartbeat 120s
 API_RPS_PER_CORE = 1_500         # Go API, cached JSON, TLS ends at Cloudflare
-SCAN_CPU_SEC_PER_EMP_DAY = 9.0   # DLP text+files+OCR (~7s) + download malware scans (~2s)
+SCAN_CPU_SEC_PER_EMP_DAY = 2.0   # download malware scans
 SCAN_PEAK_FACTOR = 2.0
 WORK_HOURS = 9
 
-# AI (DLP classification). Since 2026-10-01 text and vision run on Mistral
-# Small 4 (mistralai/mistral-small-2603, OpenRouter list $0.15 in / $0.60 out
-# per M tokens). Calls that end up on a fallback model (rate limits, outages)
-# are priced at Gemini 3.1 Flash-Lite ($0.25 / $1.50), the dearest fallback.
-LLM_IN_PER_M, LLM_OUT_PER_M = 0.15, 0.60     # Mistral Small 4 (text)
-VIS_IN_PER_M, VIS_OUT_PER_M = 0.15, 0.60     # Mistral Small 4 (vision, same price)
-FALLBACK_IN_PER_M, FALLBACK_OUT_PER_M = 0.25, 1.50
-FALLBACK_SHARE = 0.05            # share of calls answered by a fallback model
-TEXT_CALLS_CURRENT = 60          # per employee per workday: every message not already blocked
-TEXT_CALLS_OPTIMIZED = 25        # after min-length/entity pre-filter, dedupe, cache
-TEXT_TOKENS_IN, TEXT_TOKENS_OUT = 1_200, 60
-IMAGE_CALLS = 4                  # per employee per workday
-IMAGE_TOKENS_IN, IMAGE_TOKENS_OUT = 1_500, 80
-# From 500k: Mistral Small 4 (open weights) on own GPUs. Against a $0.15/$0.60
-# API the saving is ~30%, not the ~65% it was against Gemini list prices.
-SELF_HOSTED_LLM_SHARE = 0.70
+# AI: the admin assistant only.
 ASSISTANT_PER_EMP = 0.01         # admin assistant queries (Mistral Small 4), spread per employee
 
 # Activity monitoring (screenshots): Enterprise / add-on only.
@@ -97,23 +82,12 @@ SRE_FTE_MONTH = 3_500            # India-based, fully loaded
 SUPPORT_FTE_MONTH = 1_500
 
 
-def llm_cost_per_emp(optimized: bool, n: int) -> float:
-    calls = TEXT_CALLS_OPTIMIZED if optimized else TEXT_CALLS_CURRENT
-    def blend(tok_in, tok_out, p_in, p_out):
-        primary = tok_in * p_in + tok_out * p_out
-        fallback = tok_in * FALLBACK_IN_PER_M + tok_out * FALLBACK_OUT_PER_M
-        return ((1 - FALLBACK_SHARE) * primary + FALLBACK_SHARE * fallback) / 1e6
-    text = calls * WORKDAYS * blend(TEXT_TOKENS_IN, TEXT_TOKENS_OUT, LLM_IN_PER_M, LLM_OUT_PER_M)
-    img = IMAGE_CALLS * WORKDAYS * blend(IMAGE_TOKENS_IN, IMAGE_TOKENS_OUT, VIS_IN_PER_M, VIS_OUT_PER_M)
-    total = text + img
-    if optimized and n >= 500_000:
-        total *= SELF_HOSTED_LLM_SHARE
-    return total + ASSISTANT_PER_EMP
+def llm_cost_per_emp() -> float:
+    return ASSISTANT_PER_EMP
 
 
-def infra(n: int, optimized: bool = True, dlp_share: float = 0.7) -> dict:
-    """Monthly infra cost for n protected employees. dlp_share = share of seats on
-    plans with DLP (AI cost only applies to those)."""
+def infra(n: int, optimized: bool = True) -> dict:
+    """Monthly infra cost for n protected employees."""
     p = PLANS[n]
     devices = n * DEVICES_PER_EMPLOYEE
     online = devices * (ONLINE_PEAK_GLOBAL if n >= 100_000 else ONLINE_PEAK)
@@ -143,7 +117,7 @@ def infra(n: int, optimized: bool = True, dlp_share: float = 0.7) -> dict:
     shots_gb = shots_month * RETENTION_MONTHS * kb / 1e6
     storage = shots_gb * R2_GB_MONTH + shots_month * R2_CLASS_A_PER_M / 1e6 + (db / 50)  # + backups
     # AI
-    ai = llm_cost_per_emp(optimized, n) * n * dlp_share
+    ai = llm_cost_per_emp() * n
     # Network
     egress_gb = rps * 1.0 * 730 * 3600 / 1e6  # ~1 KB per response
     network = max(0.0, egress_gb - 10_000) * EGRESS_PER_GB + p.cloudflare
@@ -236,10 +210,8 @@ def main() -> None:
     for n in SCALES:
         d = 1 - discount(n)
         print(f"| {n:,} | {discount(n) * 100:.0f}% | ₹{n * INR['Essentials'] * d:,.0f} | ₹{n * INR['Business'] * d:,.0f} | ₹{n * INR['Enterprise'] * d:,.0f} |")
-    print("\n## AI cost per DLP employee per month\n")
-    for opt in (False, True):
-        print(f"- {'optimized' if opt else 'current'}: ${llm_cost_per_emp(opt, 1_000):.2f} (≥500k self-hosted: ${llm_cost_per_emp(opt, 500_000):.2f})")
-
+    print("\n## AI cost per employee per month\n")
+    print(f"- admin assistant: ${llm_cost_per_emp():.2f}")
 
 if __name__ == "__main__":
     main()

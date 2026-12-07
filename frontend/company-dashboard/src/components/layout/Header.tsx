@@ -23,7 +23,6 @@ const TITLES: [string, string][] = [
   ["/dashboard/categories", "Policy categories"],
   ["/dashboard/swg", "Web gateway"],
   ["/dashboard/applications", "Application control"],
-  ["/dashboard/dlp", "Data loss prevention"],
   ["/dashboard/activity", "Activity"],
   ["/dashboard/screenshots", "Screenshots"],
   ["/dashboard/access-requests", "Access requests"],

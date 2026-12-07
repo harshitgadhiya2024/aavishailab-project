@@ -5,8 +5,8 @@ import { useQuery } from "@tanstack/react-query";
 import { useSession } from "next-auth/react";
 import { activityApi } from "@/lib/api";
 import {
-  Shield, Search, Wifi, WifiOff, Bug, FileWarning, Mail, MessageSquare,
-  Upload, Download, Share2, FileText, Sparkles, Globe, AppWindow, Activity as ActivityIcon
+  Shield, Search, Wifi, WifiOff, Bug, Mail, MessageSquare,
+  Upload, Download, Share2, FileText, Sparkles, Globe, Activity as ActivityIcon
 } from "lucide-react";
 import { formatDateTime, cn } from "@/lib/utils";
 import { Pagination } from "@/components/ui/Pagination";
@@ -48,36 +48,7 @@ type ActivityEvent = {
   timestamp?: string;
   created_at?: string;
   employee?: { first_name?: string; last_name?: string; email?: string } | null;
-  process_name?: string;
-  metadata?: {
-    request_source?: string;
-    app_name?: string;
-    site?: string;
-    /** The product the site is — "Google Sheets", "Microsoft Teams". */
-    service?: string;
-    destination?: string;
-  };
 };
-
-/**
- * Where a DLP incident's data went, as the company would name it: the
- * desktop app's own name when it came from an app (never the telemetry host
- * the app happened to call), and the site when it came from a browser.
- * Returns null for everything else, which keeps the generic rendering.
- */
-function dlpDestination(ev: ActivityEvent) {
-  if (ev.category !== "dlp") return null;
-  const src = ev.metadata?.request_source;
-  if (src === "app") {
-    return { source: "App" as const, primary: ev.metadata?.app_name || ev.process_name || "Desktop app", secondary: "" };
-  }
-  if (src === "browser") {
-    const site = ev.target_domain || ev.metadata?.site || "—";
-    const primary = ev.metadata?.service || ev.target_app || site;
-    return { source: "Browser" as const, primary, secondary: primary !== site ? site : "" };
-  }
-  return null;
-}
 
 const WS_URL = process.env.NEXT_PUBLIC_WS_URL || "ws://localhost:6000";
 const RANGES = [
@@ -105,7 +76,6 @@ const ACTIONS = [
 const SOURCES = [
   { label: "All", value: "" },
   { label: "Web Gateway", value: "web_gateway" },
-  { label: "DLP", value: "dlp" },
   { label: "Applications", value: "application" },
   { label: "Downloads", value: "malware" },
   { label: "Device posture", value: "device_posture" },
@@ -128,9 +98,7 @@ function matchesSource(source: string, ev: ActivityEvent): boolean {
   switch (source) {
     case "web_gateway":
       return (type === "web_request" || type === "dns_query")
-        && !["dlp", "malware", "malware_detection", "device_posture", "application_control"].includes(cat);
-    case "dlp":
-      return cat === "dlp";
+        && !["malware", "malware_detection", "device_posture", "application_control"].includes(cat);
     case "malware":
       return cat === "malware" || cat === "malware_detection";
     case "application":
@@ -239,8 +207,8 @@ export default function ActivityPage() {
       )}
 
       <div className="bg-card rounded-xl border border-border shadow-sm">
-        {/* Source tabs — one row per part of the product, so "show me only the
-            DLP trail" or "only app installs" is one click rather than a
+        {/* Source tabs — one row per part of the product, so "show me only
+            blocked sites" or "only app installs" is one click rather than a
             search. Scrolls horizontally on a narrow screen instead of
             wrapping into a second confusing row of pills. */}
         <div className="border-b border-border overflow-x-auto">
@@ -336,8 +304,6 @@ export default function ActivityPage() {
               ) : (
                 displayEvents.map((ev: ActivityEvent, idx: number) => {
                   const isMalware = ev.category === "malware_detection";
-                  const isDLP = ev.category === "dlp";
-                  const dlp = dlpDestination(ev);
                   return (
                   <tr key={ev.id}
                     className={cn("hover:bg-elevated transition-colors", idx < liveEvents.length && "bg-brand-500/5")}>
@@ -345,22 +311,6 @@ export default function ActivityPage() {
                       {ev.employee ? `${ev.employee.first_name ?? ""} ${ev.employee.last_name ?? ""}`.trim() || ev.employee.email : "—"}
                     </td>
                     <td className="px-5 py-3">
-                      {dlp ? (
-                        <div className="flex items-center gap-2">
-                          {dlp.source === "App"
-                            ? <AppWindow className="w-3.5 h-3.5 text-danger flex-shrink-0" />
-                            : <Globe className="w-3.5 h-3.5 text-danger flex-shrink-0" />}
-                          <div className="flex flex-col gap-0.5 min-w-0">
-                            <span className="text-body truncate max-w-[220px] text-xs">{dlp.primary}</span>
-                            {dlp.secondary && (
-                              <span className="font-mono text-[11px] text-subtle truncate max-w-[220px]">{dlp.secondary}</span>
-                            )}
-                            {ev.target && (
-                              <span className="text-[11px] text-subtle truncate max-w-[220px]" title={ev.target}>{ev.target}</span>
-                            )}
-                          </div>
-                        </div>
-                      ) : (
                       <div className="flex items-center gap-2">
                         <Shield className="w-3.5 h-3.5 text-danger flex-shrink-0" />
                         <div className="flex flex-col gap-0.5 min-w-0">
@@ -374,7 +324,6 @@ export default function ActivityPage() {
                           )}
                         </div>
                       </div>
-                      )}
                     </td>
                     <td className="px-5 py-3">
                       {ev.operation ? (
@@ -391,16 +340,6 @@ export default function ActivityPage() {
                       {isMalware ? (
                         <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-[4px] text-xs font-medium bg-red-500/10 text-danger">
                           <Bug className="w-3 h-3" /> Malware Detection
-                        </span>
-                      ) : isDLP ? (
-                        <span
-                          title="Data Loss Prevention"
-                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-[4px] text-xs font-medium bg-yellow-500/10 text-warning"
-                        >
-                          {dlp?.source === "App" ? <AppWindow className="w-3 h-3" />
-                            : dlp?.source === "Browser" ? <Globe className="w-3 h-3" />
-                            : <FileWarning className="w-3 h-3" />}
-                          {dlp?.source ?? "Data Loss Prevention"}
                         </span>
                       ) : (
                         <span className="text-muted-foreground text-xs capitalize">{ev.category?.replace(/_/g, " ") || "—"}</span>

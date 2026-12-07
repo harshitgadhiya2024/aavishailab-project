@@ -35,16 +35,16 @@ export default function Page() {
 
       <h2>SSL Inspection</h2>
       <p>
-        DLP and content-based rules can only see plaintext traffic. Most of the web today is HTTPS, so
-        without SSL Inspection turned on, those rules only ever see HTTP traffic — a small fraction of
-        real usage. The SSL Inspection page configures the per-organization certificate used to inspect
+        URL-level rules and download scanning need to see inside HTTPS traffic. Most of the web today is
+        HTTPS, so without SSL Inspection turned on, the agent can only match on the domain name, not the
+        full URL, and downloads over HTTPS cannot be scanned. The SSL Inspection page configures the per-organization certificate used to inspect
         HTTPS traffic and lets you set a bypass list for sites you never want inspected (e.g. banking,
         personal health portals) for privacy reasons.
       </p>
 
-      <Callout type="warning" title="Turn this on if DLP matters to you">
-        If sensitive-data protection is a priority, SSL Inspection isn't optional — without it, DLP is
-        only checking a sliver of your company's actual traffic.
+      <Callout type="warning" title="Turn this on for full coverage">
+        If URL-pattern rules or malware scanning of downloads matter to you, SSL Inspection isn't
+        optional — without it, those checks only see a sliver of your company's actual traffic.
       </Callout>
     </DocPage>
   );

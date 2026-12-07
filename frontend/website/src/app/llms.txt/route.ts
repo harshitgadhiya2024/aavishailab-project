@@ -24,7 +24,7 @@ export async function GET() {
   const body = [
     "# Aavishield",
     "",
-    "> Aavishield is endpoint security for companies. One agent on macOS, Windows and Linux enforces web filtering, data loss prevention (DLP), application control, VPN and proxy blocking, malware scanning and device posture checks, on any network, with every decision recorded in one console. Built by Aavish AI Lab.",
+    "> Aavishield is endpoint security for companies. One agent on macOS, Windows and Linux enforces web filtering, application control, VPN and proxy blocking, malware scanning and device posture checks, on any network, with every decision recorded in one console. Built by Aavish AI Lab.",
     "",
     "## Product",
     link("Platform overview", "/platform"),

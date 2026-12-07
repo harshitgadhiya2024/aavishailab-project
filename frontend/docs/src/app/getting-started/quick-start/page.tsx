@@ -40,8 +40,8 @@ export default function Page() {
           code for their OS. See <em>Installing the Agent</em>.
         </Step>
         <Step n={7} title="Turn on your first policies">
-          Start with Web Gateway (domain rules) and DLP (sensitive-data protection) — the two most
-          commonly needed controls. See <em>Web Security</em> and <em>Data Loss Prevention</em>.
+          Start with Web Gateway (domain and category rules) and Application Control — the two most
+          commonly needed controls. See <em>Web Security</em> and <em>Application &amp; Cloud Control</em>.
         </Step>
         <Step n={8} title="Enable MFA">
           Turn on your own two-factor authentication, then decide whether to require it organization-wide.

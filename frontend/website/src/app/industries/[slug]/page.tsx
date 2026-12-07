@@ -1,5 +1,4 @@
 import { ArtBand } from "@/components/flow-steps";
-import { DataScanWidget } from "@/components/landing/section-widgets";
 import type { Metadata } from "next";
 import { ModuleVisual } from "@/components/landing/hero-widgets";
 import { PageHero } from "@/components/page-hero";
@@ -8,7 +7,6 @@ import { Breadcrumbs, CardGrid, FaqSection, FeatureSplit, LinkCards } from "@/co
 import { Button } from "@/components/button";
 import { CtaBand } from "@/components/cta-band";
 import { ModuleIcon } from "@/components/icons";
-import { Reveal } from "@/components/motion/reveal";
 import { Section, SectionHead } from "@/components/section";
 import { SolutionIcon } from "@/components/solution-icon";
 import { CTA, getModule, type ModuleSlug, trialHref } from "@/lib/content";
@@ -35,17 +33,17 @@ export async function generateMetadata(props: PageProps<"/industries/[slug]">): 
 }
 
 const rollout = [
-  { title: "Week 1: pilot", body: "Enroll a handful of devices, switch on monitor-only DLP and the web categories you care about." },
-  { title: "Week 2: review", body: "Look at real findings with your team and decide what to block, allow or watch." },
+  { title: "Week 1: pilot", body: "Enroll a handful of devices, switch on the web categories you care about and review device posture." },
+  { title: "Week 2: review", body: "Look at real events with your team and decide what to block, allow or watch." },
   { title: "Week 3: roll out", body: "Send the enrollment link to everyone. Policy applies the moment each device enrolls." },
   { title: "Ongoing: report", body: "Use the executive summary and compliance reports for leadership, clients and auditors." },
 ];
 
-// Line art for each rollout stage: choosing pilot devices, reviewing findings,
+// Line art for each rollout stage: choosing pilot devices, reviewing events,
 // devices enrolling, and reports measured against the baseline.
 const ROLLOUT_ART: { slug: ModuleSlug; kind: number }[] = [
   { slug: "activity-monitoring", kind: 0 },
-  { slug: "data-loss-prevention", kind: 2 },
+  { slug: "web-gateway", kind: 2 },
   { slug: "application-control", kind: 0 },
   { slug: "device-posture", kind: 1 },
 ];
@@ -81,24 +79,7 @@ export default async function IndustryPage(props: PageProps<"/industries/[slug]"
         <div className="mt-12"><CardGrid items={ind.challenges} cols={4} /></div>
       </Section>
 
-      {/* 3. Sensitive data */}
-      <Section>
-        <div className="grid items-center gap-12 lg:grid-cols-2 [&>*]:min-w-0">
-          <div>
-            <SectionHead eyebrow="The data at stake" title="Aavishield knows what this data looks like." accent={["looks"]} body="Pattern detectors and AI classification recognise it in files, images and messages, and record when it leaves a device." />
-            <Reveal delay={0.2} className="mt-8 flex flex-wrap gap-2.5">
-              {ind.data.map((d) => (
-                <span key={d} className="rounded-[4px] border border-line bg-surface px-3 py-1.5 text-sm font-medium text-fg">{d}</span>
-              ))}
-            </Reveal>
-          </div>
-          <Reveal y={40}>
-            <DataScanWidget items={ind.data} />
-          </Reveal>
-        </div>
-      </Section>
-
-      {/* 4. Use cases */}
+      {/* 3. Use cases */}
       <Section id="use-cases">
         <SectionHead eyebrow="Use cases" title="How teams like yours use Aavishield." accent={["yours"]} />
         <div className="mt-16 grid gap-24">
@@ -108,15 +89,15 @@ export default async function IndustryPage(props: PageProps<"/industries/[slug]"
         </div>
       </Section>
 
-      {/* 5. Controls */}
+      {/* 4. Controls */}
       <Section>
         <SectionHead eyebrow="Controls" title="The controls that matter most here." />
         <div className="mt-12">
-          <LinkCards items={ind.modules.map((slug) => { const m = getModule(slug)!; return { href: `/platform/${m.slug}`, title: m.name, body: m.short, icon: <ModuleIcon icon={m.icon} size={22} /> }; })} more={{ href: "/platform", label: "All seven controls" }} />
+          <LinkCards items={ind.modules.map((slug) => { const m = getModule(slug)!; return { href: `/platform/${m.slug}`, title: m.name, body: m.short, icon: <ModuleIcon icon={m.icon} size={22} /> }; })} more={{ href: "/platform", label: "All six controls" }} />
         </div>
       </Section>
 
-      {/* 6. Rollout */}
+      {/* 5. Rollout */}
       <section className="grid-band">
         <ArtBand
           label="Rollout"
@@ -126,7 +107,7 @@ export default async function IndustryPage(props: PageProps<"/industries/[slug]"
         />
       </section>
 
-      {/* 7. Related problems */}
+      {/* 6. Related problems */}
       <Section>
         <SectionHead eyebrow="Related problems" title="Problems we solve in this industry." />
         <div className="mt-12">
@@ -134,10 +115,10 @@ export default async function IndustryPage(props: PageProps<"/industries/[slug]"
         </div>
       </Section>
 
-      {/* 8. FAQ */}
+      {/* 7. FAQ */}
       <FaqSection title={`${ind.name}: questions`} items={ind.faqs} />
 
-      {/* 9. Other industries */}
+      {/* 8. Other industries */}
       <Section>
         <h2 className="text-2xl font-normal tracking-tight text-fg">Other industries</h2>
         <div className="mt-8">

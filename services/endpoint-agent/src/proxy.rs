@@ -222,11 +222,10 @@ async fn handle_plain_http(req: Request<Incoming>, deps: Arc<Deps>) -> Response<
     }
 }
 
-/// Same upload (CASB + DLP) / download (malware) scanning as the MITM'd
-/// HTTPS path (tls_proxy.rs's `relay_one`) — plain HTTP is a live upload
-/// vector too (older APIs, internal tools, anything not on HTTPS), and it
-/// would be a real gap for a DLP control to only look at encrypted
-/// traffic and wave unencrypted uploads straight through.
+/// Same download (malware) scanning as the MITM'd HTTPS path
+/// (tls_proxy.rs's `relay_one`) — plain HTTP is a live download vector too
+/// (older mirrors, internal tools, anything not on HTTPS), and it would be
+/// a real gap to only screen encrypted traffic.
 async fn forward_plain_http(req: Request<Incoming>, host: &str, port: u16, path_and_query: &str, deps: &Arc<Deps>) -> std::io::Result<Response<BoxBody>> {
     let stream = tokio::net::TcpStream::connect((host, port)).await?;
     let (mut sender, conn) = hyper::client::conn::http1::handshake(TokioIo::new(stream)).await.map_err(std::io::Error::other)?;
@@ -239,21 +238,6 @@ async fn forward_plain_http(req: Request<Incoming>, host: &str, port: u16, path_
     let path = parts.uri.path().to_string();
 
     let body_bytes = body.collect().await.map_err(std::io::Error::other)?.to_bytes();
-
-    // Recorded, never blocked — see upload_verdict. The result is
-    // deliberately not branched on: DLP is monitor-only, so there is no
-    // outcome here that stops the request reaching its upstream. Spawned,
-    // not awaited: since nothing here ever acts on the result, there is
-    // nothing to justify making this upload wait for it — see
-    // spawn_upload_verdict's doc comment for why that wait stopped being
-    // free once the AI detector tiers started actually running.
-    if matches!(method.as_str(), "POST" | "PUT" | "PATCH") && body_bytes.len() <= crate::scan::MAX_SCAN_BODY {
-        crate::scan::spawn_upload_verdict(
-            deps.clone(),
-            crate::scan::UploadMeta::from_request(host, &method, path_and_query, &parts.headers),
-            body_bytes.clone(),
-        );
-    }
 
     let mut upstream_req = Request::builder().method(method).uri(path_and_query);
     for (name, value) in parts.headers.iter() {

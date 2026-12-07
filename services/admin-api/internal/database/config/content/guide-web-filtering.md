@@ -36,9 +36,9 @@ Both allowed and blocked visits are recorded against the employee and device tha
 
 ## How it works under the hood
 
-The agent runs a local HTTPS proxy with a per-organisation certificate, so it can apply web policy and inspect uploads for DLP. The certificate authority key is stored encrypted, and sensitive services that break under inspection are passed through untouched.
+The agent runs a local HTTPS proxy with a per-organisation certificate, so it can apply web policy, show your block page on HTTPS sites and scan downloads for malware. The certificate authority key is stored encrypted, and sensitive services that break under inspection are passed through untouched.
 
 ## Related
 
 - [Personal VPN and proxy blocking](/knowledge-hub/vpn-and-proxy-blocking)
-- [How DLP works](/knowledge-hub/how-dlp-works)
+- [Malware scanning](/knowledge-hub/malware-scanning)

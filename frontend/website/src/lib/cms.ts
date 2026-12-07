@@ -43,7 +43,6 @@ export const BASE: Record<ContentKind, string> = { blog: "/blog", guide: "/knowl
 export const GUIDE_CATEGORIES: { name: string; body: string }[] = [
   { name: "Getting started", body: "Set up your organisation, install the agent and plan a rollout." },
   { name: "Policies and controls", body: "Web filtering, app blocking, VPNs and malware scanning." },
-  { name: "Data protection", body: "How DLP works and what it detects." },
   { name: "Devices and agent", body: "Posture checks, updates and offline devices." },
   { name: "Privacy and monitoring", body: "Activity monitoring and telling employees." },
   { name: "Security and trust", body: "How Aavishield protects your data and sign-ins." },

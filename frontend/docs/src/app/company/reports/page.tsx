@@ -18,10 +18,9 @@ export default function Page() {
         rows={[
           { name: "Executive Summary", desc: "Headline posture with period-over-period change, employee/device/pending-request counts, daily trend and incidents-by-category charts." },
           { name: "Security Incidents", desc: "Every blocked/alerted event — employee, destination, operation, category, action, policy, risk score." },
-          { name: "Data Loss Prevention", desc: "DLP incidents — file, destination, operation, action, policy, score, which detector triggered." },
           { name: "Threats & Malware", desc: "Malware and threat-intel detections, plus high-risk events, sorted by risk." },
           { name: "Shadow IT & SaaS", desc: "Discovered domains with sanction status, usage counts, first/last seen." },
-          { name: "Employee Risk", desc: "Incidents ranked per employee, with blocked/DLP counts and their highest risk score." },
+          { name: "Employee Risk", desc: "Incidents ranked per employee, with blocked counts and their highest risk score." },
           { name: "Device & Agent Coverage", desc: "Every device's OS/version/status/posture, plus employees with no device at all." },
           { name: "Policy Effectiveness", desc: "Every policy with how many times it actually fired — surfaces rules that never trigger." },
           { name: "Access Requests", desc: "Every request with employee, domain, reason, and status." },

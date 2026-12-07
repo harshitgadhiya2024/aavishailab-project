@@ -4,9 +4,9 @@ import { Cpu, Desktop, HardDrives, ShieldCheck } from "@phosphor-icons/react";
 import { motion, useReducedMotion } from "motion/react";
 
 const nodes = [
-  { I: Desktop, title: "Agent on the device", body: "Local HTTPS proxy enforces policy on every request, upload and download." },
+  { I: Desktop, title: "Agent on the device", body: "Local HTTPS proxy enforces policy on every request and download." },
   { I: ShieldCheck, title: "Control plane", body: "Holds your policy, signs it, and receives every event the agents report." },
-  { I: Cpu, title: "Scanning services", body: "Dedicated DLP and malware services inspect files as they stream." },
+  { I: Cpu, title: "Scanning services", body: "A dedicated malware service inspects downloads as they stream." },
   { I: HardDrives, title: "Admin console", body: "One place to set policy and review what happened, per person and device." },
 ];
 

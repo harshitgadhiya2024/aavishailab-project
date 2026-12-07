@@ -29,7 +29,7 @@ type Msg = {
 const QUICK_REPLIES = [
   "What needs my attention today?",
   "Which devices are offline right now?",
-  "Show the latest DLP alerts",
+  "Show the latest blocked websites",
   "Who had the most incidents this week?",
   "Export this month's executive summary",
   "How do I block social media for a team?",

@@ -45,12 +45,10 @@
     },
     {
       "id": 4,
-      "title": "Scanning tier — scans / blocks (dlp + malware)",
+      "title": "Scanning tier — malware scans / blocks",
       "type": "timeseries",
       "gridPos": { "h": 8, "w": 12, "x": 12, "y": 8 },
       "targets": [
-        { "expr": "dlp_scans_total", "legendFormat": "dlp scans" },
-        { "expr": "dlp_blocked_total", "legendFormat": "dlp blocked" },
         { "expr": "malware_scans_total", "legendFormat": "malware scans" },
         { "expr": "malware_blocked_total", "legendFormat": "malware blocked" }
       ]
@@ -72,7 +70,6 @@
       "type": "timeseries",
       "gridPos": { "h": 8, "w": 8, "x": 8, "y": 16 },
       "targets": [
-        { "expr": "dlp_auth_failures_total", "legendFormat": "dlp" },
         { "expr": "malware_auth_failures_total", "legendFormat": "malware" },
         { "expr": "casb_auth_failures_total", "legendFormat": "casb" },
         { "expr": "threatintel_auth_failures_total", "legendFormat": "threatintel" }

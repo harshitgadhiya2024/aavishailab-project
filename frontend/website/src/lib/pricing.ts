@@ -53,8 +53,8 @@ export const DEFAULT_PRICING: Pricing = {
     {
       key: "professional",
       name: "Business",
-      for: "For companies that handle customer or financial data.",
-      features: ["Everything in Essentials", "Data Loss Prevention", "Application Control", "AI classification of files", "Per-group policies"],
+      for: "For companies that need app control and per-team policy.",
+      features: ["Everything in Essentials", "Application Control", "Browser Protection", "Per-group policies"],
       price: { INR: 3599, USD: 79 },
       min: 10,
       max: 50,

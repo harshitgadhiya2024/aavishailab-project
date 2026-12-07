@@ -1,6 +1,6 @@
 import {
   Rocket, PlayCircle, Building2, Users, UsersRound,
-  Globe, FileWarning, AppWindow, Cloud, Inbox, Camera, BarChart3, Bot,
+  Globe, AppWindow, Cloud, Inbox, Camera, BarChart3, Bot,
   ShieldCheck, LifeBuoy, UserCheck, Download, Laptop, KeyRound,
 } from "lucide-react";
 
@@ -34,7 +34,6 @@ export const navGroups: NavGroup[] = [
       { href: "/company/employees-devices", label: "Employees & Devices", icon: Users, audience: "Company" },
       { href: "/company/policies", label: "Policies Overview", icon: ShieldCheck, audience: "Company" },
       { href: "/company/web-security", label: "Web Security (SWG)", icon: Globe, audience: "Company" },
-      { href: "/company/dlp", label: "Data Loss Prevention", icon: FileWarning, audience: "Company" },
       { href: "/company/app-cloud-control", label: "Application & Cloud Control", icon: AppWindow, audience: "Company" },
       { href: "/company/shadow-it", label: "Shadow IT Discovery", icon: Cloud, audience: "Company" },
       { href: "/company/access-requests", label: "Access Requests", icon: Inbox, audience: "Company" },

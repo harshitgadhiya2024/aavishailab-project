@@ -183,15 +183,6 @@ export const policyApi = {
   blockedEmployees: (id: string) => api.get(`/api/v1/policies/${id}/blocked-employees`),
 };
 
-// ─── DLP ─────────────────────────────────────────────────────────────────────
-export const dlpApi = {
-  // "Test a sample": run pasted text through the org's DLP scoring (a specific
-  // policy if policy_id is given, otherwise all enabled DLP policies). Nothing
-  // is persisted.
-  test: (data: { text: string; policy_id?: string; filename?: string; content_type?: string }) =>
-    api.post("/api/v1/dlp/test", data),
-};
-
 // ─── Access Requests ────────────────────────────────────────────────────────────
 export const accessRequestApi = {
   list: (params?: Record<string, any>) => api.get("/api/v1/access-requests", { params }),

@@ -40,26 +40,6 @@ func requestableFrom(ev *models.ActivityEvent) (accessTarget, bool) {
 		}
 		return accessTarget{models.AccessKindDownload, strings.ToLower(str("sha256")), label}, true
 
-	case cat == "dlp":
-		desc := str("service")
-		if desc == "" {
-			desc = str("destination")
-		}
-		if desc == "" {
-			desc = str("app_name")
-		}
-		if desc == "" {
-			desc = ev.TargetDomain
-		}
-		label := "Sensitive data sent"
-		if desc != "" {
-			label += " to " + desc
-		}
-		if ev.Target != "" {
-			label += " (" + ev.Target + ")"
-		}
-		return accessTarget{models.AccessKindDLP, ev.ID.String(), label}, true
-
 	case str("kind") == "browser_extension":
 		if ev.Operation != OpBrowserExtInstalled || str("extension_id") == "" {
 			return accessTarget{}, false
@@ -136,9 +116,7 @@ func approvedGrants(db *gorm.DB, employeeID *uuid.UUID) accessGrants {
 			g.extensions[a.Resource] = true
 		case models.AccessKindDownload:
 			g.downloads[strings.ToLower(a.Resource)] = true
-		case models.AccessKindDLP:
-			// Nothing to enforce: DLP never blocks.
-		default: // website, and requests from before kinds existed
+		case models.AccessKindWebsite, "": // "" is requests from before kinds existed
 			host := a.Resource
 			if host == "" {
 				host = a.Domain

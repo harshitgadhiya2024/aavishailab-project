@@ -5,12 +5,12 @@ export default function Page() {
     <DocPage
       path="/company/policies"
       title="Policies Overview"
-      description="How the individual controls — Web Gateway, DLP, App Control, and the rest — come together into enforceable policies."
+      description="How the individual controls — Web Gateway, App Control, and the rest — come together into enforceable policies."
       audience="Company"
     >
       <p>
         The Policies page is where individual rules become an enforced policy. A policy has a type
-        (network/website blocking, or DLP), a set of conditions, and a scope.
+        (network/website blocking), a set of conditions, and a scope.
       </p>
 
       <h2>Condition types</h2>
@@ -40,7 +40,7 @@ export default function Page() {
       </p>
 
       <Callout type="note" title="Where the actual controls live">
-        This page is the assembly point. The individual protection areas — Web Gateway, DLP,
+        This page is the assembly point. The individual protection areas — Web Gateway,
         Application Control, CASB, Shadow IT — each have their own page, linked from the sidebar, where
         you configure what a policy can actually reference.
       </Callout>

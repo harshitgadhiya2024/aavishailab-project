@@ -18,7 +18,7 @@ import (
 
 // ReportHandler backs the dashboard overview and the Reports section.
 //
-// Every figure is grouped by *control* (DLP, web filtering, app control, VPN,
+// Every figure is grouped by *control* (web filtering, app control, VPN,
 // threats, device health) rather than by raw action: an admin acts on "3 VPN
 // bypass attempts", not on "21 blocked, 24 alerted". Counts are compared with
 // the window of equal length just before, because a number alone says less
@@ -167,7 +167,6 @@ type control struct {
 
 // controls, in display order. The IDs are what controlSQL yields.
 var controls = []control{
-	{"dlp", "Data protection"},
 	{"web", "Web filtering"},
 	{"apps", "App control"},
 	{"vpn", "VPN & bypass"},
@@ -442,15 +441,6 @@ func attention(d *reportData, hl health, stats []controlStat) []attentionItem {
 		items = append(items, attentionItem{"high", fmt.Sprintf("%d more laptops have a security setting turned off", n-3), "See the Device compliance report for the full list.", "/dashboard/reports?report=devices"})
 	}
 
-	var highDLP int64
-	for i := range d.cur {
-		if d.cur[i].highDLP() {
-			highDLP++
-		}
-	}
-	if highDLP > 0 {
-		items = append(items, attentionItem{"high", plural(highDLP, "high-severity data leak", "high-severity data leaks") + " flagged", "Sensitive data that would normally be blocked left through a monitored channel.", "/dashboard/dlp"})
-	}
 	for _, s := range stats {
 		if s.ID == "threats" && s.Count > 0 {
 			items = append(items, attentionItem{"high", plural(s.Count, "malware or threat detection", "malware or threat detections"), "Review the affected devices and downloads.", "/dashboard/activity"})
@@ -502,8 +492,6 @@ func (h *ReportHandler) Overview(c *gin.Context) {
 		"top_apps":      topAppsWhere(d, 6, blockedOnly),
 		"top_sites":     topSitesWhere(d, 6, blockedOnly),
 		"flagged_sites": flaggedSites(d),
-		"dlp_services":  dlpServices(d, 6),
-		"dlp_types":     dlpTypes(d, 6),
 		"top_users":     h.topUsers(d, 6),
 		"truncated":     d.truncated,
 	})
@@ -629,85 +617,9 @@ func topSitesWhere(d *reportData, limit int, keep func(*reportEvent) bool) []sit
 	return rows
 }
 
-type serviceRow struct {
-	Service string `json:"service"`
-	Count   int    `json:"count"`
-	High    int    `json:"high"`
-}
-
-func dlpServices(d *reportData, limit int) []serviceRow {
-	groups := map[string]*serviceRow{}
-	for i := range d.cur {
-		e := &d.cur[i]
-		if e.Category != "dlp" {
-			continue
-		}
-		g := groups[e.Service]
-		if g == nil {
-			g = &serviceRow{Service: e.Service}
-			groups[e.Service] = g
-		}
-		g.Count++
-		if e.highDLP() {
-			g.High++
-		}
-	}
-	rows := make([]serviceRow, 0, len(groups))
-	for _, g := range groups {
-		rows = append(rows, *g)
-	}
-	sortByCountThenName(rows, func(r serviceRow) int { return r.Count }, func(r serviceRow) string { return r.Service })
-	if len(rows) > limit {
-		rows = rows[:limit]
-	}
-	return rows
-}
-
 type labelCount struct {
 	Label string `json:"label"`
 	Count int    `json:"count"`
-}
-
-func dlpTypes(d *reportData, limit int) []labelCount {
-	counts := map[string]int{}
-	for i := range d.cur {
-		if d.cur[i].Category == "dlp" {
-			for _, det := range d.cur[i].Detectors {
-				counts[det]++
-			}
-		}
-	}
-	rows := sortedLabels(counts)
-	if len(rows) > limit {
-		rows = rows[:limit]
-	}
-	for i := range rows {
-		rows[i].Label = detectorLabel(rows[i].Label)
-	}
-	return rows
-}
-
-// detectorNames gives DLP detector IDs the names an admin would use.
-var detectorNames = map[string]string{
-	"ai_text": "AI-detected text", "ai_visual": "AI-detected image", "ai_audio": "AI-detected audio",
-	"credit_card": "Credit card", "aadhaar": "Aadhaar", "aadhaar_card": "Aadhaar card",
-	"pan_india": "PAN (India)", "pan_card": "PAN card", "id_card": "ID card", "driving_licence": "Driving licence",
-	"github_token": "GitHub token", "generic_api_key": "API key", "source_code": "Source code",
-	"salary_data": "Salary data", "employee_pii": "Employee personal data", "customer_pii": "Customer personal data",
-	"health_data": "Health data", "legal_privileged": "Legal (privileged)", "trade_secret": "Trade secret",
-	"merger_acquisition": "M&A information", "security_report": "Security report",
-	"encrypted_archive": "Encrypted archive", "encrypted_document": "Encrypted document", "custom_regex": "Custom pattern",
-}
-
-func detectorLabel(id string) string {
-	if n, ok := detectorNames[id]; ok {
-		return n
-	}
-	s := strings.ReplaceAll(id, "_", " ")
-	if s == "" {
-		return s
-	}
-	return strings.ToUpper(s[:1]) + s[1:]
 }
 
 type userRisk struct {
@@ -716,13 +628,11 @@ type userRisk struct {
 	Email      string    `json:"email"`
 	Department string    `json:"department"`
 	Incidents  int       `json:"incidents"`
-	DLP        int       `json:"dlp"`
 	Web        int       `json:"web"`
 	Apps       int       `json:"apps"`
 	VPN        int       `json:"vpn"`
 	Threats    int       `json:"threats"`
 	Devices    int       `json:"devices"`
-	HighDLP    int       `json:"high_dlp"`
 	LastSeen   time.Time `json:"last_incident"`
 }
 
@@ -745,8 +655,6 @@ func (h *ReportHandler) topUsers(d *reportData, limit int) []userRisk {
 		}
 		u.Incidents++
 		switch e.Control {
-		case "dlp":
-			u.DLP++
 		case "web":
 			u.Web++
 		case "apps":
@@ -758,9 +666,6 @@ func (h *ReportHandler) topUsers(d *reportData, limit int) []userRisk {
 		case "devices":
 			u.Devices++
 		}
-		if e.highDLP() {
-			u.HighDLP++
-		}
 		if e.At.After(u.LastSeen) {
 			u.LastSeen = e.At
 		}
@@ -770,9 +675,6 @@ func (h *ReportHandler) topUsers(d *reportData, limit int) []userRisk {
 		rows = append(rows, *u)
 	}
 	sort.SliceStable(rows, func(i, j int) bool {
-		if rows[i].HighDLP != rows[j].HighDLP {
-			return rows[i].HighDLP > rows[j].HighDLP
-		}
 		if rows[i].Incidents != rows[j].Incidents {
 			return rows[i].Incidents > rows[j].Incidents
 		}

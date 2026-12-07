@@ -24,7 +24,7 @@ import { Wordmark } from "@/components/wordmark";
 export const metadata: Metadata = {
   title: "Early Access Waitlist",
   description:
-    "Join the Aavishield early access waitlist: endpoint security, web filtering, DLP and app control for every laptop, set up with the team that builds it.",
+    "Join the Aavishield early access waitlist: endpoint security, web filtering, app control and malware scanning for every laptop, set up with the team that builds it.",
   alternates: { canonical: "/waitlist" },
 };
 
@@ -44,7 +44,7 @@ const PERKS = [
 const FAQ = [
   { q: "When will I get access?", a: "We're opening Aavishield to teams in small groups so each one is set up properly. You'll get an email the moment your spot opens." },
   { q: "Does it cost anything to join?", a: "No. Joining the waitlist is free and doesn't commit you to anything." },
-  { q: "What does Aavishield cover?", a: "One agent on macOS, Windows and Linux enforces web filtering, data loss prevention, app and VPN control, malware scanning and device posture." },
+  { q: "What does Aavishield cover?", a: "One agent on macOS, Windows and Linux enforces web filtering, app and VPN control, malware scanning and device posture." },
   { q: "Do we need an appliance or network change?", a: "No. Enforcement happens on the device, so it works on any network with nothing to route." },
   { q: "What happens to the details I share?", a: "We use them only to plan early access and to contact you about it. See our privacy policy for the details." },
 ];
@@ -129,7 +129,7 @@ export default function WaitlistPage() {
             aside="Live on macOS, Windows and Linux"
             items={[
               { title: "Web filtering", body: "Block risky and off-policy sites on any network, at home or in the office.", art: { slug: "web-gateway", kind: 1 } },
-              { title: "Data loss prevention", body: "See where sensitive data goes, without getting in the way of work.", art: { slug: "data-loss-prevention", kind: 1 } },
+              { title: "Malware scanning", body: "Downloads are checked while they transfer, so a malicious file never lands.", art: { slug: "malware-scanning", kind: 1 } },
               { title: "App and VPN control", body: "Stop unapproved apps and VPN bypasses right on the device.", art: { slug: "application-control", kind: 1 } },
               { title: "Device health", body: "Know every laptop's encryption, firewall and update status.", art: { slug: "device-posture", kind: 0 } },
             ]}

@@ -2,16 +2,13 @@ package handlers
 
 import (
 	"net/url"
-	"sort"
-	"strings"
 	"time"
 
 	"github.com/aavishield/admin-api/internal/models"
 )
 
-// One action on a laptop often reaches us as several reports: Gmail autosaves
-// a draft every few seconds (each save is a full DLP scan), a VPN extension is
-// installed once per Chrome profile, an app's helper processes are each
+// One action on a laptop often reaches us as several reports: a VPN extension
+// is installed once per Chrome profile, an app's helper processes are each
 // stopped, and a browser retries a blocked page. Stored one row each, the
 // Activity tab showed the same thing 2–6 times in a row.
 //
@@ -20,18 +17,17 @@ import (
 // previous copy (or the last one folded into it) within `window`. The row
 // keeps its first timestamp and gains metadata.repeat_count /
 // metadata.last_seen_at, so nothing is lost — "6 times in 40 seconds" is
-// still visible. The window slides: a draft being written for five minutes
-// stays one incident.
+// still visible. The window slides: an app relaunched over and over for five
+// minutes stays one row.
 //
 // This file holds what decides "the same report": the dedupe keys, and the
-// merges that carry details of the new report onto the kept row (e.g. a
-// higher DLP score, another browser profile).
+// merges that carry details of the new report onto the kept row (e.g.
+// another browser profile).
 
 const (
 	webBlockDedupeWindow  = 60 * time.Second
 	appBlockDedupeWindow  = 60 * time.Second
 	extensionDedupeWindow = 10 * time.Minute
-	dlpTextDedupeWindow   = 2 * time.Minute
 )
 
 // webDedupeKey: the blocked host, so http://x, https://x and https://www.x/
@@ -50,35 +46,6 @@ func webDedupeKey(ev *models.ActivityEvent) string {
 		return ""
 	}
 	return "web|" + host
-}
-
-// dlpTextDedupeKey: the same kinds of finding going to the same place on the
-// same channel. Autosaved drafts differ slightly every time (the text grows,
-// and the AI words its explanation differently), so the content itself can't
-// be the key.
-func dlpTextDedupeKey(site, path string, detectors []string) string {
-	d := append([]string(nil), detectors...)
-	sort.Strings(d)
-	return "dlp-text|" + strings.ToLower(site) + "|" + strings.SplitN(path, "?", 2)[0] + "|" + strings.Join(d, ",")
-}
-
-// keepWorstDLP keeps the most severe version of a repeated DLP finding: a
-// draft that gains a card number half-way through must end up scored as one.
-func keepWorstDLP(kept, next *models.ActivityEvent) {
-	if next.RiskScore <= kept.RiskScore {
-		return
-	}
-	kept.RiskScore = next.RiskScore
-	kept.PolicyID = next.PolicyID
-	kept.PolicyName = next.PolicyName
-	for _, k := range []string{"score", "band", "matches"} {
-		if v, ok := next.Metadata[k]; ok {
-			kept.Metadata[k] = v
-		}
-	}
-	if kept.Target == "" {
-		kept.Target = next.Target
-	}
 }
 
 // mergeExtensionProfiles records every browser profile the extension was found

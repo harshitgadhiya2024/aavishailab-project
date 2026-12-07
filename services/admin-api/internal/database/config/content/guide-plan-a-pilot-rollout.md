@@ -15,11 +15,11 @@ The technology is the easy part. Most of a rollout is communication, so plan for
 
 ## Step 1: Pilot
 
-Enroll five to ten devices, including IT's own. Turn on DLP and the obvious web categories. A pilot can be live in an afternoon.
+Enroll five to ten devices, including IT's own. Turn on the obvious web categories, set to flag rather than block. A pilot can be live in an afternoon.
 
 ## Step 2: Review real findings
 
-Look at what the pilot actually produces. Talk to the teams most affected before tightening anything. Because DLP is monitor-only, nothing you learn here has interrupted anyone's work.
+Look at what the pilot actually produces. Talk to the teams most affected before tightening anything. Because flagged sites are recorded rather than blocked, nothing you learn here has interrupted anyone's work.
 
 ## Step 3: Tell employees
 
@@ -32,7 +32,7 @@ Send the enrollment link to everyone and track coverage on the overview. Plan fo
 ## Checklist
 
 - Pilot group chosen, including IT
-- DLP and core web categories switched on
+- Core web categories switched on
 - Findings reviewed with the affected teams
 - Acceptable use policy shared
 - Enrollment link sent to everyone

@@ -5,7 +5,6 @@ import {
   CheckCircle,
   CircleNotch,
   Cpu,
-  FileMagnifyingGlass,
   MagnifyingGlass,
   Article,
   GlobeHemisphereWest,
@@ -20,8 +19,8 @@ import type { ModuleSlug } from "@/lib/content";
 import { type Currency, DEFAULT_PRICING, formatPrice } from "@/lib/pricing";
 import { LogoMark } from "../wordmark";
 import { LiveFeed } from "./live-feed";
-import { DataScanWidget, ModesWidget, ThreatQueueWidget } from "./section-widgets";
-import { AgentTag, AppControlVisual, DlpVisual, LiveDot, PixelPanel, POP, PostureVisual, StatePill, UiCard, useTimeline, WebGatewayVisual, WIDGET_PAD } from "./visuals";
+import { ModesWidget, ThreatQueueWidget } from "./section-widgets";
+import { AgentTag, AppControlVisual, LiveDot, PixelPanel, POP, PostureVisual, StatePill, UiCard, useTimeline, WebGatewayVisual, WIDGET_PAD } from "./visuals";
 import { IsolationWidget, PolicyWidget, VpnWidget } from "./why-grid";
 
 /*
@@ -39,10 +38,9 @@ function Stage({ children, tag }: { children: React.ReactNode; tag?: React.React
   );
 }
 
-/* Platform: the seven controls switch on one after another. */
+/* Platform: the six controls switch on one after another. */
 const CONTROLS = [
   { I: GlobeHemisphereWest, n: "Web Gateway" },
-  { I: FileMagnifyingGlass, n: "Data Loss Prevention" },
   { I: AppWindow, n: "Application Control" },
   { I: ShieldSlash, n: "VPN Control" },
   { I: Bug, n: "Malware Scanning" },
@@ -78,13 +76,13 @@ export function ControlsHero() {
   );
 }
 
-/* Industries: detectors count sensitive data as it is found. */
-const DETECTORS = [
-  { n: "Card numbers", k: 31, i: "Finance" },
-  { n: "PAN and Aadhaar", k: 18, i: "All sectors" },
-  { n: "Patient reports", k: 7, i: "Healthcare" },
-  { n: "API keys and source code", k: 12, i: "Software" },
-  { n: "Customer records", k: 24, i: "BPO" },
+/* Industries: blocked events add up across sectors as they happen. */
+const BLOCKED = [
+  { n: "Phishing sites blocked", k: 31, i: "Finance" },
+  { n: "Malicious downloads", k: 18, i: "Healthcare" },
+  { n: "Remote-access apps", k: 7, i: "Software" },
+  { n: "VPN and proxy attempts", k: 12, i: "Startups" },
+  { n: "Blocked categories", k: 24, i: "BPO" },
 ];
 
 export function DataTypesHero() {
@@ -92,10 +90,10 @@ export function DataTypesHero() {
   const p = Math.min(1, t / 40);
   return (
     <div ref={ref} className="h-full">
-      <Stage tag={<AgentTag tone="tint" className="left-6 top-1">Reads inside files</AgentTag>}>
-        <UiCard title="Sensitive data found" meta={<span className="flex items-center gap-1.5 font-mono text-[10px] text-muted"><LiveDot /> This week</span>} className="w-full max-w-[380px]">
+      <Stage tag={<AgentTag tone="tint" className="left-6 top-1">Enforced on the device</AgentTag>}>
+        <UiCard title="Blocked this week" meta={<span className="flex items-center gap-1.5 font-mono text-[10px] text-muted"><LiveDot /> This week</span>} className="w-full max-w-[380px]">
           <ul className="grid gap-2">
-            {DETECTORS.map((d, i) => {
+            {BLOCKED.map((d, i) => {
               const v = Math.round(d.k * Math.min(1, Math.max(0, p * 1.4 - i * 0.12)));
               return (
                 <li key={d.n} className="grid grid-cols-[1fr_auto] items-center gap-x-3">
@@ -137,7 +135,7 @@ export function PlanHero({
 }) {
   const { ref, t } = useTimeline(60, 59);
   const devices = Math.round(48 * Math.min(1, t / 18));
-  const items = ["Agent for macOS, Windows and Linux", "Admin console", "Employee self-enrollment", "Data Loss Prevention"];
+  const items = ["Agent for macOS, Windows and Linux", "Admin console", "Employee self-enrollment", "Application Control"];
   return (
     <div ref={ref} className="h-full">
       <Stage tag={<AgentTag className="left-6 top-1">Priced per device</AgentTag>}>
@@ -218,7 +216,7 @@ export function RolloutHero() {
 }
 
 /* Why Aavishield: four separate tools are struck out, one agent takes over. */
-const PATCHWORK = ["Office firewall", "VPN for remote staff", "Separate DLP tool", "Compliance checker"];
+const PATCHWORK = ["Office firewall", "VPN for remote staff", "Separate app blocker", "Compliance checker"];
 
 export function ConsolidateHero() {
   const { ref, t } = useTimeline(60, 59);
@@ -260,7 +258,7 @@ export function ConsolidateHero() {
 
 /* FAQ: a question types itself, then the answer appears. */
 const QA = [
-  { q: "Will DLP block our uploads?", a: "No. DLP is monitor-only. It records what sensitive data left and where, without interrupting work." },
+  { q: "Can employees get around it with a VPN?", a: "No. Known VPN clients, installers and proxy extensions are blocked by default on every device." },
   { q: "Do we need a VPN or appliance?", a: "No. Enforcement happens on the device, so it works on any network." },
   { q: "Which systems are supported?", a: "macOS, Windows and Linux, with the same agent and the same policy on all three." },
 ];
@@ -354,8 +352,6 @@ export function ModuleVisual({ slug }: { slug: ModuleSlug }) {
   switch (slug) {
     case "web-gateway":
       return <WebGatewayVisual />;
-    case "data-loss-prevention":
-      return <DlpVisual />;
     case "application-control":
       return <AppControlVisual />;
     case "vpn-control":
@@ -421,7 +417,6 @@ export function SolutionsFeedHero({ kind, slug }: { kind: "all" | "solution" | "
   const visual =
     kind === "solution"
       ? {
-          "ai-data-leakage": <DlpVisual />,
           "remote-workforce-security": <WebGatewayVisual />,
           "insider-threat": <ActivityVisual />,
           "compliance-audit-readiness": <PostureVisual />,
@@ -447,17 +442,27 @@ export function SolutionsFeedHero({ kind, slug }: { kind: "all" | "solution" | "
         }[slug ?? ""]
       : kind === "industry"
         ? {
-            "it-and-software": <DataScanWidget items={["Source code", "API keys and tokens", "Database URLs", "Client documents", "Customer exports"]} />,
+            "it-and-software": (
+              <ThreatQueueWidget
+                items={[
+                  { title: "anydesk.exe on a build laptop" },
+                  { title: "free-vpn-extension.crx in Chrome" },
+                  { title: "jetbrains-crack.zip from a forum" },
+                  { title: "unapproved-ai-tool.io in the browser" },
+                ]}
+                modules={["application-control", "vpn-control", "malware-scanning", "web-gateway"]}
+              />
+            ),
             "financial-services": <DataTypesHero />,
             healthcare: (
               <ThreatQueueWidget
                 items={[
-                  { title: "lab-report-4412.pdf sent on WhatsApp Web" },
-                  { title: "aadhaar-scan.jpg photographed at reception" },
+                  { title: "lab-results-portal.net lookalike page" },
                   { title: "update-scanner.exe on a shared desk" },
-                  { title: "prescription.pdf to a personal Gmail" },
+                  { title: "Reception PC firewall switched off" },
+                  { title: "streaming site during a clinic shift" },
                 ]}
-                modules={["data-loss-prevention", "data-loss-prevention", "malware-scanning", "data-loss-prevention"]}
+                modules={["web-gateway", "malware-scanning", "device-posture", "web-gateway"]}
               />
             ),
             "bpo-and-customer-support": <ModesWidget />,
@@ -496,7 +501,7 @@ export function MarkHero() {
 const SEARCHES: { q: string; hits: { t: string; c: string }[] }[] = [
   { q: "block a personal vpn", hits: [{ t: "How personal VPN and proxy blocking works", c: "Policies" }, { t: "Block websites by category or domain", c: "Policies" }] },
   { q: "install the agent", hits: [{ t: "Install the agent on macOS, Windows and Linux", c: "Getting started" }, { t: "Agent updates and offline devices", c: "Devices" }] },
-  { q: "what does dlp detect", hits: [{ t: "What DLP detects", c: "Data protection" }, { t: "How data loss prevention works", c: "Data protection" }] },
+  { q: "check device posture", hits: [{ t: "What device posture checks cover", c: "Devices" }, { t: "Find devices that fall short of your baseline", c: "Devices" }] },
 ];
 
 export function HubHero() {
@@ -537,7 +542,7 @@ export function HubHero() {
 
 /* Blog: new posts land on the feed one after another. */
 const POSTS = [
-  { t: "What your team pastes into AI tools", c: "Data protection", m: 3 },
+  { t: "Allowing one AI tool and blocking the rest", c: "Web security", m: 3 },
   { t: "Why personal VPNs break web filtering", c: "Web security", m: 2 },
   { t: "Rolling out without losing trust", c: "Guides", m: 2 },
 ];

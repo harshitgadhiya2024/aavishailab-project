@@ -1,6 +1,6 @@
 import Link from "next/link";
 import {
-  Shield, ArrowRight, Building2, UserCheck, Rocket, Globe, FileWarning,
+  Shield, ArrowRight, Building2, UserCheck, Rocket, Globe, Bug,
   AppWindow, Bot, Camera, BarChart3, KeyRound, Download, Laptop, Inbox,
 } from "lucide-react";
 import { BrandLogo } from "@/components/brand/BrandLogo";
@@ -13,7 +13,7 @@ const QUICK_LINKS = [
 
 const FEATURE_ICONS = [
   { icon: Globe, label: "Web Gateway" },
-  { icon: FileWarning, label: "DLP" },
+  { icon: Bug, label: "Malware Scanning" },
   { icon: AppWindow, label: "App Control" },
   { icon: Bot, label: "AI Assistant" },
   { icon: Camera, label: "Monitoring" },

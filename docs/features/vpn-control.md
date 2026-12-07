@@ -1,9 +1,8 @@
 # VPN Control
 
 VPN and anonymizer software is blocked **by default on every device**,
-without an admin having to configure anything — the same reasoning as the
-automatic default DLP policy: an employee's first move to get around web
-filtering is a VPN, so it's on from day one.
+without an admin having to configure anything: an employee's first move to
+get around web filtering is a VPN, so it's on from day one.
 
 ## What's covered
 

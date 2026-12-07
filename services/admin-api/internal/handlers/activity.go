@@ -134,7 +134,7 @@ func (h *ActivityHandler) List(c *gin.Context) {
 // far better failure than a tab that renders empty and looks like a data loss.
 //
 // The categories below are exactly what the writers set — agents.go writes
-// "dlp", "malware_detection" and "device_posture"; appcontrol.go writes
+// "malware_detection" and "device_posture"; appcontrol.go writes
 // "application_control"; the proxy's web telemetry writes "", "domain",
 // "url_category" or "threat_intelligence".
 func activitySourceScope(source string) []dataplane.EventClause {
@@ -144,10 +144,8 @@ func activitySourceScope(source string) []dataplane.EventClause {
 		// protection's event, not the web gateway's, and it has its own tab.
 		return []dataplane.EventClause{{
 			EventTypes:    dataplane.Strings(models.EventTypeWebRequest, models.EventTypeDNSQuery),
-			NotCategories: []string{"dlp", "malware", "malware_detection", "device_posture", "application_control"},
+			NotCategories: []string{"malware", "malware_detection", "device_posture", "application_control"},
 		}}
-	case "dlp":
-		return []dataplane.EventClause{{Categories: []string{"dlp"}}}
 	case "malware", "download":
 		return []dataplane.EventClause{{Categories: []string{"malware", "malware_detection"}}}
 	case "application", "app_control":
@@ -215,8 +213,8 @@ func (h *ActivityHandler) Stats(c *gin.Context) {
 	ctx := c.Request.Context()
 
 	// Optional event_type narrows every figure below. Without it the response is
-	// exactly what it always was; with it a caller like the DLP page gets counts
-	// for policy violations alone instead of web-request blocks mixed in.
+	// exactly what it always was; with it a caller gets counts for one event
+	// type alone (e.g. policy violations) instead of web-request blocks mixed in.
 	eventType := c.Query("event_type")
 	// Same hard exclusion the List handler applies: these counters sit at the
 	// top of the very page whose table can never contain an allowed row, so a
@@ -289,8 +287,7 @@ func (h *ActivityHandler) Stats(c *gin.Context) {
 	}
 
 	// Days and per-employee counts in one pass over the period, without
-	// metadata; detectors in a second pass over DLP findings only — the only
-	// events whose metadata carries them.
+	// metadata.
 	type DayCount struct {
 		Date    string `json:"date"`
 		Total   int    `json:"total"`
@@ -321,38 +318,6 @@ func (h *ActivityHandler) Stats(c *gin.Context) {
 		respondStoreError(c, err)
 		return
 	}
-	detectors := map[string]int{}
-	dlp := scope
-	dlp.Categories = []string{"dlp"}
-	dlp.Fields = []string{"metadata", "timestamp"}
-	err = st.EachEvent(ctx, dlp, func(ev *models.ActivityEvent) error {
-		if list, ok := ev.Metadata["detectors"].([]any); ok {
-			for _, d := range list {
-				if s, ok := d.(string); ok && s != "" {
-					detectors[s]++
-				}
-			}
-		}
-		return nil
-	})
-	if err != nil {
-		respondStoreError(c, err)
-		return
-	}
-
-	// Most frequently triggered DLP detector.
-	type DetectorCount struct {
-		Detector string `json:"detector"`
-		Count    int    `json:"count"`
-	}
-	topDetectors := []DetectorCount{}
-	for _, lc := range sortedLabels(detectors) {
-		if len(topDetectors) == 5 {
-			break
-		}
-		topDetectors = append(topDetectors, DetectorCount{lc.Label, lc.Count})
-	}
-
 	byDay := make([]DayCount, 0, len(dayCounts))
 	for _, d := range dayCounts {
 		byDay = append(byDay, *d)
@@ -389,7 +354,6 @@ func (h *ActivityHandler) Stats(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{
 		"stats":         stats,
 		"top_domains":   topDomains,
-		"top_detectors": topDetectors,
 		"top_users":     topUsers,
 		"by_day":        byDay,
 		"by_type":       byType,

@@ -27,7 +27,7 @@ is logged as a visit.
 The system proxy setting doesn't touch connections a browser already has
 open — reloading a tab reuses them. Before this was fixed, any browser open
 at install time (or when protection resumed after being paused) silently
-bypassed both Web Gateway and DLP until it was quit and reopened. The agent
+bypassed Web Gateway until it was quit and reopened. The agent
 now closes every running browser the moment it turns the proxy on from
 fully off (install, login, working hours starting, a Disconnect ending),
 and tells the person why. See
@@ -41,5 +41,4 @@ See [../bug-fixes.md](../bug-fixes.md). Summary:
    produced a "visited r.stripe.com" log entry the person never actually
    navigated to — dozens of false entries per real page view.
 2. Already-open browsers bypassed the gateway entirely until quit and
-   reopened — fixed by closing them on protection turning on (this is the
-   same fix as DLP's equivalent gap; one root cause, one fix).
+   reopened — fixed by closing them on protection turning on.

@@ -63,7 +63,7 @@ var DefaultPricingPlans = []PricingPlan{
 	},
 	{
 		Key: PlanProfessional, Name: "Business", Tagline: "For companies that handle customer or financial data.",
-		Features:   []string{"Everything in Essentials", "Data Loss Prevention", "Application Control", "AI classification of files", "Per-group policies"},
+		Features:   []string{"Everything in Essentials", "Application Control", "Browser Protection", "Per-group policies"},
 		PriceINR:   3599, PriceUSDCents: 7900, MinDevices: 10, MaxDevices: 50, Popular: true, SortOrder: 2,
 	},
 	{

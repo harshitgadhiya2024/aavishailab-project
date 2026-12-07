@@ -3,8 +3,8 @@
 import { cn } from "@/lib/utils";
 
 /*
- * The dashboard's one ranked-list style (Where sensitive data went, People
- * with the most incidents, Blocked websites, Blocked applications):
+ * The dashboard's one ranked-list style (People with the most incidents,
+ * Blocked websites, Blocked applications):
  *
  *   01  chat.deepseek.com              [11 PEOPLE]     214
  *       AI tools · Starter web policy                   45%

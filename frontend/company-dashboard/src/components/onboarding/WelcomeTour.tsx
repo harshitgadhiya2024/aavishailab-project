@@ -30,7 +30,7 @@ const STEPS: { target: string; title: string; body: string }[] = [
   { target: "/dashboard/devices", title: "Devices", body: "Every laptop running the agent, its security posture and when it last checked in." },
   { target: "/dashboard/employees", title: "Employees", body: "Add your team here. Each person installs the agent from the employee portal." },
   { target: "/dashboard/swg", title: "Web Gateway", body: "Block websites by category or domain. The starter policy from setup lives here." },
-  { target: "/dashboard/dlp", title: "Data Loss Prevention", body: "Sensitive files and text that left the company, with the reason each one was flagged." },
+  { target: "/dashboard/applications", title: "Application Control", body: "Every app on your company's devices, and one place to stop any of them." },
   { target: "/dashboard/activity", title: "Activity", body: "Every blocked and flagged event from every control, in one feed you can filter." },
   { target: "/dashboard/reports", title: "Reports", body: "Weekly summaries and audit-ready exports, ready to share." },
 ];
@@ -197,7 +197,7 @@ export function WelcomeTour() {
       <Modal labelledBy="tour-invite-title" onClose={dismissCurrent} banner={<Compass className="relative h-10 w-10 text-brand-500" />}>
         <h2 id="tour-invite-title" className="text-xl font-medium text-foreground">Take a quick tour?</h2>
         <p className="mx-auto mt-2 max-w-[34ch] text-sm leading-relaxed text-muted-foreground">
-          One minute to see where devices, policies, data loss alerts and reports live in your console.
+          One minute to see where devices, policies, activity and reports live in your console.
         </p>
         <div className="mt-6 grid gap-2.5">
           <button type="button" onClick={() => { answer("tour", "done"); startTour(); }} className={primaryBtn}>

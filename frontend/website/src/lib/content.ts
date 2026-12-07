@@ -3,7 +3,6 @@
 
 export type ModuleSlug =
   | "web-gateway"
-  | "data-loss-prevention"
   | "application-control"
   | "vpn-control"
   | "malware-scanning"
@@ -55,31 +54,6 @@ export const modules: Module[] = [
       { label: "bet365.com", detail: "Gambling", state: "blocked" },
       { label: "docs.google.com", detail: "Productivity", state: "allowed" },
       { label: "instagram.com", detail: "Social media", state: "blocked" },
-    ],
-  },
-  {
-    slug: "data-loss-prevention",
-    name: "Data Loss Prevention",
-    icon: "file",
-    short: "See sensitive data leaving through uploads, messages and email, without breaking anyone's work.",
-    headline: "Know exactly what left the building.",
-    intro:
-      "Aavishield watches outbound uploads, messages and emails across Gmail, Outlook, Teams, OneDrive, ChatGPT and any other site or app. It is monitor-only, so the business is never interrupted.",
-    capabilities: [
-      { title: "Pattern detection", body: "Card numbers, government IDs, API keys, credentials and source code." },
-      { title: "AI classification", body: "Recognises a salary sheet, a contract or a photographed ID even when no fixed pattern exists." },
-      { title: "Reads inside files", body: "Documents, archives, PDFs and images, including OCR of scanned or photographed pages." },
-      { title: "Never blocks", body: "Findings are recorded, not enforced. Work keeps moving while security keeps the full picture." },
-    ],
-    flow: [
-      { verb: "Capture", body: "Outbound uploads stream from the agent to the DLP scanning service." },
-      { verb: "Inspect", body: "Files are unpacked, OCR'd and checked against patterns and an AI classifier." },
-      { verb: "Report", body: "The finding, file and destination land in the admin console within seconds." },
-    ],
-    events: [
-      { label: "Q3-salaries.xlsx", detail: "Uploaded to chatgpt.com", state: "flagged" },
-      { label: "prod.env", detail: "API key in Teams message", state: "flagged" },
-      { label: "brochure.pdf", detail: "No sensitive data", state: "allowed" },
     ],
   },
   {
@@ -221,7 +195,7 @@ export const nav = [
 
 export const resources = [
   { href: "/knowledge-hub", label: "Knowledge hub", body: "Step-by-step guides for setup, policy and rollout." },
-  { href: "/blog", label: "Blog", body: "Notes on DLP, AI tools and remote work security." },
+  { href: "/blog", label: "Blog", body: "Notes on web filtering, AI tools and remote work security." },
   { href: "/product-tour", label: "Product tour", body: "Walk through the real console, screen by screen." },
   { href: "/how-it-works", label: "How it works", body: "From install to first event in an afternoon." },
   { href: "/why-aavishield", label: "Why Aavishield", body: "One agent instead of four separate tools." },
@@ -269,22 +243,6 @@ export const moduleExtras: Record<ModuleSlug, ModuleExtra> = {
       { q: "Does the web gateway need a VPN or office network?", a: "No. Filtering runs in the Aavishield agent on each device, so it works on any network without routing traffic through an office." },
       { q: "Can I block a single website that is not in a category?", a: "Yes. Admins can add any domain to a custom allow or block list, and devices pick it up on their next policy pull." },
       { q: "Are allowed visits logged too?", a: "Yes. Both allowed and blocked requests are recorded against the employee and device that made them." },
-    ],
-  },
-  "data-loss-prevention": {
-    seoTitle: "Endpoint Data Loss Prevention (DLP) with AI",
-    description:
-      "Detect card numbers, IDs, API keys and source code leaving via Gmail, Teams, OneDrive or ChatGPT. Monitor-only endpoint DLP with OCR and AI.",
-    keywords: ["data loss prevention", "DLP software", "endpoint DLP", "ChatGPT data leak", "sensitive data monitoring", "OCR DLP"],
-    useCases: [
-      { title: "Stop secrets reaching AI tools", body: "See when API keys, credentials or source code are pasted or uploaded into ChatGPT and other AI tools." },
-      { title: "Protect customer data", body: "Find card numbers and government IDs leaving through email and file sharing." },
-      { title: "Catch documents, not just patterns", body: "AI classification recognises salary sheets, contracts and photographed IDs even with no fixed pattern." },
-    ],
-    faqs: [
-      { q: "Does Aavishield DLP block uploads?", a: "No. DLP is monitor-only by design. It records what sensitive data left and where it went, without interrupting anyone's work." },
-      { q: "Which apps and sites does DLP cover?", a: "Gmail, Outlook, Microsoft Teams, OneDrive, ChatGPT and any other website or desktop app that sends data over the network." },
-      { q: "Can it read scanned documents and images?", a: "Yes. Documents, archives, PDFs and images are unpacked, and scanned or photographed pages are read with OCR." },
     ],
   },
   "application-control": {
@@ -357,7 +315,7 @@ export const moduleExtras: Record<ModuleSlug, ModuleExtra> = {
       "Periodic screenshots and application usage for the devices you choose to monitor, stored securely and visible only to your admins.",
     keywords: ["employee monitoring", "activity monitoring", "screenshot monitoring", "app usage tracking", "productivity monitoring"],
     useCases: [
-      { title: "Support investigations", body: "Add activity context when a DLP finding or policy violation needs a closer look." },
+      { title: "Support investigations", body: "Add activity context when a policy violation needs a closer look." },
       { title: "Understand tool usage", body: "See which applications teams actually spend their time in." },
       { title: "Monitor only where needed", body: "Enable monitoring per device instead of for everyone." },
     ],

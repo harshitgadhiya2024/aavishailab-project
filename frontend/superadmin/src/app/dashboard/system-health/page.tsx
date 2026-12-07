@@ -8,7 +8,6 @@ import { cn } from "@/lib/utils";
 const SERVICE_LABELS: Record<string, string> = {
   "admin-api": "Admin API",
   "ai-service": "AI Assistant",
-  "dlp-service": "DLP Service",
   "malware-service": "Malware Scanning",
   "threatintel-service": "Threat Intel",
   "posture-service": "Device Posture",

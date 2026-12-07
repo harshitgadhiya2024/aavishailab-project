@@ -44,7 +44,7 @@ export function HubBrowser({ groups }: { groups: Group[] }) {
             type="search"
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            placeholder="Search, e.g. install, VPN, DLP"
+            placeholder="Search, e.g. install, VPN, posture"
             className="w-full rounded-[6px] border border-line-strong bg-surface py-3.5 pl-11 pr-10 text-[15px] text-fg placeholder:text-muted focus:border-brand focus:outline-none"
           />
           {q && (

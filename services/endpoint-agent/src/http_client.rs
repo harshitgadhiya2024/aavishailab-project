@@ -111,7 +111,7 @@ impl AgentClient {
         Ok(resp)
     }
 
-    /// Streams a raw body (DLP/malware scan uploads) rather than buffering
+    /// Streams a raw body (screenshots, malware scan jobs) rather than buffering
     /// it as JSON — same rationale as the Python original's spooled-body
     /// approach: an upload shouldn't cost the agent's own memory budget.
     pub async fn post_bytes(&self, path: &str, content_type: &str, body: Vec<u8>) -> reqwest::Result<reqwest::Response> {

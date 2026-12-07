@@ -17,6 +17,14 @@ const nextConfig: NextConfig = {
     imageSizes: [96, 160, 256, 320, 480],
     minimumCacheTTL: 60 * 60 * 24 * 30,
   },
+  // Pages that were removed with the product features they described. 308s
+  // send old links and search results to the closest page that still exists.
+  async redirects() {
+    return [
+      { source: "/platform/data-loss-prevention", destination: "/platform", permanent: true },
+      { source: "/solutions/ai-data-leakage", destination: "/platform/web-gateway", permanent: true },
+    ];
+  },
   async headers() {
     return [
       {

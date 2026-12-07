@@ -12,7 +12,7 @@ import { JsonLd, breadcrumbLd, faqLd } from "@/lib/seo";
 
 export const metadata: Metadata = {
   title: "Endpoint Security FAQ",
-  description: "Answers about Aavishield deployment, supported operating systems, data loss prevention, web filtering, monitoring, privacy, security and pricing.",
+  description: "Answers about Aavishield deployment, supported operating systems, web filtering, application control, monitoring, privacy, security and pricing.",
   alternates: { canonical: "/faq" },
   openGraph: { url: "/faq" },
 };
@@ -22,7 +22,7 @@ const groups: { id: string; title: string; items: { q: string; a: string }[] }[]
     id: "general",
     title: "General",
     items: [
-      { q: "What is Aavishield?", a: "Endpoint security for companies. One agent on each laptop enforces web filtering, data loss prevention, application control, VPN blocking, malware scanning, device posture and optional activity monitoring, managed from one console." },
+      { q: "What is Aavishield?", a: "Endpoint security for companies. One agent on each laptop enforces web filtering, application control, VPN blocking, malware scanning, device posture and optional activity monitoring, managed from one console." },
       { q: "Who makes Aavishield?", a: "Aavishield is built by Aavish AI Lab." },
       { q: "Who is it for?", a: "Companies of any size, and especially those without a dedicated security team, that need to protect data on laptops used at home, in the office and on the road." },
       { q: "Which operating systems are supported?", a: "macOS, Windows and Linux, with the same agent and the same policy on all three." },
@@ -37,16 +37,6 @@ const groups: { id: string; title: string; items: { q: string; a: string }[] }[]
       { q: "Do we need an appliance, VPN or network change?", a: "No. Enforcement happens on the device." },
       { q: "Does the agent update automatically?", a: "Yes. Native installers support automatic updates." },
       { q: "What happens when a device is offline?", a: "It keeps enforcing the last signed policy and reports events when it reconnects." },
-    ],
-  },
-  {
-    id: "dlp",
-    title: "Data loss prevention",
-    items: [
-      { q: "Does DLP block uploads?", a: "No. DLP is monitor-only. It records what sensitive data left and where, without interrupting work." },
-      { q: "Which destinations are covered?", a: "Any website or desktop app sending data over the network, including Gmail, Outlook, Teams, OneDrive, WhatsApp Web, ChatGPT, Claude and Gemini." },
-      { q: "What does it detect?", a: "Card numbers, PAN, Aadhaar, GST and bank details, API keys, tokens, database URLs, source code, and documents such as salary sheets, contracts and ID scans via AI classification." },
-      { q: "Can it read images and scanned PDFs?", a: "Yes. Images and scans are read with OCR before classification." },
     ],
   },
   {

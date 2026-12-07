@@ -156,7 +156,7 @@ export default function SupportCenterPage() {
           </div>
           <div className="rounded-xl border border-red-500/20 bg-red-500/5 p-5">
             <h3 className="flex items-center gap-2 text-sm font-semibold text-foreground"><ShieldAlert className="h-4 w-4 text-danger" /> Something urgent?</h3>
-            <p className="mt-2 text-sm text-muted-foreground">If protection is down or sensitive data may be exposed, choose <b className="text-foreground">Urgent</b> priority. Urgent requests go to the top of our queue.</p>
+            <p className="mt-2 text-sm text-muted-foreground">If protection is down or a threat is spreading, choose <b className="text-foreground">Urgent</b> priority. Urgent requests go to the top of our queue.</p>
           </div>
         </aside>
       </div>

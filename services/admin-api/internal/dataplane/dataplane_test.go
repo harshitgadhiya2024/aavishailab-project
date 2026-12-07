@@ -170,7 +170,7 @@ func TestNormalizeDedupeKey(t *testing.T) {
 	if normalizeDedupeKey(short) != short {
 		t.Fatal("short keys must be unchanged")
 	}
-	long := "dlp-file|" + strings.Repeat("x", 500)
+	long := "ext|" + strings.Repeat("x", 500)
 	a, b := normalizeDedupeKey(long), normalizeDedupeKey(long)
 	if a != b || len(a) > 255 {
 		t.Fatalf("long key must hash stably and fit the column: %d chars", len(a))

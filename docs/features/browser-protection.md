@@ -3,7 +3,7 @@
 A browser that was already running when protection turns on keeps every
 connection it already had open — a reload reuses them, so pointing the
 system proxy at the agent doesn't bring those connections under
-inspection. In practice this meant Web Gateway and DLP silently did
+inspection. In practice this meant Web Gateway silently did
 nothing on any tab open before install (or before working hours started,
 or before a Disconnect ended), until the browser was manually quit and
 reopened.
@@ -26,6 +26,5 @@ opens it, every connection goes through the agent.
   does **not** close anything — this only fires on the off→on transition,
   since every other connection was already covered.
 
-This single fix closed the false-negative gap in both
-[web-gateway.md](web-gateway.md) and [dlp.md](dlp.md) — it was one root
-cause, not two separate bugs.
+This fix closed the false-negative gap described in
+[web-gateway.md](web-gateway.md).

@@ -37,8 +37,6 @@ const table: { group: string; rows: { label: string; v: [Cell, Cell, Cell] }[] }
       { label: "VPN and proxy blocking", v: [true, true, true] },
       { label: "Download malware scanning", v: [true, true, true] },
       { label: "Device posture checks", v: [true, true, true] },
-      { label: "Data loss prevention", v: [false, true, true] },
-      { label: "AI classification and OCR", v: [false, true, true] },
       { label: "Application control", v: [false, true, true] },
       { label: "Activity monitoring and screenshots", v: [false, false, true] },
     ],
@@ -110,7 +108,7 @@ function pricingCopy({ plans, settings: s }: Pricing) {
       ? [{ q: "Do you offer volume discounts?", a: `Yes. Fleets of more than ${s.volumeFrom} devices get volume pricing${open ? ` on ${open.name}` : ""}. Tell us your device count and we will send a quote within a day.` }]
       : []),
   { q: "Which operating systems are supported?", a: "macOS, Windows and Linux. The same agent binary and the same policy work on all three." },
-  { q: "Will DLP block my employees' work?", a: "No. Data loss prevention is monitor-only. It records what sensitive data left and where it went, without ever blocking the upload." },
+  { q: "Can employees bypass it with a personal VPN?", a: "No. Known VPN clients, installers and proxy extensions are blocked by default on every enrolled device." },
   { q: "Do we need to route traffic through an office or VPN?", a: "No. Enforcement happens on the device itself, so it works on any network with nothing to route." },
   { q: "Can we start with some controls and add others later?", a: "Yes. Every control runs in the same agent, so moving to a bigger plan is a policy change, not a reinstall." },
   { q: "Can we cancel?", a: "Yes. Cancellation stops renewal, and the service continues until the end of your paid term. See the refund and cancellation policy for details." },

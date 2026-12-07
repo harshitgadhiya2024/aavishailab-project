@@ -165,7 +165,7 @@ could not protect a Windows PC alone:
 | a | The agent needed `VCRUNTIME140.dll`. On a PC without the Visual C++ runtime it exited before `main()` (0xC0000135): no window, no error. | The C runtime is linked statically (`services/endpoint-agent/.cargo/config.toml`). | The exe no longer imports VCRUNTIME (llvm-objdump) |
 | b | Connect opened the browser through `cmd /C start`, which cut the URL at `&`. The portal never got the callback, so enrollment could never finish. | The URL opens through ShellExecute. | Full URL opened ✅ |
 | c | The installer never started the agent. It ran only at the next sign-in, and never again after a crash or Disconnect. | A new **Aavishield service** (LocalSystem) starts the agent in every signed-in session within seconds and restarts it if it stops. It replaces the Run key. | ✅ |
-| d | The org's SSL-inspection CA was never trusted on Windows. HTTPS was a blind tunnel: no DLP, no download scanning, no block page. | The service fetches the org CA itself from the built-in admin API (with the device's credentials) and adds it to LocalMachine\Root. Uninstall or a change of org removes it. | CA trusted about 1s after start; DLP, malware block and HTTPS block page all work ✅ |
+| d | The org's SSL-inspection CA was never trusted on Windows. HTTPS was a blind tunnel: no download scanning, no block page. | The service fetches the org CA itself from the built-in admin API (with the device's credentials) and adds it to LocalMachine\Root. Uninstall or a change of org removes it. | CA trusted about 1s after start; malware block and HTTPS block page work ✅ |
 | e | A black console window opened beside the agent, and closing it killed protection. | The agent is a windowed app and logs to `%USERPROFILE%\.aavishield\agent.log`. | ✅ |
 | f | First launch showed "Not connected" until someone clicked Connect, although the portal says the browser opens on its own. | First launch after install goes straight into Connect. | ✅ |
 | g | Chrome asked "employee.aavishield.com wants to access other apps and services on this device". | The portal submits the token as a form, a top-level navigation, instead of `fetch()` (needs the portal deploy). Older agents keep the old path. | Prompt gone once portal deployed |
@@ -187,9 +187,8 @@ could not protect a Windows PC alone:
   `.msi` from the portal. **Expected:** the agent window and a browser tab
   open on their own, and the device enrolls without any prompt from Chrome
   or Edge.
-- [x] 2026-10-29 / Windows 11 Pro 26H2 ARM64 (VM): tinder.com, bumble.com and hinge.co showed "Blocked by Aavishailab"; a card/PAN CSV uploaded through Chrome was flagged as DLP within seconds. Right after enrolling, open https://tinder.com (or any blocked site).
-  **Expected:** the "Blocked by <company>" page. Upload a file with a card
-  number to a webmail. **Expected:** a DLP incident.
+- [x] 2026-10-29 / Windows 11 Pro 26H2 ARM64 (VM): tinder.com, bumble.com and hinge.co showed "Blocked by Aavishailab". Right after enrolling, open https://tinder.com (or any blocked site).
+  **Expected:** the "Blocked by <company>" page.
 - [x] 2026-10-29 / Windows 11 Pro 26H2 ARM64 (VM): eicar.com was blocked (0 bytes, known-bad-hash) with a toast; eicar_com.zip was blocked as "Blocked by Windows Security" from 2.9.9. Download https://secure.eicar.org/eicar.com and eicar_com.zip.
   **Expected:** both blocked, plus a "Download blocked" notification.
 - [x] 2026-10-29 / Windows 11 Pro 26H2 ARM64 (VM): back in 2s; after a reboot the service started it at sign-in. Kill `aavishield-agent.exe` in Task Manager. **Expected:** it is back
@@ -217,7 +216,7 @@ was disconnected. SSL inspection itself got in the way:
 - servers needing a client certificate (mTLS device sign-in), or an HTTP/2-only client, could not be reached;
 - the bypass list covered only two Microsoft sign-in hosts.
 
-**Now (the same principle as Zscaler/Cisco: inspection must never break traffic, DLP only logs):**
+**Now (the same principle as Zscaler/Cisco: inspection must never break traffic):**
 - **Universal auto-bypass (agent):** if a client refuses our certificate (TLS
   alert or no common protocol), closes inspected connections without using
   them twice in 2 minutes, or the real server cannot be reached through
@@ -227,8 +226,7 @@ was disconnected. SSL inspection itself got in the way:
 - **WebSockets** are relayed through inspected connections.
 - **Bypass list (admin-api)** now includes Microsoft/Apple/Google/Okta/Duo/
   Auth0/OneLogin/Ping sign-in and device-identity hosts, Office licensing,
-  Windows SmartScreen/Defender, Parallels and Zoom. Content hosts (Outlook
-  web, OneDrive, SharePoint, Gmail, Drive) stay inspected for DLP.
+  Windows SmartScreen/Defender, Parallels and Zoom.
 - **QUIC (UDP 443) is blocked on Windows** by the service's firewall rule,
   so HTTP/3 falls back to TCP. Measured: with the proxy set, Chrome already
   sent 31 connections through the agent, none direct to :443, and opened no
@@ -251,11 +249,7 @@ When an app refuses inspection, the device passes that host through for a
 day (fix 8) and now also reports it (`POST /internal/agent/mitm-refusal`).
 admin-api then decides for the whole company:
 
-- **A platform where data can leave** (mail, file sharing, cloud storage,
-  chat/collaboration, AI tools, code and paste hosting, social media): never
-  bypassed automatically. Admins get an "DLP blind spot" activity event; the
-  device itself still works.
-- **Anything else:** the whole platform (the registrable domain, e.g.
+- The whole platform (the registrable domain, e.g.
   `parallels.com`) joins every device's bypass list. That happens right away
   for a categorised platform; an uncategorised one needs reports from two
   devices (or two organisations), so one device can never switch
@@ -272,13 +266,36 @@ six such hosts in 40 minutes. They are now inspected and answer 200.
 
 - [ ] Use a pinned app on two devices. **Expected:** the second device's
   next start never sees the failure, and the dashboard shows the event.
-- [ ] A Slack/Teams/Drive host reported. **Expected:** not bypassed for
-  everyone, and a "DLP blind spot" event appears.
+- [ ] A Slack/Teams/Drive host reported (changed 2026-12-07: these are no
+  longer kept inspected). **Expected:** bypassed for the whole company like
+  any other platform, with an "SSL inspection bypassed automatically" event.
+
+### 10. Upload scanning removed from the agent
+- [ ] Tested on Windows — date / Windows version / result:
+
+**Needs the next Windows release** · changed 2026-12-07
+
+**Now:** the data-protection feature is removed from the product. The agent
+no longer sends upload bodies to the server for scanning (no more
+`/internal/agent/scan-…` upload calls), and the unused CASB
+upload check is gone. Uploads are relayed exactly as before. Web blocking,
+malware download scanning, VPN Control and Application Control are
+unchanged.
+
+**Test on Windows:**
+1. Upload a file in Edge and Chrome (e.g. a Gmail attachment or a Google
+   Drive upload). **Expected:** it uploads normally, and the agent log shows
+   no upload-scan calls.
+2. Open a blocked domain. **Expected:** the block page appears.
+3. Download https://secure.eicar.org/eicar.com. **Expected:** the download is
+   blocked.
+4. Download a VPN installer and start an installed VPN app. **Expected:** both
+   are blocked.
+5. Start an app blocked by Application Control. **Expected:** it is blocked.
 
 ### Earlier fixes (2026-09-29 → 09-30)
 - [ ] Run the full Windows checklist in [platform-verification.md](platform-verification.md#windows--not-yet-tested):
   - Web Gateway;
-  - DLP with Teams, Gmail and Outlook (desktop and web);
   - Application Control;
   - VPN Control;
   - a browser that was already open before install.

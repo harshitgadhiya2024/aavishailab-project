@@ -18,21 +18,15 @@ func TestRegistrableDomain(t *testing.T) {
 	}
 }
 
-func TestDLPRelevantByBuiltInList(t *testing.T) {
-	for _, host := range []string{"files.slack.com", "teams.microsoft.com", "uploads.github.com", "drive.google.com", "chatgpt.com"} {
-		found := false
-		for _, s := range append(domainSuffixes(host), registrableDomain(host)) {
-			if dlpRelevantDomains[s] {
-				found = true
-			}
-		}
-		if !found {
-			t.Errorf("%s must count as a place data can leave the company", host)
-		}
+func TestDomainSuffixes(t *testing.T) {
+	got := domainSuffixes("a.b.example.com")
+	want := []string{"a.b.example.com", "b.example.com", "example.com"}
+	if len(got) != len(want) {
+		t.Fatalf("domainSuffixes = %v, want %v", got, want)
 	}
-	for _, s := range append(domainSuffixes("my.parallels.com"), "parallels.com") {
-		if dlpRelevantDomains[s] {
-			t.Errorf("parallels.com is not a DLP destination")
+	for i := range want {
+		if got[i] != want[i] {
+			t.Fatalf("domainSuffixes = %v, want %v", got, want)
 		}
 	}
 }

@@ -70,10 +70,6 @@ await light.waitForTimeout(400);
 await shot(light, "overview-scroll.jpg");
 await light.locator("main.dash").evaluate((el) => { el.scrollTop = 0; });
 
-await open(light, `${dash}/dashboard/dlp`, "Aisha Qureshi");
-await shot(light, "dlp-latest.jpg");
-await shot(light, "dlp.jpg");
-
 await open(light, `${dash}/dashboard/swg`, "URL checker");
 await shot(light, "web-gateway.jpg");
 const input = light.locator('input[placeholder*="example.com"]');
@@ -92,10 +88,6 @@ await shot(light, "categories.jpg");
 await open(light, `${dash}/dashboard/activity`, "Aisha Qureshi");
 await shot(light, "activity-latest.jpg");
 await shot(light, "activity.jpg");
-
-await light.getByRole("button", { name: "DLP" }).click();
-await light.getByText("Aisha Qureshi").first().waitFor({ timeout: 15000 });
-await shot(light, "activity-dlp.jpg");
 
 await light.getByRole("button", { name: "Downloads" }).click();
 await light.getByText("Malware Detection").first().waitFor({ timeout: 15000 }).catch(() => {});
@@ -152,9 +144,6 @@ await light.close();
 const dark = await newPage("dark");
 await open(dark, `${dash}/dashboard`, "23 of 24");
 await shot(dark, "overview-dark.jpg");
-
-await open(dark, `${dash}/dashboard/dlp`, "Aisha Qureshi");
-await shot(dark, "dlp-dark.jpg");
 
 await open(dark, `${dash}/dashboard/swg`, "URL checker");
 await shot(dark, "web-gateway-dark.jpg");

@@ -7,8 +7,7 @@ import (
 )
 
 // Data residency ("bring your own storage") lets a company keep everything its
-// employees generate — activity and incident logs, DLP findings, work
-// sessions, screenshots — in a database and object store it runs itself,
+// employees generate — activity and incident logs, work sessions, screenshots — in a database and object store it runs itself,
 // instead of in Aavishield's.
 //
 // The split is control plane vs data plane. What stays with Aavishield is what

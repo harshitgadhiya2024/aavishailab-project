@@ -25,14 +25,14 @@ The employee portal shows people their devices and what was blocked.
 
 Our [acceptable use policy](/acceptable-use-policy) requires you to tell employees what is monitored. Cover at least:
 
-- which controls are on, for example web filtering and DLP,
+- which controls are on, for example web filtering and app control,
 - whether their device has activity monitoring switched on,
 - who can see the data, and
 - how long it is kept.
 
 ## A suggested message
 
-> We are rolling out Aavishield on company laptops to protect customer and company data. It blocks risky sites and apps, and records when sensitive data leaves a device. It does not block your normal work. You will install it yourself from the employee portal.
+> We are rolling out Aavishield on company laptops to protect customer and company data. It blocks risky sites, apps and malicious downloads. It does not block your normal work. You will install it yourself from the employee portal.
 
 ## Related
 

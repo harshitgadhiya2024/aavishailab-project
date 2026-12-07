@@ -13,7 +13,7 @@ import { solutionsList } from "@/lib/solutions";
 
 export const metadata: Metadata = {
   title: "Book an Endpoint Security Demo",
-  description: "See Aavishield on your own devices. Book a 30-minute demo of endpoint security, DLP and web filtering with our team.",
+  description: "See Aavishield on your own devices. Book a 30-minute demo of endpoint security, web filtering and app control with our team.",
   alternates: { canonical: "/contact" },
   openGraph: { url: "/contact" },
 };
@@ -26,7 +26,7 @@ const expect = [
 
 const agenda = [
   { t: "0 to 5 min", b: "Your devices, your data, your biggest worry." },
-  { t: "5 to 20 min", b: "Live console: overview, DLP, web gateway, reports." },
+  { t: "5 to 20 min", b: "Live console: overview, web gateway, app control, reports." },
   { t: "20 to 25 min", b: "Install the agent on a test device, live." },
   { t: "25 to 30 min", b: "Pilot plan and a quote for your fleet." },
 ];
@@ -86,7 +86,7 @@ export default function ContactPage() {
 
       {/* 2. What you will see */}
       <Section>
-        <FeatureSplit eyebrow="What you will see" title="The real console, with your questions" body="We walk through the security overview, a DLP incident, a web policy and a report, then answer whatever matters to you." points={["Your use case, not a script", "The real product, not slides", "Honest answers about fit"]} shot={shots.overview} />
+        <FeatureSplit eyebrow="What you will see" title="The real console, with your questions" body="We walk through the security overview, a web policy, a blocked app and a report, then answer whatever matters to you." points={["Your use case, not a script", "The real product, not slides", "Honest answers about fit"]} shot={shots.overview} />
       </Section>
 
       {/* 3. Agenda */}

@@ -8,7 +8,7 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { formatDistanceToNow } from "date-fns";
 import {
   AlertTriangle, AppWindow, ArrowDownRight, ArrowRight, ArrowUpRight, Bug, CheckCircle2, Clock,
-  Download, FileWarning, Globe, Inbox, Laptop, Loader2, MonitorCheck, ShieldAlert, ShieldCheck,
+  Download, Globe, Inbox, Laptop, Loader2, MonitorCheck, ShieldAlert, ShieldCheck,
   ShieldOff, ShieldX, Sparkles, type LucideIcon,
 } from "lucide-react";
 import { portalApi } from "@/lib/api";
@@ -18,7 +18,7 @@ import { PeriodPicker } from "@/components/dashboard/PeriodPicker";
 
 // ─── Types (mirror GET /api/v1/portal/overview) ───────────────────────────────
 
-type ControlId = "dlp" | "web" | "apps" | "vpn" | "threats" | "devices";
+type ControlId = "web" | "apps" | "vpn" | "threats" | "devices";
 type ControlStat = { id: ControlId; label: string; count: number; blocked: number; alerted: number; prev: number; delta: number | null };
 type TrendPoint = { t: string; total: number } & Partial<Record<ControlId, number>>;
 type Issue = { name: string; fix: string };
@@ -39,7 +39,6 @@ type Overview = {
   trend: TrendPoint[];
   top_sites: { domain: string; category: string; count: number; last: string; request_status: string }[];
   top_apps: { name: string; control: string; count: number; last: string }[];
-  sensitive_data: { count: number; high: number; services: { service: string; count: number; high: number }[]; types: { label: string; count: number }[] };
   work: {
     enabled: boolean; screenshots_blurred?: boolean; screenshots_hidden?: boolean; tracked_seconds?: number; active_seconds?: number; active_percent?: number;
     days_worked?: number; avg_per_day_seconds?: number; sessions?: number; screenshots?: number;
@@ -47,7 +46,7 @@ type Overview = {
     recent_sessions?: { started_at: string; ended_at: string | null; tracked_seconds: number; avg_activity: number }[];
   };
   access_requests: { pending: number; in_period: Record<string, number>; recent: { id: string; label: string; status: string; created_at: string; review_note: string }[] };
-  recent: { at: string; control: ControlId; control_label: string; action: string; what: string; operation: string; policy: string; data_types?: string[] }[];
+  recent: { at: string; control: ControlId; control_label: string; action: string; what: string; operation: string; policy: string }[];
   tips: Tip[];
   truncated: boolean;
 };
@@ -55,25 +54,25 @@ type Overview = {
 // ─── Presentation helpers ─────────────────────────────────────────────────────
 
 const CONTROL_META: Record<ControlId, { label: string; icon: LucideIcon }> = {
-  dlp: { label: "Sensitive data", icon: FileWarning },
   web: { label: "Websites", icon: Globe },
   apps: { label: "Apps", icon: AppWindow },
   vpn: { label: "VPN & bypass", icon: ShieldOff },
   threats: { label: "Malware & threats", icon: Bug },
   devices: { label: "Device health", icon: MonitorCheck },
 };
-const CONTROL_ORDER: ControlId[] = ["dlp", "web", "apps", "vpn", "threats", "devices"];
+const CONTROL_ORDER: ControlId[] = ["web", "apps", "vpn", "threats", "devices"];
 
 // Same validated categorical palette as the company dashboard, in the same
-// order, so a control has one colour across the whole product.
+// order, so a control has one colour across the whole product. Device health
+// takes the neutral last entry.
 const PALETTE = {
-  light: ["#2a78d6", "#eb6834", "#1baf7a", "#eda100", "#e87ba4", "#6B7280"],
-  dark: ["#3987e5", "#d95926", "#199e70", "#c98500", "#d55181", "#6B6B6B"],
+  light: ["#2a78d6", "#eb6834", "#1baf7a", "#eda100", "#6B7280"],
+  dark: ["#3987e5", "#d95926", "#199e70", "#c98500", "#6B6B6B"],
 };
 function useControlColors() {
   const { resolvedTheme } = useTheme();
   const p = resolvedTheme === "light" ? PALETTE.light : PALETTE.dark;
-  return (id: ControlId) => p[CONTROL_ORDER.indexOf(id)] ?? p[5];
+  return (id: ControlId) => p[CONTROL_ORDER.indexOf(id)] ?? p[4];
 }
 
 function duration(seconds = 0) {
@@ -146,12 +145,7 @@ export default function DashboardPage() {
             <TopSites o={o} />
             <TopApps o={o} />
           </div>
-          {(o.sensitive_data.count > 0 || o.work.enabled) && (
-            <div className="grid gap-6 lg:grid-cols-2">
-              {o.sensitive_data.count > 0 && <SensitiveData o={o} />}
-              {o.work.enabled && <WorkTime o={o} singleDay={period.start === period.end} />}
-            </div>
-          )}
+          {o.work.enabled && <WorkTime o={o} singleDay={period.start === period.end} />}
           <div className="grid gap-6 lg:grid-cols-2">
             <Devices o={o} />
             <Requests o={o} />
@@ -285,8 +279,7 @@ function Kpis({ o }: { o: Overview }) {
     items.push({ label: "Time tracked", value: duration(o.work.tracked_seconds), icon: Clock, tone: "text-brand-500 bg-brand-500/10",
       foot: <span className="text-xs text-subtle">{o.work.active_percent ?? 0}% active</span> });
   } else {
-    items.push({ label: "Sensitive data alerts", value: String(o.sensitive_data.count), icon: FileWarning, tone: "text-brand-500 bg-brand-500/10",
-      foot: o.sensitive_data.high > 0 ? <span className="text-xs text-danger">{o.sensitive_data.high} high risk</span> : undefined });
+    items.push({ label: "Pending requests", value: String(o.access_requests.pending), icon: Inbox, tone: "text-brand-500 bg-brand-500/10" });
   }
   return (
     <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
@@ -359,7 +352,8 @@ function TrendCard({ o, className }: { o: Overview; className?: string }) {
 
 function ControlBreakdown({ o }: { o: Overview }) {
   const color = useControlColors();
-  const rows = [...o.controls].sort((a, b) => b.count - a.count);
+  // Only areas this page knows how to draw; anything else the API sends is skipped.
+  const rows = o.controls.filter((c) => CONTROL_META[c.id]).sort((a, b) => b.count - a.count);
   const max = Math.max(1, ...rows.map((r) => r.count));
   return (
     <Card title="By protection area" subtitle="What stopped or flagged activity">
@@ -439,34 +433,6 @@ function TopApps({ o }: { o: Overview }) {
           ))}
         </ul>
       )}
-    </Card>
-  );
-}
-
-function SensitiveData({ o }: { o: Overview }) {
-  const s = o.sensitive_data;
-  const max = Math.max(1, ...s.services.map((x) => x.count));
-  return (
-    <Card title="Sensitive data alerts" subtitle={`${s.count} in this period${s.high ? ` · ${s.high} high risk` : ""}`}
-      action={<Link href="/dashboard/activity?source=dlp" className="text-xs font-medium text-brand-500 hover:underline">Review</Link>}>
-      <p className="mb-2 text-xs font-medium text-muted-foreground">Where it went</p>
-      <ul className="space-y-2">
-        {s.services.map((x) => (
-          <li key={x.service}>
-            <div className="mb-1 flex justify-between text-sm"><span className="truncate text-body">{x.service}</span><span className="text-foreground">{x.count}</span></div>
-            <div className="h-1.5 overflow-hidden rounded-full bg-elevated"><div className="h-full rounded-full bg-brand-500" style={{ width: `${(x.count / max) * 100}%` }} /></div>
-          </li>
-        ))}
-      </ul>
-      {s.types.length > 0 && (
-        <>
-          <p className="mb-2 mt-4 text-xs font-medium text-muted-foreground">What kind of data</p>
-          <div className="flex flex-wrap gap-1.5">
-            {s.types.map((t) => <span key={t.label} className="rounded-[4px] border border-border px-2.5 py-0.5 text-xs text-body">{t.label} · {t.count}</span>)}
-          </div>
-        </>
-      )}
-      <p className="mt-4 text-xs text-subtle">Monitoring only — nothing was stopped. Share personal or company data only through channels your company approves.</p>
     </Card>
   );
 }
@@ -622,7 +588,7 @@ function Recent({ o }: { o: Overview }) {
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm text-body">{e.what || e.operation || Meta.label}</p>
                   <p className="truncate text-xs text-subtle">
-                    {e.data_types?.length ? e.data_types.join(", ") : e.policy || Meta.label} · {when(e.at)}
+                    {e.policy || Meta.label} · {when(e.at)}
                   </p>
                 </div>
                 <span className={cn("rounded-[4px] px-2 py-0.5 text-[11px] font-medium",
