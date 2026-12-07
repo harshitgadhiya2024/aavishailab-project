@@ -20,9 +20,9 @@ in one line so nobody spends time testing it.
 
 | Platform | Published | Notes |
 |---|---|---|
-| Windows | **2.9.9** | 2.9.8 is the first build with fix 7; 2.9.9 adds rows q–s |
-| macOS | 2.9.9 | 2.9.8: fix 8 (verified on this Mac) · 2.9.9: fix 9 + OS roots |
-| Linux | 2.9.7 | |
+| Windows | **2.9.12** | 2.9.12: fix 10 (upload scanning removed) |
+| macOS | 2.9.9 | 2.9.10 (fix 10) is blocked: Apple notarization needs the developer agreement renewed |
+| Linux | 2.9.8 | 2.9.8: fix 10 |
 
 Entries marked **Needs Windows ≥ 2.9.6** are agent changes, so they reach
 Windows only after a Windows build is released: superadmin → Agent Versions
@@ -273,7 +273,7 @@ six such hosts in 40 minutes. They are now inspected and answer 200.
 ### 10. Upload scanning removed from the agent
 - [ ] Tested on Windows — date / Windows version / result:
 
-**Needs the next Windows release** · changed 2026-12-07
+**Needs Windows ≥ 2.9.12** (released 2026-12-07) · changed 2026-12-07
 
 **Now:** the data-protection feature is removed from the product. The agent
 no longer sends upload bodies to the server for scanning (no more
