@@ -25,7 +25,7 @@ const groups: { id: string; title: string; items: { q: string; a: string }[] }[]
       { q: "What is Aavishield?", a: "Endpoint security for companies. One agent on each laptop enforces web filtering, application control, VPN blocking, malware scanning, device posture and optional activity monitoring, managed from one console." },
       { q: "Who makes Aavishield?", a: "Aavishield is built by Aavish AI Lab." },
       { q: "Who is it for?", a: "Companies of any size, and especially those without a dedicated security team, that need to protect data on laptops used at home, in the office and on the road." },
-      { q: "Which operating systems are supported?", a: "macOS, Windows and Linux, with the same agent and the same policy on all three." },
+      { q: "Which operating systems are supported?", a: "macOS, Windows and Linux, with the same agent and the same policy on all three. On Linux, secure (HTTPS) websites aren't inspected yet, so the branded block page and download scanning are on macOS and Windows, and Linux devices run fewer posture checks." },
     ],
   },
   {
@@ -36,7 +36,7 @@ const groups: { id: string; title: string; items: { q: string; a: string }[] }[]
       { q: "How do employees install the agent?", a: "They sign in to the employee portal and download a native installer for their system. The device enrolls automatically." },
       { q: "Do we need an appliance, VPN or network change?", a: "No. Enforcement happens on the device." },
       { q: "Does the agent update automatically?", a: "Yes. Native installers support automatic updates." },
-      { q: "What happens when a device is offline?", a: "It keeps enforcing the last signed policy and reports events when it reconnects." },
+      { q: "What happens when a device is offline?", a: "While the agent is running, it keeps enforcing the rules it last received, and reports events when the device reconnects. If the device restarts with no internet connection, the rules apply again as soon as it reconnects." },
     ],
   },
   {
@@ -46,7 +46,7 @@ const groups: { id: string; title: string; items: { q: string; a: string }[] }[]
       { q: "How does web filtering work?", a: "The agent applies your category and domain policy to every request on the device, in every browser and on any network." },
       { q: "Can I test a URL before it is visited?", a: "Yes. The URL checker in the console shows what would happen and which policy decides." },
       { q: "Can I block a desktop application?", a: "Yes. Block it by name or from the inventory, for everyone or one person, with a network block or an app block." },
-      { q: "Are VPNs blocked by default?", a: "Yes. VPN clients, installers, proxy sites and known extensions are blocked on every enrolled device." },
+      { q: "Are VPNs blocked by default?", a: "Yes. Known VPN apps and VPN installer downloads are blocked by default on every enrolled device, and known VPN browser extensions are flagged in the console. To block proxy websites too, add a web policy for the VPN & Proxy category." },
     ],
   },
   {

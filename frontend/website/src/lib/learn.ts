@@ -275,7 +275,7 @@ Endpoint security enforces **security policy** on each device and records what h
 | Typical features | Enrollment, app installs, settings, remote lock and wipe | Web filtering, app blocking, VPN blocking, download scanning, posture checks |
 | Answers the question | "Is this device set up correctly?" | "What is this device allowed to do, and what did it try?" |
 | Web activity | Usually not filtered or logged | Filtered by category and logged |
-| Personal VPNs | Can restrict some settings | Detects and blocks VPN clients and extensions |
+| Personal VPNs | Can restrict some settings | Blocks known VPN apps and flags VPN extensions |
 | Who uses it | IT administrators | IT and security owners |
 
 ## Do you need both endpoint security and MDM?
@@ -352,12 +352,14 @@ Be direct: personal VPNs are blocked on company devices because they switch off 
 
 ## How does Aavishield block personal VPNs?
 
-[Aavishield's VPN Control](/platform/vpn-control) is on by default from the moment a device enrolls, with nothing to configure. The agent matches desktop clients, their installers and known browser extensions against a maintained list and blocks them on macOS, Windows and Linux. Each attempt shows up in the console with the person and device, so you can follow up.`,
+[Aavishield's VPN Control](/platform/vpn-control) is on by default from the moment a device enrolls, with nothing to configure. Known VPN and anonymizer apps, such as consumer VPN clients and Tor Browser, are closed as soon as they start, and the employee sees a notice explaining why. Known VPN browser extensions are detected and reported. Each attempt shows up in the console with the person and device, so you can follow up.
+
+To close the web route too, add a web policy for the **VPN & Proxy** category, which covers proxy and VPN websites.`,
     faqs: [
       { q: "Can an employer block VPNs on a work laptop?", a: "Yes. On company-owned devices, employers can block personal VPN apps, installers and extensions, ideally with a clear acceptable use policy that explains why." },
       { q: "Why do personal VPNs bypass web filtering?", a: "A VPN routes traffic through its own servers, around the filter. Category blocking, logging and download scanning may stop applying." },
       { q: "Does blocking VPNs on the firewall work for remote workers?", a: "No. A firewall only sees traffic on the office network. Remote laptops need VPN blocking on the device itself." },
-      { q: "Does blocking personal VPNs affect the company VPN?", a: "It shouldn't. Personal VPN blocking targets consumer VPN clients and extensions, not the remote-access tools your company has approved. Check this during a pilot." },
+      { q: "Does blocking personal VPNs affect the company VPN?", a: "It can. Some VPN apps, such as WireGuard or OpenVPN clients, are used by both consumers and companies. Check your company VPN during a pilot. In Aavishield, an admin can add an alert-only rule for the approved app, which replaces the default block for the people it covers." },
     ],
     next: [
       { href: "/platform/vpn-control", title: "VPN Control", body: "Personal VPNs and anonymizers, blocked by default." },

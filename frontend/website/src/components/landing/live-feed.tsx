@@ -13,7 +13,7 @@ const FEED: LiveFeedItem[] = [
   { label: "NordVPN.app", detail: "VPN client", control: "VPN", state: "blocked" },
   { label: "docs.google.com", detail: "Productivity", control: "Web", state: "allowed" },
   { label: "invoice_0932.zip", detail: "Trojan in download", control: "Malware", state: "blocked" },
-  { label: "Hola extension", detail: "Proxy extension", control: "VPN", state: "blocked" },
+  { label: "Hola extension", detail: "Proxy extension", control: "VPN", state: "flagged" },
   { label: "AnyDesk", detail: "Remote access tool", control: "Apps", state: "blocked" },
   { label: "ThinkPad · Soren", detail: "Firewall turned off", control: "Posture", state: "flagged" },
 ];

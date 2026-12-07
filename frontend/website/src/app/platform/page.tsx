@@ -32,7 +32,7 @@ export const metadata: Metadata = {
 const os = [
   { I: AppleLogo, name: "macOS", body: "Signed .pkg installer. FileVault, firewall and update checks built in." },
   { I: WindowsLogo, name: "Windows", body: "Native .msi installer. BitLocker, Windows Firewall and Defender status." },
-  { I: LinuxLogo, name: "Linux", body: "Packages for Ubuntu, Debian and Fedora. LUKS and firewall checks." },
+  { I: LinuxLogo, name: "Linux", body: ".deb package for Ubuntu, Debian and similar. Disk encryption and firewall checks." },
 ];
 
 const admin = [

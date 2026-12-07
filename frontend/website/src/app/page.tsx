@@ -75,7 +75,7 @@ const platform = [
   {
     kicker: "Stop the workarounds",
     title: "No Unapproved Apps. No VPN Loopholes.",
-    body: "Block desktop apps by name or from what is installed, while VPN clients, downloads and extensions stay blocked by default.",
+    body: "Block desktop apps by name or from what is installed, while VPN clients and their downloads stay blocked by default.",
     points: ["Installed-app inventory per device", "VPNs blocked with zero setup", "One switch per app"],
     href: "/platform/application-control",
     Visual: AppControlVisual,

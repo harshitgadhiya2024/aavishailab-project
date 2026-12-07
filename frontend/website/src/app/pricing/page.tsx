@@ -107,8 +107,8 @@ function pricingCopy({ plans, settings: s }: Pricing) {
     ...(s.volumeFrom > 0
       ? [{ q: "Do you offer volume discounts?", a: `Yes. Fleets of more than ${s.volumeFrom} devices get volume pricing${open ? ` on ${open.name}` : ""}. Tell us your device count and we will send a quote within a day.` }]
       : []),
-  { q: "Which operating systems are supported?", a: "macOS, Windows and Linux. The same agent binary and the same policy work on all three." },
-  { q: "Can employees bypass it with a personal VPN?", a: "No. Known VPN clients, installers and proxy extensions are blocked by default on every enrolled device." },
+  { q: "Which operating systems are supported?", a: "macOS, Windows and Linux, with the same agent and the same policy on all three. On Linux, secure (HTTPS) websites aren't inspected yet, so the branded block page and download scanning are on macOS and Windows, and Linux devices run fewer posture checks." },
+  { q: "Can employees bypass it with a personal VPN?", a: "Known VPN apps and VPN installer downloads are blocked by default on every enrolled device, and known VPN browser extensions are flagged in the console." },
   { q: "Do we need to route traffic through an office or VPN?", a: "No. Enforcement happens on the device itself, so it works on any network with nothing to route." },
   { q: "Can we start with some controls and add others later?", a: "Yes. Every control runs in the same agent, so moving to a bigger plan is a policy change, not a reinstall." },
   { q: "Can we cancel?", a: "Yes. Cancellation stops renewal, and the service continues until the end of your paid term. See the refund and cancellation policy for details." },
