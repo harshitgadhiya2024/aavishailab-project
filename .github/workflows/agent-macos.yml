@@ -78,10 +78,14 @@ jobs:
 
   build:
     needs: resolve
-    runs-on: macos-14 # Apple Silicon only — see packaging/macos/build-rust.sh's own note
+    # Apple Silicon only — see packaging/macos/build-rust.sh's own note.
+    # GitHub retired the macos-14 image; the deployment target below keeps
+    # the binary runnable on macOS 11+ (Info.plist LSMinimumSystemVersion).
+    runs-on: macos-15
     # Job-level, not step-level: a step's `if:` can't see that same step's
     # own `env:`, so the old per-step gate always read empty and skipped.
     env:
+      MACOSX_DEPLOYMENT_TARGET: "11.0"
       MACOS_CERT_P12: ${{ secrets.MACOS_CERT_P12 }}
       MACOS_INSTALLER_CERT_P12: ${{ secrets.MACOS_INSTALLER_CERT_P12 }}
       APPLE_ID: ${{ secrets.APPLE_ID }}
