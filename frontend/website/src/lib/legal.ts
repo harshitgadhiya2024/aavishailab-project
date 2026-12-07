@@ -133,7 +133,7 @@ export const legalPages: LegalPage[] = [
     slug: "terms-and-conditions",
     short: "Terms",
     title: "Terms and Conditions",
-    description: "The terms that govern access to and use of the Aavishield website, console, employee portal and endpoint agent.",
+    description: "The terms that govern access to and use of the Aavishield website, console, employee portal and endpoint agent, for customers and their employees.",
     intro:
       "These terms are an agreement between Aavish AI Lab and the organisation that signs up for Aavishield. By creating an account, installing the agent or using the service you agree to them on behalf of your organisation.",
     summary: [
@@ -224,7 +224,7 @@ export const legalPages: LegalPage[] = [
     slug: "cookie-policy",
     short: "Cookies",
     title: "Cookie Policy",
-    description: "Which cookies and similar storage the Aavishield website, console and employee portal use, and how to control them.",
+    description: "Which cookies and similar storage the Aavishield website, console and employee portal use, why we use them, and how to change your consent choices.",
     intro: "We keep cookies to the minimum the service needs. This policy lists what we use and why.",
     summary: [
       { title: "Ad cookies only if you agree", body: "Advertising cookies measure our own ads, are set only after you accept, and never in the console or portal." },
@@ -303,7 +303,7 @@ export const legalPages: LegalPage[] = [
     slug: "refund-and-cancellation",
     short: "Refunds",
     title: "Refund and Cancellation Policy",
-    description: "How cancellations, renewals, device changes and refunds work for Aavishield subscriptions.",
+    description: "How cancellations, renewals, device changes and refunds work for Aavishield endpoint security subscriptions, on monthly and yearly billing.",
     intro: "This policy explains how you can cancel a Aavishield subscription and when refunds apply. It forms part of our Terms and Conditions.",
     summary: [
       { title: "Cancel any time", body: "Cancellation stops renewal. Service continues to the end of the paid term." },

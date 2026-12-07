@@ -24,7 +24,7 @@ import { shots } from "@/lib/shots";
 export const metadata: Metadata = {
   title: "Endpoint Security Platform: One Agent, Six Controls",
   description:
-    "One lightweight agent for web filtering, app and VPN control, malware scanning, device posture and activity monitoring.",
+    "One lightweight agent for web filtering, app and VPN control, malware scanning, device posture and activity monitoring on macOS, Windows and Linux.",
   alternates: { canonical: "/platform" },
   openGraph: { url: "/platform" },
 };
