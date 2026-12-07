@@ -12,7 +12,7 @@ import { shots } from "@/lib/shots";
 
 export const metadata: Metadata = {
   title: "About Aavish AI Lab, Makers of Aavishield",
-  description: "Aavishield is built by Aavish AI Lab to make endpoint security simple enough for every company to switch on.",
+  description: "Aavishield is built by Aavish AI Lab to make endpoint security simple enough for every company to switch on: one agent, one console, every laptop.",
   alternates: { canonical: "/company" },
   openGraph: { url: "/company" },
 };
