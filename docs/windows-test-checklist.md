@@ -21,7 +21,7 @@ in one line so nobody spends time testing it.
 | Platform | Published | Notes |
 |---|---|---|
 | Windows | **2.9.12** | 2.9.12: fix 10 (upload scanning removed) |
-| macOS | 2.9.9 | 2.9.10 (fix 10) is blocked: Apple notarization needs the developer agreement renewed |
+| macOS | 2.9.10 | Signed by a new Apple team (YH332L2472); Macs on 2.9.9 or older need a manual reinstall |
 | Linux | 2.9.8 | 2.9.8: fix 10 |
 
 Entries marked **Needs Windows ≥ 2.9.6** are agent changes, so they reach
