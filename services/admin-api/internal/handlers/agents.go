@@ -889,6 +889,16 @@ func (h *AgentHandler) settleFileVerdict(ctx context.Context, deviceID, orgID uu
 		if v.action == "block" {
 			eventAction = models.EventActionBlocked
 		}
+		// A blocked download is retried by the browser several times in a row,
+		// and each retry re-runs the scan against the cached verdict — so one
+		// blocked file would otherwise log an identical incident (and alert the
+		// admins) per retry. Collapse that into a single incident: skip if the
+		// same file, by content hash, already logged the same outcome on this
+		// device moments ago. Keyed on the hash, so a different file is always
+		// its own incident.
+		if h.recentlyLoggedMalware(ctx, orgID, deviceID, v.sha256, string(eventAction)) {
+			return v
+		}
 		event := models.ActivityEvent{
 			OrgID:        orgID,
 			EmployeeID:   empID,
@@ -918,6 +928,44 @@ func (h *AgentHandler) settleFileVerdict(ctx context.Context, deviceID, orgID uu
 		h.alertAdmins(orgID, empID, "Malware blocked in a download", filename, v.signature, v.score, v.action)
 	}
 	return v
+}
+
+// malwareEventDedupWindow is how long one blocked/alerted file suppresses an
+// identical incident for the same file on the same device. It spans a browser's
+// automatic download retries without hiding a genuine later re-download.
+const malwareEventDedupWindow = 5 * time.Minute
+
+// recentlyLoggedMalware reports whether this device already has a malware
+// incident for the same file (by content hash) and outcome within the dedup
+// window. Without an sha256 to key on it returns false — better one duplicate
+// than a dropped incident — and so a store error prefers logging too.
+func (h *AgentHandler) recentlyLoggedMalware(ctx context.Context, orgID, deviceID uuid.UUID, sha256, action string) bool {
+	if sha256 == "" {
+		return false
+	}
+	st, err := dataplane.Events(ctx, orgID)
+	if err != nil {
+		return false
+	}
+	events, err := st.FindEvents(ctx, dataplane.EventQuery{
+		OrgID:      orgID,
+		DeviceID:   &deviceID,
+		Categories: []string{"malware_detection"},
+		EventTypes: []string{string(models.EventTypeFileOp)},
+		Actions:    []string{action},
+		Since:      time.Now().Add(-malwareEventDedupWindow),
+		Limit:      50,
+	})
+	if err != nil {
+		return false
+	}
+	want := strings.ToLower(sha256)
+	for i := range events {
+		if s, _ := events[i].Metadata["sha256"].(string); strings.ToLower(s) == want {
+			return true
+		}
+	}
+	return false
 }
 
 // fileVerdict unifies a malware scan result from either malware-service (0-100
