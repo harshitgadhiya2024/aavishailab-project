@@ -50,7 +50,7 @@ const plan = [
 ];
 
 const reqs = [
-  { title: "Supported systems", body: "Recent versions of macOS, Windows 10 and 11, and Ubuntu, Debian or Fedora Linux." },
+  { title: "Supported systems", body: "macOS 11 or later, Windows 10 and 11, and Ubuntu, Debian and similar 64-bit Linux." },
   { title: "Install rights", body: "The installer needs administrator rights once, to set up the agent." },
   { title: "Internet access", body: "Devices need to reach the Aavishield service to pull policy and send events." },
   { title: "No hardware", body: "No appliances, network changes or VPN concentrators." },
@@ -59,7 +59,7 @@ const reqs = [
 const faq = [
   { q: "How long does rollout take?", a: "A pilot can be live in an afternoon. We recommend planning two to three weeks to reach every device, most of it spent communicating with employees." },
   { q: "Does the agent update itself?", a: "Yes. Native installers support automatic updates, so you do not need to reinstall." },
-  { q: "What if a device goes offline?", a: "It keeps enforcing the last signed policy it received, and reports events when it reconnects." },
+  { q: "What if a device goes offline?", a: "While the agent is running, it keeps enforcing the rules it last received, and reports events when the device reconnects. If the device restarts with no internet connection, the rules apply again as soon as it reconnects." },
   { q: "Can an employee remove the agent?", a: "Uninstalling requires admin approval, and the uninstall is recorded in the console." },
 ];
 

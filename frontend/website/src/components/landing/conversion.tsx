@@ -140,7 +140,7 @@ export function EarlyAccess() {
 export const OBJECTIONS = [
   { q: "Do we need an appliance, VPN or network change?", a: "No. Enforcement happens on the device, so it works on any network with nothing to route." },
   { q: "How long does it take to get started?", a: "A pilot can be live in an afternoon. We recommend planning two to three weeks for a company-wide rollout." },
-  { q: "Can employees get around it with a personal VPN?", a: "No. Known VPN clients, installers and proxy extensions are blocked by default on every enrolled device." },
+  { q: "Can employees get around it with a personal VPN?", a: "Known VPN apps and VPN installer downloads are blocked by default on every enrolled device, and known VPN browser extensions are flagged in the console." },
   { q: "Is every employee screen-recorded?", a: "No. Aavishield takes periodic screenshots, not recordings, and only on devices your organisation chooses to monitor." },
   { q: "Who can see the data?", a: "Only authorised admins of your organisation. Data is never shared across organisations or sold." },
   { q: "How is Aavishield priced?", a: "Per enrolled device, billed annually, in rupees plus GST in India and in US dollars everywhere else. Current prices for every plan are on the pricing page, and every plan starts with a free pilot." },

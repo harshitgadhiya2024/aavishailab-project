@@ -42,7 +42,7 @@ export const modules: Module[] = [
     capabilities: [
       { title: "Category blocking", body: "Social media, AI tools, gambling, and sensitive banking or government sites, switched on per policy." },
       { title: "Custom lists", body: "Admins add any domain to allow or block. Changes reach devices on their next policy pull." },
-      { title: "Full request log", body: "Every allowed and blocked visit is recorded against the employee and device that made it." },
+      { title: "Full request log", body: "Every blocked visit, and every visit you choose to alert on, is recorded against the employee and device that made it." },
       { title: "Works off-network", body: "Enforcement runs on the endpoint, so home Wi-Fi and mobile hotspots are covered too." },
     ],
     flow: [
@@ -88,16 +88,16 @@ export const modules: Module[] = [
     short: "VPNs and anonymizers are blocked by default. No setup required.",
     headline: "No tunnels around your policy.",
     intro:
-      "Personal VPNs and anonymizers are the easiest way around a web policy. Aavishield blocks desktop clients, their downloads, and known browser extensions on every device from day one.",
+      "Personal VPNs and anonymizers are the easiest way around a web policy. Aavishield blocks desktop clients and their downloads, and flags known browser extensions, on every device from day one.",
     capabilities: [
       { title: "On by default", body: "Protection starts the moment a device enrolls. There is nothing to configure." },
       { title: "Desktop clients", body: "Known VPN applications are stopped from running." },
       { title: "Downloads", body: "Installers for VPN software are blocked before they land." },
-      { title: "Browser extensions", body: "Known proxy and VPN extensions are blocked too." },
+      { title: "Browser extensions", body: "Known proxy and VPN extensions are detected and reported in the console." },
     ],
     flow: [
       { verb: "Recognise", body: "The agent matches clients, installers and extensions against a maintained list." },
-      { verb: "Block", body: "The app, download or extension is stopped on the device." },
+      { verb: "Block", body: "The app or download is stopped on the device. Extensions are flagged." },
       { verb: "Surface", body: "The attempt shows up in the console so you can follow up." },
     ],
     events: [
@@ -195,6 +195,7 @@ export const nav = [
 
 export const resources = [
   { href: "/knowledge-hub", label: "Knowledge hub", body: "Step-by-step guides for setup, policy and rollout." },
+  { href: "/learn", label: "Learn", body: "Plain answers to common endpoint security questions." },
   { href: "/blog", label: "Blog", body: "Notes on web filtering, AI tools and remote work security." },
   { href: "/product-tour", label: "Product tour", body: "Walk through the real console, screen by screen." },
   { href: "/how-it-works", label: "How it works", body: "From install to first event in an afternoon." },
@@ -241,8 +242,8 @@ export const moduleExtras: Record<ModuleSlug, ModuleExtra> = {
     ],
     faqs: [
       { q: "Does the web gateway need a VPN or office network?", a: "No. Filtering runs in the Aavishield agent on each device, so it works on any network without routing traffic through an office." },
-      { q: "Can I block a single website that is not in a category?", a: "Yes. Admins can add any domain to a custom allow or block list, and devices pick it up on their next policy pull." },
-      { q: "Are allowed visits logged too?", a: "Yes. Both allowed and blocked requests are recorded against the employee and device that made them." },
+      { q: "Can I block a single website that is not in a category?", a: "Yes. Admins can add any domain to a block or alert policy, and devices pick it up within about a minute." },
+      { q: "Are allowed visits logged too?", a: "Only when you ask for it. Blocked visits are always recorded. To record visits without blocking them, use an Alert policy for those sites." },
     ],
   },
   "application-control": {
@@ -269,12 +270,12 @@ export const moduleExtras: Record<ModuleSlug, ModuleExtra> = {
     useCases: [
       { title: "Close the easiest bypass", body: "A personal VPN would sidestep web filtering. Aavishield stops it before it connects." },
       { title: "Zero setup", body: "Protection is on from the moment a device enrolls. There is nothing to configure." },
-      { title: "Cover the browser too", body: "Proxy and VPN extensions are blocked alongside desktop clients." },
+      { title: "Cover the browser too", body: "Known proxy and VPN extensions are flagged, and proxy websites can be blocked with the VPN & Proxy category." },
     ],
     faqs: [
       { q: "Is VPN blocking on by default?", a: "Yes. VPNs and anonymizers are blocked on every enrolled device without any configuration." },
-      { q: "What exactly is blocked?", a: "Known VPN desktop clients, downloads of VPN installers, and known VPN and proxy browser extensions." },
-      { q: "Will it block our company VPN?", a: "Talk to us during the demo about allowing a company-approved VPN for your setup." },
+      { q: "What exactly is blocked?", a: "Known VPN desktop clients and downloads of VPN installers are blocked. Known VPN and proxy browser extensions are detected and reported." },
+      { q: "Will it block our company VPN?", a: "It can, because some VPN apps are used by companies too. An admin can add an alert-only rule for your approved VPN app, which replaces the default block for the people it covers." },
     ],
   },
   "malware-scanning": {
@@ -304,7 +305,7 @@ export const moduleExtras: Record<ModuleSlug, ModuleExtra> = {
       { title: "Onboard with confidence", body: "Check new devices meet your baseline as soon as they enroll." },
     ],
     faqs: [
-      { q: "What does Aavishield check?", a: "Disk encryption (FileVault, BitLocker, LUKS), OS firewall, operating system patch level, and antivirus presence." },
+      { q: "What does Aavishield check?", a: "Disk encryption (FileVault, BitLocker, LUKS), OS firewall, screen lock, operating system updates and antivirus on macOS and Windows. Linux devices are checked for disk encryption and firewall." },
       { q: "How often are devices checked?", a: "Continuously. The agent reports posture regularly so the console reflects the current state." },
       { q: "Does it fix problems automatically?", a: "It highlights non-compliant devices and what needs fixing, so IT can follow up." },
     ],

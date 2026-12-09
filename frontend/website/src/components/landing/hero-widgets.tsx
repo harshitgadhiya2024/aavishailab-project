@@ -258,9 +258,9 @@ export function ConsolidateHero() {
 
 /* FAQ: a question types itself, then the answer appears. */
 const QA = [
-  { q: "Can employees get around it with a VPN?", a: "No. Known VPN clients, installers and proxy extensions are blocked by default on every device." },
+  { q: "Can employees get around it with a VPN?", a: "Known VPN apps and VPN installer downloads are blocked by default on every enrolled device, and known VPN browser extensions are flagged in the console." },
   { q: "Do we need a VPN or appliance?", a: "No. Enforcement happens on the device, so it works on any network." },
-  { q: "Which systems are supported?", a: "macOS, Windows and Linux, with the same agent and the same policy on all three." },
+  { q: "Which systems are supported?", a: "macOS, Windows and Linux, with the same agent and the same policy on all three. On Linux, secure (HTTPS) websites aren't inspected yet, so the branded block page and download scanning are on macOS and Windows, and Linux devices run fewer posture checks." },
 ];
 
 export function FaqHero() {

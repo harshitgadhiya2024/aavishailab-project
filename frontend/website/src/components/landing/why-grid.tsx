@@ -181,7 +181,7 @@ function DownloadWidget() {
 /* 05: each VPN is struck out in turn as its Blocked stamp lands. */
 export function VpnWidget() {
   const { ref, t } = useTimeline(50, 49);
-  const vpns = ["NordVPN.app", "protonvpn-setup.exe", "Hola extension"];
+  const vpns = ["NordVPN.app", "protonvpn-setup.exe", "Surfshark.app"];
   return (
     <ul ref={ref as React.Ref<HTMLUListElement>} className={widget}>
       {vpns.map((v, i) => {

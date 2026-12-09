@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next";
 import { listPosts } from "@/lib/cms";
 import { modules } from "@/lib/content";
+import { learnPages } from "@/lib/learn";
 import { legalPages } from "@/lib/legal";
 import { moduleShots } from "@/lib/module-shots";
 import { SITE_URL } from "@/lib/seo";
@@ -35,6 +36,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     entry("/faq", 0.6),
     { ...entry("/knowledge-hub", 0.8), changeFrequency: "weekly" as const },
     { ...entry("/blog", 0.7), changeFrequency: "weekly" as const },
+    entry("/learn", 0.7),
+    ...learnPages.map((l) => ({ ...entry(`/learn/${l.slug}`, 0.75), lastModified: new Date(l.updated) })),
     ...guides.map((g) => post(`/knowledge-hub/${g.slug}`, g, 0.7)),
     ...blog.map((b) => post(`/blog/${b.slug}`, b, 0.6)),
     entry("/company", 0.6),
