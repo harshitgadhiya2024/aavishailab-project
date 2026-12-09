@@ -320,11 +320,55 @@ func extractDomainFromURL(raw string) string {
 }
 
 func (h *SWGHandler) evaluateURL(orgID, domain, category string) gin.H {
+	// A rule on a domain covers its subdomains, so check the host itself and
+	// then each parent domain (cdn.instagram.com -> instagram.com), exactly as
+	// the agent's policy cache does (endpoint-agent policy_cache.rs check).
+	// Without this walk the tester reported "allow" for any non-www subdomain
+	// the agent in fact blocks, so the admin's preview disagreed with real
+	// enforcement. Single-label parents are skipped so a rule never matches a
+	// whole TLD.
+	var policies []models.Policy
+	h.db.Where("org_id = ? AND enabled = true", orgID).
+		Order("priority ASC").
+		Find(&policies)
+
+	for _, cand := range policyDomainCandidates(domain) {
+		if res := h.matchDomainRules(orgID, cand, policies); res != nil {
+			return res
+		}
+	}
+
+	return gin.H{"action": "allow", "reason": "no matching rule"}
+}
+
+// policyDomainCandidates returns the host and each of its parent domains, most
+// specific first, mirroring the agent's PolicyCache::check. Single-label
+// parents (a bare TLD) are dropped so a rule can never match a whole TLD.
+func policyDomainCandidates(domain string) []string {
+	domain = strings.TrimPrefix(strings.ToLower(strings.TrimSpace(domain)), "www.")
+	if domain == "" {
+		return nil
+	}
+	cands := []string{domain}
+	parts := strings.Split(domain, ".")
+	for i := 1; i < len(parts); i++ {
+		parent := strings.Join(parts[i:], ".")
+		if !strings.Contains(parent, ".") {
+			continue // never match a whole TLD
+		}
+		cands = append(cands, parent)
+	}
+	return cands
+}
+
+// matchDomainRules evaluates one exact domain against the org's domain rules
+// and policies, returning nil when nothing matches. The caller walks parent
+// domains, so this must not itself do suffix matching.
+func (h *SWGHandler) matchDomainRules(orgID, domain string, policies []models.Policy) gin.H {
 	var rule models.DomainRule
 	err := h.db.Where("(org_id = ? OR org_id IS NULL) AND domain = ? AND enabled = true", orgID, domain).
 		Order("org_id DESC NULLS LAST").
 		First(&rule).Error
-
 	if err == nil {
 		return gin.H{
 			"action":   rule.Action,
@@ -333,11 +377,6 @@ func (h *SWGHandler) evaluateURL(orgID, domain, category string) gin.H {
 			"rule_id":  rule.ID,
 		}
 	}
-
-	var policies []models.Policy
-	h.db.Where("org_id = ? AND enabled = true", orgID).
-		Order("priority ASC").
-		Find(&policies)
 
 	for _, p := range policies {
 		// A category policy lists slugs like "dating", not domains. The tester
@@ -361,7 +400,7 @@ func (h *SWGHandler) evaluateURL(orgID, domain, category string) gin.H {
 		// Check explicit URL/domain lists in policy rules
 		if urls, ok := p.Rules["urls"].([]any); ok {
 			for _, u := range urls {
-				if strings.EqualFold(domain, strings.TrimSpace(u.(string))) {
+				if s, ok := u.(string); ok && strings.EqualFold(domain, strings.TrimSpace(s)) {
 					return gin.H{
 						"action":      p.Action,
 						"policy_id":   p.ID,
@@ -373,7 +412,7 @@ func (h *SWGHandler) evaluateURL(orgID, domain, category string) gin.H {
 		}
 		if domains, ok := p.Rules["domains"].([]any); ok {
 			for _, d := range domains {
-				if strings.EqualFold(domain, strings.TrimSpace(d.(string))) {
+				if s, ok := d.(string); ok && strings.EqualFold(domain, strings.TrimSpace(s)) {
 					return gin.H{
 						"action":      p.Action,
 						"policy_id":   p.ID,
@@ -385,5 +424,5 @@ func (h *SWGHandler) evaluateURL(orgID, domain, category string) gin.H {
 		}
 	}
 
-	return gin.H{"action": "allow", "reason": "no matching rule"}
+	return nil
 }
