@@ -109,6 +109,63 @@ type sessionOut struct {
 	Screenshots []screenshotOut `json:"screenshots"`
 }
 
+// assembleSessions attaches each session its screenshots and, crucially,
+// rescues screenshots whose session wasn't returned by the window query.
+//
+// The window query keeps only sessions still active during the day (see
+// ActiveAfter). But the agent can keep tagging today's captures with a session
+// that ended yesterday, so those screenshots carry a non-nil session_id that
+// matches no window session. Without a rescue they are neither in a session nor
+// an orphan: they are counted in totals yet never render in the gallery.
+//
+// lookupSessions fetches sessions by id (ignoring the day window). Any session
+// that still can't be found — e.g. deleted — has its screenshots fall through
+// to orphans so they render instead of silently vanishing.
+func assembleSessions(
+	bySession map[uuid.UUID][]screenshotOut,
+	orphans []screenshotOut,
+	windowSessions []models.WorkSession,
+	lookupSessions func(ids []uuid.UUID) ([]models.WorkSession, error),
+) ([]sessionOut, []screenshotOut, error) {
+	out := make([]sessionOut, 0, len(windowSessions))
+	covered := map[uuid.UUID]bool{}
+	appendSession := func(ws models.WorkSession) {
+		// A session with no screenshots in this window must still carry an
+		// array: the dashboards read session.screenshots.length.
+		shots := bySession[ws.ID]
+		if shots == nil {
+			shots = []screenshotOut{}
+		}
+		out = append(out, sessionOut{WorkSession: ws, Screenshots: shots})
+		covered[ws.ID] = true
+	}
+	for i := range windowSessions {
+		appendSession(windowSessions[i])
+	}
+
+	var missingIDs []uuid.UUID
+	for sid := range bySession {
+		if !covered[sid] {
+			missingIDs = append(missingIDs, sid)
+		}
+	}
+	if len(missingIDs) > 0 {
+		extra, err := lookupSessions(missingIDs)
+		if err != nil {
+			return nil, nil, err
+		}
+		for i := range extra {
+			appendSession(extra[i])
+		}
+		for _, sid := range missingIDs {
+			if !covered[sid] {
+				orphans = append(orphans, bySession[sid]...)
+			}
+		}
+	}
+	return out, orphans, nil
+}
+
 // timelineSegment is one coloured run on the activity bar.
 type timelineSegment struct {
 	Start time.Time `json:"start"`
@@ -216,15 +273,12 @@ func screenshotDay(c *gin.Context, orgID, employeeID uuid.UUID) (gin.H, bool) {
 		return nil, false
 	}
 
-	out := make([]sessionOut, 0, len(sessions))
-	for i := range sessions {
-		// A session with no screenshots in this window must still carry an
-		// array: the dashboards read session.screenshots.length.
-		shots := bySession[sessions[i].ID]
-		if shots == nil {
-			shots = []screenshotOut{}
-		}
-		out = append(out, sessionOut{WorkSession: sessions[i], Screenshots: shots})
+	out, orphans, err := assembleSessions(bySession, orphans, sessions, func(ids []uuid.UUID) ([]models.WorkSession, error) {
+		return st.FindSessions(ctx, dataplane.SessionQuery{OrgID: orgID, IDs: ids})
+	})
+	if err != nil {
+		respondStoreError(c, err)
+		return nil, false
 	}
 
 	// Day totals + timeline from all of the day's screenshots.
