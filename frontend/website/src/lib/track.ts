@@ -14,6 +14,15 @@ const LANDING_KEY = "aavishield-landing";
 
 type Params = Record<string, string | number | undefined>;
 
+// Map our conversion events to Meta pixel standard events, so Facebook/Instagram
+// ads can optimise for them. fbq exists only after the visitor accepts cookies
+// (the pixel is consent-gated in analytics.tsx), so without consent this is a
+// no-op and sets no cookie. cta_click is left out on purpose: too noisy for ads.
+const META_EVENTS: Record<string, string> = {
+  waitlist_signup: "Lead",
+  demo_request: "Contact",
+};
+
 export function hasConsent(): boolean {
   try {
     return localStorage.getItem(CONSENT_KEY) === "granted";
@@ -27,6 +36,8 @@ export function track(event: string, params: Params = {}) {
   try {
     window.gtag?.("event", event, params);
     (window.dataLayer = window.dataLayer || []).push({ event, ...params });
+    const metaEvent = META_EVENTS[event];
+    if (metaEvent) window.fbq?.("track", metaEvent);
   } catch {
     /* analytics must never break the page */
   }
