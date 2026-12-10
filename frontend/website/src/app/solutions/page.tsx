@@ -24,7 +24,7 @@ import { industries, solutionsList } from "@/lib/solutions";
 export const metadata: Metadata = {
   title: "Endpoint Security Solutions by Problem",
   description:
-    "Remote work, insider risk, audits, shadow IT, VPN bypass, phishing and productivity: see how one Aavishield endpoint agent solves each problem.",
+    "Remote work, insider risk, audits, risky apps, VPN bypass, phishing and productivity: see how one Aavishield endpoint agent solves each problem.",
   alternates: { canonical: "/solutions" },
   openGraph: { url: "/solutions" },
 };

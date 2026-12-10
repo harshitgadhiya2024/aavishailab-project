@@ -213,10 +213,10 @@ export const solutionsList: Solution[] = [
   },
   {
     slug: "shadow-it",
-    name: "Shadow IT and risky apps",
+    name: "Risky and unapproved apps",
     icon: "squares",
     menu: "Unapproved remote-access, torrent and file-sharing apps",
-    eyebrow: "Problem 04 · Shadow IT",
+    eyebrow: "Problem 04 · Risky apps",
     headline: "Find the apps nobody approved, then switch them off.",
     accent: ["switch", "off."],
     intro:
@@ -262,9 +262,9 @@ export const solutionsList: Solution[] = [
       { q: "Does it work on Linux?", a: "Yes. The same rules apply on macOS, Windows and Linux." },
       { q: "Can I block browser extensions?", a: "Known VPN and proxy extensions are blocked by VPN control, and extension activity is reported to the console." },
     ],
-    seoTitle: "Shadow IT Discovery and Application Blocking",
+    seoTitle: "Application Inventory and App Blocking",
     description: "Inventory every installed app on macOS, Windows and Linux, and block remote-access, torrent and file-sharing tools with Aavishield application control.",
-    keywords: ["shadow IT", "block AnyDesk", "application blocking", "software inventory", "unauthorized software"],
+    keywords: ["block AnyDesk", "application blocking", "software inventory", "unauthorized software", "unapproved apps"],
   },
   {
     slug: "vpn-and-proxy-bypass",
