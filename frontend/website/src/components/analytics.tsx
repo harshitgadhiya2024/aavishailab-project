@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import Script from "next/script";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { CONSENT_KEY, rememberLanding, trackCtaClicks } from "@/lib/track";
 
 // Google Analytics 4 with consent mode. Until a visitor accepts, analytics
@@ -18,6 +19,10 @@ const GTM_ID = (process.env.NEXT_PUBLIC_GTM_ID || "GTM-M53JHKKJ").trim();
 // is set, and even then loaded only after the visitor accepts: unlike GA it
 // has no cookieless mode worth running without consent.
 const CLARITY_ID = (process.env.NEXT_PUBLIC_CLARITY_ID ?? "").trim();
+// Meta (Facebook) pixel, for measuring Instagram/Facebook ad conversions.
+// Advertising cookies (_fbp/_fbc), so like Clarity and GTM it loads only after
+// the visitor accepts. Dataset "Aavishield Website" in Events Manager.
+const META_PIXEL_ID = (process.env.NEXT_PUBLIC_META_PIXEL_ID || "29951362974481821").trim();
 const OPEN_EVENT = "aavishield:cookie-settings";
 
 type Choice = "granted" | "denied";
@@ -26,6 +31,7 @@ declare global {
   interface Window {
     gtag?: (...args: unknown[]) => void;
     clarity?: (...args: unknown[]) => void;
+    fbq?: (...args: unknown[]) => void;
     dataLayer?: unknown[];
   }
 }
@@ -45,15 +51,29 @@ var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+
 j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
 })(window,document,'script','dataLayer',${JSON.stringify(id)});`;
 
+// Meta's standard pixel loader. Fires the first PageView on load; later
+// client-side navigations are tracked by the usePathname effect below.
+const metaPixelScript = (id: string) => `
+!function(f,b,e,v,n,t,s)
+{if(f.fbq)return;n=f.fbq=function(){n.callMethod?
+n.callMethod.apply(n,arguments):n.queue.push(arguments)};
+if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
+n.queue=[];t=b.createElement(e);t.async=!0;
+t.src=v;s=b.getElementsByTagName(e)[0];
+s.parentNode.insertBefore(t,s)}(window, document,'script',
+'https://connect.facebook.net/en_US/fbevents.js');
+fbq('init', ${JSON.stringify(id)});
+fbq('track', 'PageView');`;
+
 // Consent mode stops new cookies, but ones set while consent was given stay
-// until they expire. On withdrawal, remove Google's (_ga*, _gcl*) for this
-// host and the parent domain (GA sets them on ".aavishield.com").
+// until they expire. On withdrawal, remove Google's (_ga*, _gcl*) and Meta's
+// (_fbp, _fbc) for this host and the parent domain (set on ".aavishield.com").
 function clearTrackingCookies() {
   const host = window.location.hostname;
   const parent = host.split(".").slice(-2).join(".");
   for (const c of document.cookie.split(";")) {
     const name = c.split("=")[0].trim();
-    if (!/^(_ga|_gcl|_gid)/.test(name)) continue;
+    if (!/^(_ga|_gcl|_gid|_fbp|_fbc)/.test(name)) continue;
     for (const domain of ["", `; domain=${host}`, `; domain=.${parent}`]) {
       document.cookie = `${name}=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/${domain}`;
     }
@@ -98,6 +118,19 @@ export function Analytics() {
     };
   }, []);
 
+  // Meta pixel PageView on client-side navigation. The loader fires the first
+  // PageView itself, so skip the mount run to avoid counting the landing twice.
+  const pathname = usePathname();
+  const firstPixelRun = useRef(true);
+  useEffect(() => {
+    if (consent !== "granted") return;
+    if (firstPixelRun.current) {
+      firstPixelRun.current = false;
+      return;
+    }
+    window.fbq?.("track", "PageView");
+  }, [pathname, consent]);
+
   if (process.env.NODE_ENV !== "production") return null;
 
   function choose(choice: Choice) {
@@ -130,6 +163,10 @@ export function Analytics() {
       {GTM_ID && consent === "granted" && (
         // Google Tag Manager for ad platform tags; it shares GA's dataLayer and consent state.
         <Script id="gtm-init" strategy="afterInteractive" dangerouslySetInnerHTML={{ __html: gtmScript(GTM_ID) }} />
+      )}
+      {META_PIXEL_ID && consent === "granted" && (
+        // Meta pixel for Facebook/Instagram ad measurement; advertising cookies, consent-gated.
+        <Script id="meta-pixel-init" strategy="afterInteractive" dangerouslySetInnerHTML={{ __html: metaPixelScript(META_PIXEL_ID) }} />
       )}
       {open && (
         <div
