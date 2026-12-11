@@ -293,6 +293,43 @@ unchanged.
    are blocked.
 5. Start an app blocked by Application Control. **Expected:** it is blocked.
 
+### 11. SSL inspection broke Cloudflare / bot-challenge sign-ins
+- [ ] Tested on Windows — date / Windows version / result:
+
+**Needs Windows ≥ next build** · fixed 2026-12-11
+
+Sites behind a Cloudflare "Verify you are human" (Turnstile) check — the
+Cloudflare dashboard sign-up/login among them — could not be passed. The
+challenge is scored partly on the TLS fingerprint the edge sees; under SSL
+inspection that is the agent's upstream fingerprint, not the browser's, so
+Cloudflare answered every attempt with a managed challenge (`cf-mitigated:
+challenge`, a 403 "Request failed: Forbidden") that could never be cleared.
+The page still loaded (the browser trusts our CA), so fix 8's pinning
+detection never triggered — the failure is at the application layer, not the
+handshake.
+
+Two changes, both in the agent (extends fixes 8 and 9):
+
+- The dedicated bot-challenge hosts `challenges.cloudflare.com` and
+  `*.hcaptcha.com` are now in a built-in never-inspect list. They carry only
+  fingerprinting scripts and tokens, never uploads, so inspecting them scans
+  nothing — and interception makes their challenge unsolvable.
+- When any inspected response carries `cf-mitigated: challenge`, the agent
+  treats it like a refusal: it passes that host through for 24 hours and
+  reports it (`mitm-refusal`, reason `bot_challenge`), so the browser's **next
+  attempt reaches the site directly and succeeds**, and the fleet learns it
+  centrally (fix 9's pipeline, unchanged). A plain upstream 403 and our own
+  block pages never carry that header, so they do not trip it.
+
+- [ ] On Windows with SSL Inspection on, open the Cloudflare dashboard
+  (`dash.cloudflare.com`) and sign in. **Expected:** the first attempt may
+  show the challenge, the next attempt signs in; the dashboard shows an "SSL
+  inspection bypassed automatically" event for `cloudflare.com`.
+- [ ] Open any site behind a Cloudflare Turnstile widget. **Expected:** the
+  "Verify you are human" check completes instead of looping.
+- [ ] Confirm ordinary inspected sites still show the block page when blocked
+  and are still inspected (a plain 403 must not cause a bypass).
+
 ### Earlier fixes (2026-09-29 → 09-30)
 - [ ] Run the full Windows checklist in [platform-verification.md](platform-verification.md#windows--not-yet-tested):
   - Web Gateway;
