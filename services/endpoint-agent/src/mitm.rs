@@ -156,6 +156,9 @@ impl MitmEngine {
         if self.refused_recently(&host) {
             return false;
         }
+        if builtin_challenge_bypass(&host) {
+            return false;
+        }
         let state = self.state.read().await;
         if !state.enabled {
             return false;
@@ -297,6 +300,36 @@ fn normalize(host: &str) -> String {
     host.strip_prefix("www.").map(str::to_string).unwrap_or(host)
 }
 
+/// Hosts that exist only to run bot/abuse challenges — Cloudflare Turnstile
+/// and hCaptcha. They serve fingerprinting scripts and short-lived tokens,
+/// never user uploads, so inspecting them scans nothing of value. And a
+/// managed challenge is scored partly on the TLS fingerprint the edge sees:
+/// our upstream leg presents a proxy's fingerprint, not the browser's, so
+/// every challenge these hosts issue becomes unsolvable and the sign-in or
+/// page that embeds them hangs — the exact failure behind "Verify you are
+/// human" loops and Cloudflare's "Request failed: Forbidden". There is no
+/// case for ever terminating TLS to them, so they are always passed through.
+///
+/// Cloudflare-protected *sites* (dash.cloudflare.com and the millions of
+/// ordinary domains behind Cloudflare) are deliberately NOT listed: they
+/// carry real traffic worth inspecting, and are only passed through once one
+/// actually answers inspected traffic with a challenge — see
+/// `tls_proxy::is_bot_challenge`, which then calls `learn_refused` so the
+/// next attempt reaches the site directly.
+const BUILTIN_CHALLENGE_BYPASS: &[&str] = &["challenges.cloudflare.com", "*.hcaptcha.com"];
+
+/// Exact or `*.`-wildcard match against [`BUILTIN_CHALLENGE_BYPASS`]. A
+/// wildcard entry matches the apex too (`*.hcaptcha.com` matches
+/// `hcaptcha.com` and `newassets.hcaptcha.com`) but not a lookalike suffix
+/// (`evilhcaptcha.com`). `host` is expected already normalized (lowercased,
+/// `www.` stripped), as `should_intercept` passes it.
+fn builtin_challenge_bypass(host: &str) -> bool {
+    BUILTIN_CHALLENGE_BYPASS.iter().any(|entry| match entry.strip_prefix("*.") {
+        Some(suffix) => host == suffix || host.ends_with(&format!(".{suffix}")),
+        None => host == *entry,
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -397,6 +430,22 @@ mod tests {
             s.bypass.insert("example.com".to_string());
         }
         assert!(!e.should_intercept("api.example.com").await);
+    }
+
+    /// Dedicated bot-challenge hosts (Turnstile, hCaptcha) are never
+    /// inspected, even with inspection on and nothing in the org bypass list,
+    /// because interception makes their challenges unsolvable.
+    #[tokio::test]
+    async fn test_builtin_challenge_hosts_are_never_intercepted() {
+        let e = engine(true);
+        e.state.write().await.enabled = true;
+        assert!(!e.should_intercept("challenges.cloudflare.com").await);
+        assert!(!e.should_intercept("hcaptcha.com").await); // apex via *.hcaptcha.com
+        assert!(!e.should_intercept("newassets.hcaptcha.com").await);
+        // A Cloudflare-protected *site* is still inspected until it challenges.
+        assert!(e.should_intercept("dash.cloudflare.com").await);
+        // A lookalike suffix must not be swept in by the wildcard.
+        assert!(e.should_intercept("evilhcaptcha.com").await);
     }
 
     #[tokio::test]

@@ -261,6 +261,19 @@ fn client_refused(e: &std::io::Error) -> bool {
     }
 }
 
+/// Whether an upstream response is a bot/abuse *challenge* the origin
+/// issued, as opposed to an ordinary 403. Cloudflare marks every managed or
+/// interactive challenge — including Turnstile — with `cf-mitigated:
+/// challenge`; under SSL inspection that challenge is scored against our
+/// upstream TLS fingerprint (a proxy's, not the browser's) and so can never
+/// be cleared, which is why Cloudflare sign-ins fail only while inspection
+/// is on. Our own block pages are built locally and never carry this header,
+/// and a plain upstream 403 (a real "forbidden") does not either, so neither
+/// trips this.
+fn is_bot_challenge(parts: &hyper::http::response::Parts) -> bool {
+    parts.headers.get("cf-mitigated").and_then(|v| v.to_str().ok()).is_some_and(|v| v.eq_ignore_ascii_case("challenge"))
+}
+
 /// Relays a WebSocket (or any HTTP/1.1 Upgrade) through the inspected
 /// connection: the request goes upstream on a connection of its own, and
 /// once both sides have switched protocols the two streams are joined.
@@ -438,6 +451,21 @@ async fn relay_one(
     // Downloads stream to the browser while they are scanned — see
     // scan::screen_download.
     let (resp_parts, resp_body) = resp.into_parts();
+
+    // A server that answers inspected traffic with a bot challenge it scores
+    // against our upstream TLS fingerprint has, in effect, refused inspection
+    // — the challenge can never be solved while we sit in the middle, so the
+    // sign-in loops (Cloudflare's "Verify you are human" / "Request failed:
+    // Forbidden"). Pass the host through from now on, exactly as for a client
+    // that refused our certificate: this challenge response is still relayed,
+    // but the challenge response closes the connection, so the browser's next
+    // attempt opens a fresh tunnel that bypasses us and reaches the server
+    // directly — the second try succeeds. learn_refused also reports it, so
+    // the fleet learns the host centrally.
+    if is_bot_challenge(&resp_parts) && deps.mitm.learn_refused(&host, "bot_challenge") {
+        tracing::warn!(%host, "server issued a bot challenge that cannot be solved under SSL inspection — passing its traffic through uninspected for 24 hours; the next attempt reaches the server directly");
+    }
+
     let body = match crate::scan::screen_download(&deps, &host, &path, &parts, &resp_parts, resp_body).await {
         Screened::Relay(body) => body,
         Screened::Block(verdict) => {
@@ -466,5 +494,23 @@ mod tests {
         // An embedded frame navigates, but it's the page's part, not the
         // person opening a site.
         assert!(!is_page_request(iframe));
+    }
+
+    #[test]
+    fn bot_challenge_is_detected_only_on_a_cf_mitigated_challenge() {
+        let parts = |headers: &[(&str, &str)]| {
+            let mut b = Response::builder().status(StatusCode::FORBIDDEN);
+            for (k, v) in headers {
+                b = b.header(*k, *v);
+            }
+            b.body(()).unwrap().into_parts().0
+        };
+        assert!(is_bot_challenge(&parts(&[("cf-mitigated", "challenge")])));
+        assert!(is_bot_challenge(&parts(&[("cf-mitigated", "Challenge"), ("server", "cloudflare")])), "value is matched case-insensitively");
+        // An ordinary 403 from a Cloudflare origin is not a challenge.
+        assert!(!is_bot_challenge(&parts(&[("server", "cloudflare")])));
+        // A hard block (a different cf-mitigated value) is not an interactive
+        // challenge we could clear by passing through, so it must not trip.
+        assert!(!is_bot_challenge(&parts(&[("cf-mitigated", "block")])));
     }
 }
