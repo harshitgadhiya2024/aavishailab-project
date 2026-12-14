@@ -103,14 +103,21 @@ jobs:
         with: { distribution: temurin, java-version: "17" }
       - name: Fetch CodeSignTool
         if: env.ESIGNER_USERNAME != ''
-        shell: bash
+        shell: pwsh
         run: |
-          set -euo pipefail
-          curl -sSfL -o "$RUNNER_TEMP/cst.zip" \
-            https://github.com/SSLcom/CodeSignTool/releases/download/v1.3.2/CodeSignTool-v1.3.2.zip
-          echo "f14b1e1ef14bfa1fd00279c363aab0debbf5dcfba0e4bcdce5d22bb771de0e3a  $RUNNER_TEMP/cst.zip" | sha256sum --check --strict
-          unzip -q "$RUNNER_TEMP/cst.zip" -d "$RUNNER_TEMP/CodeSignTool"
-          echo "CODESIGNTOOL_DIR=$RUNNER_TEMP\\CodeSignTool" >> "$GITHUB_ENV"
+          # Extract with PowerShell's native Expand-Archive. windows-latest no
+          # longer ships `unzip`, and the `tar` on bash PATH is MSYS2 GNU tar,
+          # which cannot read zip archives ("This does not look like a tar
+          # archive"). Expand-Archive handles zips and Windows paths cleanly.
+          $ErrorActionPreference = 'Stop'
+          $zip  = "$env:RUNNER_TEMP\cst.zip"
+          $dest = "$env:RUNNER_TEMP\CodeSignTool"
+          Invoke-WebRequest -Uri 'https://github.com/SSLcom/CodeSignTool/releases/download/v1.3.2/CodeSignTool-v1.3.2.zip' -OutFile $zip
+          $want = 'f14b1e1ef14bfa1fd00279c363aab0debbf5dcfba0e4bcdce5d22bb771de0e3a'
+          $got  = (Get-FileHash -Algorithm SHA256 $zip).Hash.ToLower()
+          if ($got -ne $want) { throw "CodeSignTool checksum mismatch: got $got, want $want" }
+          Expand-Archive -Path $zip -DestinationPath $dest -Force
+          "CODESIGNTOOL_DIR=$dest" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
 
       - name: Build .msi
         env:
