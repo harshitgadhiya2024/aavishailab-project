@@ -109,7 +109,11 @@ jobs:
           curl -sSfL -o "$RUNNER_TEMP/cst.zip" \
             https://github.com/SSLcom/CodeSignTool/releases/download/v1.3.2/CodeSignTool-v1.3.2.zip
           echo "f14b1e1ef14bfa1fd00279c363aab0debbf5dcfba0e4bcdce5d22bb771de0e3a  $RUNNER_TEMP/cst.zip" | sha256sum --check --strict
-          unzip -q "$RUNNER_TEMP/cst.zip" -d "$RUNNER_TEMP/CodeSignTool"
+          # bsdtar, not unzip: the windows-latest image ships tar (which
+          # extracts zips) but no longer ships unzip, so `unzip` failed with
+          # "command not found" (exit 127). tar -C needs the dir to exist.
+          mkdir -p "$RUNNER_TEMP/CodeSignTool"
+          tar -xf "$RUNNER_TEMP/cst.zip" -C "$RUNNER_TEMP/CodeSignTool"
           echo "CODESIGNTOOL_DIR=$RUNNER_TEMP\\CodeSignTool" >> "$GITHUB_ENV"
 
       - name: Build .msi
