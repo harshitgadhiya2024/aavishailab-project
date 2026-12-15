@@ -6,7 +6,7 @@ import { CtaBand } from "@/components/cta-band";
 import { Label } from "@/components/landing/grid";
 import { CTA, trialHref } from "@/lib/content";
 import { BASE, categoryId, formatDate, type Post, type PostSummary } from "@/lib/cms";
-import { outline, parseMarkdown } from "@/lib/markdown";
+import { outline, parseMarkdown, questionAnswers } from "@/lib/markdown";
 import { AUTHOR_NAME, JsonLd, SITE_URL, authorLd, breadcrumbLd } from "@/lib/seo";
 import { Cover, PostCard } from "./post-card";
 import { Prose } from "./prose";
@@ -26,6 +26,7 @@ export function ArticleView({ post, related, siblings = [] }: { post: Post; rela
   const path = `${base}/${post.slug}`;
   const blocks = parseMarkdown(post.body);
   const toc = outline(blocks);
+  const faq = questionAnswers(blocks);
   const isGuide = post.kind === "guide";
   const updated = post.updated_at && post.updated_at.slice(0, 10) !== post.published_at?.slice(0, 10) ? post.updated_at : null;
 
@@ -57,6 +58,18 @@ export function ArticleView({ post, related, siblings = [] }: { post: Post; rela
           image: post.cover_image ? (post.cover_image.startsWith("/") ? `${SITE_URL}${post.cover_image}` : post.cover_image) : `${SITE_URL}/opengraph-image`,
         }}
       />
+      {/* Articles written as questions ("How does X work?") also describe
+          themselves as an FAQ, so search and AI tools can lift the answers. */}
+      {faq.length >= 2 && (
+        <JsonLd
+          data={{
+            "@context": "https://schema.org",
+            "@type": "FAQPage",
+            url: `${SITE_URL}${path}`,
+            mainEntity: faq.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })),
+          }}
+        />
+      )}
 
       {/* Header */}
       <header className="grid-band px-5 pb-12 pt-10 sm:px-8 md:px-12 md:pb-16 md:pt-14">
@@ -69,7 +82,7 @@ export function ArticleView({ post, related, siblings = [] }: { post: Post; rela
             <p className="mt-8 flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[11px] uppercase tracking-[0.08em] text-muted">
               <span className="text-fg">{byline(post.author_name)}</span>
               {post.published_at && <><span aria-hidden>·</span><time dateTime={post.published_at}>{formatDate(post.published_at)}</time></>}
-              {updated && <><span aria-hidden>·</span><span>Updated {formatDate(updated)}</span></>}
+              {updated && <><span aria-hidden>·</span><span>Last updated <time dateTime={updated}>{formatDate(updated)}</time></span></>}
               <span aria-hidden>·</span>
               <span>{post.reading_minutes} min read</span>
             </p>

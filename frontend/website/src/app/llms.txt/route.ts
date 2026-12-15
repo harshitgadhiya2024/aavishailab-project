@@ -3,7 +3,7 @@ import { modules } from "@/lib/content";
 import { learnPages } from "@/lib/learn";
 import { formatPrice, minDevices } from "@/lib/pricing";
 import { getPricing } from "@/lib/pricing-data";
-import { SITE_URL, SOCIAL } from "@/lib/seo";
+import { DISAMBIGUATION, SITE_URL, SOCIAL } from "@/lib/seo";
 import { industries, solutionsList } from "@/lib/solutions";
 
 // llms.txt (https://llmstxt.org): a plain Markdown map of the site for AI
@@ -26,6 +26,8 @@ export async function GET() {
     "# Aavishield",
     "",
     "> Aavishield is endpoint security for companies. One agent on macOS, Windows and Linux enforces web filtering, application control, VPN and proxy blocking, malware scanning and device posture checks, on any network, with every decision recorded in one console. Built by Aavish AI Lab.",
+    "",
+    `Note: ${DISAMBIGUATION}`,
     "",
     "## Product",
     link("Platform overview", "/platform"),

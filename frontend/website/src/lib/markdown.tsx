@@ -139,6 +139,38 @@ export function outline(blocks: Block[]) {
   return blocks.filter((b): b is Extract<Block, { type: "heading" }> => b.type === "heading" && b.level === 2);
 }
 
+/** Inline markdown reduced to the words a reader sees. */
+export function plainText(text: string) {
+  return text
+    .replace(/\[([^\]]+)\]\([^)\s]+\)/g, "$1")
+    .replace(/\*\*([^*]+)\*\*/g, "$1")
+    .replace(/`([^`]+)`/g, "$1")
+    .replace(/(^|\W)[*_]([^*_\s][^*_]*)[*_](?=\W|$)/g, "$1$2")
+    .trim();
+}
+
+/**
+ * Question-and-answer pairs for FAQ structured data: every heading that ends
+ * in "?", answered by the paragraphs and lists under it up to the next
+ * heading. Built only from what the page shows, as Google requires.
+ */
+export function questionAnswers(blocks: Block[]) {
+  const pairs: { q: string; a: string }[] = [];
+  for (let i = 0; i < blocks.length; i++) {
+    const b = blocks[i];
+    if (b.type !== "heading" || !b.text.trim().endsWith("?")) continue;
+    const parts: string[] = [];
+    for (let j = i + 1; j < blocks.length && blocks[j].type !== "heading"; j++) {
+      const n = blocks[j];
+      if (n.type === "paragraph" || n.type === "quote") parts.push(plainText(n.text));
+      else if (n.type === "list") parts.push(n.items.map((it) => plainText(it)).join("; "));
+    }
+    const a = parts.join(" ").trim();
+    if (a) pairs.push({ q: plainText(b.text), a });
+  }
+  return pairs;
+}
+
 /** Only web, mail and on-site links are rendered as links. */
 function safeHref(href: string) {
   return /^(https?:\/\/|mailto:|\/(?!\/)|#)/i.test(href) ? href : null;

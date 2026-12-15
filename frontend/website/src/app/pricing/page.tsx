@@ -11,7 +11,7 @@ import { CtaBand } from "@/components/cta-band";
 import { Reveal } from "@/components/motion/reveal";
 import { PageHero } from "@/components/page-hero";
 import { Section, SectionHead } from "@/components/section";
-import { JsonLd, SITE_URL, breadcrumbLd, faqLd } from "@/lib/seo";
+import { DISAMBIGUATION, JsonLd, SITE_URL, breadcrumbLd, faqLd } from "@/lib/seo";
 import { shots } from "@/lib/shots";
 import { CTA, trialHref } from "@/lib/content";
 
@@ -148,6 +148,7 @@ export default async function PricingPage() {
           name: "Aavishield",
           applicationCategory: "SecurityApplication",
           operatingSystem: "macOS, Windows, Linux",
+          disambiguatingDescription: DISAMBIGUATION,
           offers: offersLd(SITE_URL, plans),
         }}
       />

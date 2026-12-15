@@ -31,6 +31,29 @@ export function generateStaticParams() {
 
 export const dynamicParams = false;
 
+/** Guides and explainers about each control, linked under its FAQ. */
+const READING: Record<ModuleSlug, { href: string; title: string; kind: string }[]> = {
+  "web-gateway": [
+    { href: "/knowledge-hub/web-filtering", title: "Block websites by category or domain", kind: "Guide" },
+    { href: "/learn/what-is-a-secure-web-gateway", title: "What is a secure web gateway?", kind: "Explainer" },
+  ],
+  "application-control": [
+    { href: "/knowledge-hub/block-desktop-applications", title: "Block a desktop application", kind: "Guide" },
+    { href: "/learn/what-is-shadow-it", title: "What is shadow IT?", kind: "Explainer" },
+  ],
+  "vpn-control": [
+    { href: "/knowledge-hub/vpn-and-proxy-blocking", title: "How personal VPN and proxy blocking works", kind: "Guide" },
+    { href: "/learn/how-to-block-personal-vpns-on-work-laptops", title: "How do you block personal VPNs on work laptops?", kind: "Explainer" },
+    { href: "/blog/personal-vpns-bypass-web-filtering", title: "Why personal VPNs quietly break your web filtering", kind: "Blog" },
+  ],
+  "malware-scanning": [{ href: "/knowledge-hub/malware-scanning", title: "How downloads are scanned for malware", kind: "Guide" }],
+  "device-posture": [{ href: "/knowledge-hub/device-posture", title: "Device posture checks", kind: "Guide" }],
+  "activity-monitoring": [
+    { href: "/knowledge-hub/activity-monitoring", title: "Activity monitoring and screenshots", kind: "Guide" },
+    { href: "/knowledge-hub/telling-employees", title: "Telling employees about Aavishield", kind: "Guide" },
+  ],
+};
+
 export async function generateMetadata(props: PageProps<"/platform/[slug]">): Promise<Metadata> {
   const m = getModule((await props.params).slug);
   if (!m) return {};
@@ -234,6 +257,26 @@ export default async function ModulePage(props: PageProps<"/platform/[slug]">) {
           <Faq items={x.faqs} />
         </Reveal>
       </section>
+
+      {/* Further reading: the guides and explainers about this control */}
+      {READING[m.slug].length > 0 && (
+        <section aria-labelledby="reading" className="grid-band px-5 py-16 sm:px-8 md:px-12 md:py-20">
+          <h2 id="reading" className="text-2xl font-normal tracking-tight text-fg">Read more about {m.name}</h2>
+          <ul className="mt-8 grid grid-cols-1 gap-px overflow-hidden rounded-[6px] border border-line bg-line md:grid-cols-3">
+            {READING[m.slug].map((r) => (
+              <li key={r.href} className="bg-bg">
+                <Link href={r.href} className="group flex h-full flex-col p-6 transition-shadow duration-300 hover:shadow-[inset_0_0_0_1px_rgb(255_112_0/0.45)]">
+                  <span className="font-mono text-[11px] uppercase tracking-[0.1em] text-muted">{r.kind}</span>
+                  <span className="mt-3 text-[1.05rem] leading-snug tracking-[-0.015em] text-fg">{r.title}</span>
+                  <span className="mt-5 inline-flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-[0.1em] text-fg group-hover:text-brand-ink">
+                    Read <ArrowUpRight size={12} />
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       {/* Related */}
       <section className="grid-band px-5 py-16 sm:px-8 md:px-12 md:py-24">

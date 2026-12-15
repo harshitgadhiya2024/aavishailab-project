@@ -6,7 +6,7 @@ import { Nav } from "@/components/nav";
 import { SiteChrome } from "@/components/site-chrome";
 import { SiteLoader, loaderGateScript } from "@/components/site-loader";
 import { ThemeProvider } from "@/components/theme-provider";
-import { COMPANY, JsonLd, LAB_ID, SITE_NAME, SITE_URL, SOCIAL } from "@/lib/seo";
+import { COMPANY, DISAMBIGUATION, JsonLd, LAB_ID, SITE_NAME, SITE_URL, SOCIAL } from "@/lib/seo";
 import "./globals.css";
 
 // Type system: Satoshi for display (Fontshare, loaded in <head>), Inter for
@@ -86,6 +86,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
                 logo: `${SITE_URL}/brand/app-icon-512.png`,
                 description:
                   "Aavishield is an endpoint security platform: one agent enforces web filtering, application and VPN control, malware scanning and device posture on macOS, Windows and Linux.",
+                disambiguatingDescription: DISAMBIGUATION,
                 email: "info@aavishield.com",
                 sameAs: SOCIAL.map((s) => s.href),
                 telephone: COMPANY.phone,

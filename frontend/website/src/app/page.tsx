@@ -31,7 +31,7 @@ import { ConsoleShowcase, type ConsoleScreen } from "@/components/landing/consol
 import { Enter } from "@/components/motion/enter";
 import { Reveal, Stagger, StaggerItem } from "@/components/motion/reveal";
 import { CTA, modules, trialHref } from "@/lib/content";
-import { JsonLd, SITE_URL, faqLd } from "@/lib/seo";
+import { DISAMBIGUATION, JsonLd, SITE_URL, faqLd } from "@/lib/seo";
 import { cheapest, formatPrice, offersLd } from "@/lib/pricing";
 import { getPricing } from "@/lib/pricing-data";
 
@@ -125,6 +125,7 @@ export default async function Home() {
           url: SITE_URL,
           screenshot: `${SITE_URL}${shots.overview.src}`,
           description: "Endpoint security agent with web gateway, application control, VPN control, malware scanning, device posture and activity monitoring.",
+          disambiguatingDescription: DISAMBIGUATION,
           featureList: modules.map((m) => m.name),
           offers: offersLd(SITE_URL, plans),
           publisher: { "@id": `${SITE_URL}/#org` },
