@@ -9,7 +9,8 @@ import { DitherField } from "./landing/dither-field";
 import { GridButton } from "./landing/grid-button";
 import { Logo } from "./wordmark";
 
-const SOCIAL_ICONS = { LinkedIn: LinkedinLogo, X: XLogo, Instagram: InstagramLogo } as const;
+// G2 has no Phosphor icon, so it shows as a short text badge instead.
+const SOCIAL_ICONS: Partial<Record<(typeof SOCIAL)[number]["name"], typeof LinkedinLogo>> = { LinkedIn: LinkedinLogo, X: XLogo, Instagram: InstagramLogo };
 
 const columns = [
   { title: "Platform", links: [{ href: "/platform", label: "Overview" }, ...modules.map((m) => ({ href: `/platform/${m.slug}`, label: m.name }))] },
@@ -51,7 +52,7 @@ export function Footer() {
             <p className="mt-4 flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.1em] text-muted">
               <span className="size-1.5 bg-brand" /> Runs on macOS · Windows · Linux
             </p>
-            <ul aria-label="Aavishield on social media" className="mt-5 flex gap-2">
+            <ul aria-label="Aavishield on social media and G2" className="mt-5 flex gap-2">
               {SOCIAL.map((s) => {
                 const Icon = SOCIAL_ICONS[s.name];
                 return (
@@ -63,7 +64,7 @@ export function Footer() {
                       aria-label={`Aavishield on ${s.name}`}
                       className="grid size-9 place-items-center rounded-[6px] border border-line text-fg-2 transition-colors hover:border-brand hover:text-brand-ink"
                     >
-                      <Icon size={17} weight="fill" aria-hidden />
+                      {Icon ? <Icon size={17} weight="fill" aria-hidden /> : <span aria-hidden className="font-mono text-[11px] font-semibold">{s.name}</span>}
                     </a>
                   </li>
                 );

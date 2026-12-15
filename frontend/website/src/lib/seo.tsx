@@ -12,6 +12,7 @@ export const SOCIAL = [
   { name: "LinkedIn", href: "https://www.linkedin.com/company/aavishield/" },
   { name: "X", href: "https://x.com/aavishield" },
   { name: "Instagram", href: "https://www.instagram.com/aavishield/" },
+  { name: "G2", href: "https://www.g2.com/products/aavishield/reviews" },
 ] as const;
 
 /** Renders a JSON-LD block. `<` is escaped so content can't close the script tag. */
