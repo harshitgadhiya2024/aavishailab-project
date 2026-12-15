@@ -10,7 +10,7 @@ import { LinkCards } from "@/components/blocks";
 import { PageHero } from "@/components/page-hero";
 import { Section, SectionHead } from "@/components/section";
 import { categoryId, groupGuides, listPosts } from "@/lib/cms";
-import { JsonLd, SITE_URL, breadcrumbLd } from "@/lib/seo";
+import { JsonLd, SITE_URL, breadcrumbLd, FEED_ALTERNATE } from "@/lib/seo";
 
 // Articles are edited in the superadmin panel; pick up changes every few minutes.
 export const revalidate = 300;
@@ -19,7 +19,7 @@ export const metadata: Metadata = {
   title: "Knowledge Hub: Endpoint Security Guides",
   description:
     "Step-by-step guides for Aavishield: set up your organisation, install the agent, block websites and apps, check device posture, and roll out to your team.",
-  alternates: { canonical: "/knowledge-hub" },
+  alternates: { canonical: "/knowledge-hub", types: FEED_ALTERNATE },
   openGraph: { url: "/knowledge-hub" },
 };
 

@@ -28,6 +28,14 @@ const nextConfig: NextConfig = {
       { source: "/blog/what-your-team-pastes-into-ai-tools", destination: "/blog", permanent: true },
     ];
   },
+  // Markdown copies of articles for AI tools (src/app/md/[kind]/[slug]).
+  async rewrites() {
+    return [
+      { source: "/knowledge-hub/:slug.md", destination: "/md/guide/:slug" },
+      { source: "/blog/:slug.md", destination: "/md/blog/:slug" },
+      { source: "/learn/:slug.md", destination: "/md/learn/:slug" },
+    ];
+  },
   async headers() {
     return [
       {

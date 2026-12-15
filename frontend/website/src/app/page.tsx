@@ -31,7 +31,7 @@ import { ConsoleShowcase, type ConsoleScreen } from "@/components/landing/consol
 import { Enter } from "@/components/motion/enter";
 import { Reveal, Stagger, StaggerItem } from "@/components/motion/reveal";
 import { CTA, modules, trialHref } from "@/lib/content";
-import { DISAMBIGUATION, JsonLd, SITE_URL, faqLd } from "@/lib/seo";
+import { DISAMBIGUATION, FEED_ALTERNATE, JsonLd, SITE_URL, faqLd } from "@/lib/seo";
 import { cheapest, formatPrice, offersLd } from "@/lib/pricing";
 import { getPricing } from "@/lib/pricing-data";
 
@@ -39,7 +39,7 @@ import { getPricing } from "@/lib/pricing-data";
 export const revalidate = 300;
 import { shots } from "@/lib/shots";
 
-export const metadata: Metadata = { alternates: { canonical: "/" } };
+export const metadata: Metadata = { alternates: { canonical: "/", types: FEED_ALTERNATE } };
 
 const coverage = [
   { I: AppleLogo, name: "macOS" },

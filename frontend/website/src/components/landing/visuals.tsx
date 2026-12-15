@@ -28,12 +28,16 @@ import { useEffect, useRef, useState } from "react";
 const EASE = [0.16, 1, 0.3, 1] as const;
 export const POP = { initial: { opacity: 0, scale: 0.9, y: 4 }, animate: { opacity: 1, scale: 1, y: 0 }, exit: { opacity: 0 }, transition: { duration: 0.35, ease: EASE } };
 
-/** A looping tick counter that runs only while `ref` is in view. */
+/**
+ * A looping tick counter that runs only while `ref` is in view. It starts on
+ * `final`, the finished frame, so the server-rendered HTML (what search
+ * engines and AI tools read) shows real values instead of a scene at 0.
+ */
 export function useTimeline(period: number, final: number) {
   const ref = useRef<HTMLDivElement>(null);
   const inView = useInView(ref, { amount: 0.15 });
   const reduce = useReducedMotion();
-  const [t, setT] = useState(0);
+  const [t, setT] = useState(final);
   useEffect(() => {
     if (!inView || reduce) return;
     const id = setInterval(() => setT((v) => (v + 1) % period), 100);
