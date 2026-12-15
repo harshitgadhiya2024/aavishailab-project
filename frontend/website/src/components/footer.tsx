@@ -2,7 +2,7 @@ import { ArrowUpRight, EnvelopeSimple, InstagramLogo, LinkedinLogo, XLogo } from
 import Link from "next/link";
 import { CTA, modules, resources, trialHref } from "@/lib/content";
 import { legalPages } from "@/lib/legal";
-import { SOCIAL } from "@/lib/seo";
+import { COMPANY, SOCIAL } from "@/lib/seo";
 import { CookieSettingsButton } from "./analytics";
 import { industries, solutionsList } from "@/lib/solutions";
 import { DitherField } from "./landing/dither-field";
@@ -92,7 +92,7 @@ export function Footer() {
 
         <div className="flex flex-col gap-4 border-t border-line px-5 py-6 text-xs text-muted sm:px-8 md:flex-row md:items-center md:justify-between md:px-12">
           <p>
-            © {new Date().getFullYear()} Aavishield, made by <a href="https://aavishailab.com" className="text-fg hover:text-brand-ink">Aavish AI Lab</a>. All rights reserved.
+            © {new Date().getFullYear()} Aavishield, made by <a href={COMPANY.url} className="text-fg hover:text-brand-ink">{COMPANY.legalName}</a>, {COMPANY.city}, {COMPANY.country}. All rights reserved.
           </p>
           <ul className="flex flex-wrap gap-x-6 gap-y-2">
             {legalPages.map((l) => (

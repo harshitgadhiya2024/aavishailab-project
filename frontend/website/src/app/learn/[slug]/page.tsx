@@ -11,7 +11,7 @@ import { formatDate } from "@/lib/cms";
 import { CTA, trialHref } from "@/lib/content";
 import { getLearnPage, learnPages } from "@/lib/learn";
 import { outline, parseMarkdown } from "@/lib/markdown";
-import { JsonLd, SITE_URL, breadcrumbLd, faqLd } from "@/lib/seo";
+import { AUTHOR_NAME, JsonLd, SITE_URL, authorLd, breadcrumbLd, faqLd } from "@/lib/seo";
 
 export function generateStaticParams() {
   return learnPages.map((p) => ({ slug: p.slug }));
@@ -58,7 +58,7 @@ export default async function LearnPage(props: PageProps<"/learn/[slug]">) {
           datePublished: p.published,
           dateModified: p.updated,
           keywords: p.keywords.join(", "),
-          author: { "@type": "Organization", name: "Aavishield team", url: SITE_URL },
+          author: authorLd,
           isPartOf: { "@id": `${SITE_URL}/#website` },
           publisher: { "@id": `${SITE_URL}/#org` },
           image: `${SITE_URL}/opengraph-image`,
@@ -76,7 +76,7 @@ export default async function LearnPage(props: PageProps<"/learn/[slug]">) {
             <p className="mt-2 text-[17px] leading-relaxed text-fg">{p.answer}</p>
           </div>
           <p className="mt-8 flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[11px] uppercase tracking-[0.08em] text-muted">
-            <span className="text-fg">Aavishield team</span>
+            <span className="text-fg">{AUTHOR_NAME}</span>
             <span aria-hidden>·</span>
             <time dateTime={p.published}>{formatDate(p.published)}</time>
             {updated && <><span aria-hidden>·</span><span>Updated <time dateTime={updated}>{formatDate(updated)}</time></span></>}

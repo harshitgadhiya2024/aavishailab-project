@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
 import { H1Kicker } from "@/components/landing/grid";
-import { CalendarCheck, ChatCircleText, EnvelopeSimple, Laptop, Lifebuoy, ShieldCheck } from "@phosphor-icons/react/dist/ssr";
+import { CalendarCheck, ChatCircleText, EnvelopeSimple, Laptop, Lifebuoy, Phone, ShieldCheck } from "@phosphor-icons/react/dist/ssr";
 import { CardGrid, FaqSection, FeatureSplit, LinkCards } from "@/components/blocks";
 import { ContactForm } from "@/components/contact-form";
 import { Enter, HeadlineRise } from "@/components/motion/enter";
 import { Reveal } from "@/components/motion/reveal";
 import { Section, SectionHead } from "@/components/section";
 import { SolutionIcon } from "@/components/solution-icon";
-import { JsonLd, breadcrumbLd, faqLd } from "@/lib/seo";
+import { COMPANY, JsonLd, breadcrumbLd, faqLd } from "@/lib/seo";
 import { shots } from "@/lib/shots";
 import { solutionsList } from "@/lib/solutions";
 
@@ -35,7 +35,8 @@ const channels = [
   { I: CalendarCheck, title: "Sales and demos", body: "Use the form on this page. We reply within one working day." },
   { I: Lifebuoy, title: "Customer support", body: "Raise a ticket from the Support menu in your console." },
   { I: ShieldCheck, title: "Security and privacy", body: "Write to info@aavishield.com with the subject 'Security' or 'Privacy'." },
-  { I: EnvelopeSimple, title: "Everything else", body: "info@aavishield.com" },
+  { I: Phone, title: "Phone", body: `${COMPANY.phone} (${COMPANY.legalName}, ${COMPANY.city})` },
+  { I: EnvelopeSimple, title: "Everything else", body: COMPANY.email },
 ];
 
 const faq = [

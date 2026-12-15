@@ -49,3 +49,30 @@ export function breadcrumbLd(trail: { name: string; path: string }[]) {
 export function fitTitle(title: string): string | { absolute: string } {
   return title.includes(SITE_NAME) || title.length + SITE_NAME.length + 3 > 60 ? { absolute: title } : title;
 }
+
+/**
+ * The company behind Aavishield, as registered. Shown on /company and in the
+ * footer, and described once in the site-wide JSON-LD (layout.tsx) as
+ * LAB_ID, which articles reference as their author.
+ */
+export const COMPANY = {
+  name: "Aavish AI Lab",
+  legalName: "Aavish AI Lab LLP",
+  url: "https://aavishailab.com",
+  foundingDate: "2023",
+  city: "Ahmedabad",
+  region: "Gujarat",
+  country: "India",
+  countryCode: "IN",
+  phone: "+91 92134 64461",
+  phoneHref: "tel:+919213464461",
+  email: "info@aavishield.com",
+} as const;
+
+export const LAB_ID = `${SITE_URL}/#aavish-ai-lab`;
+
+/** The byline on guides, posts and /learn pages. */
+export const AUTHOR_NAME = "Aavish AI Lab team";
+
+/** Article author: the company behind Aavishield (see LAB_ID). */
+export const authorLd = { "@type": "Organization", "@id": LAB_ID, name: COMPANY.name, url: COMPANY.url } as const;
