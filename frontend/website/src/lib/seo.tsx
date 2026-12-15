@@ -7,6 +7,13 @@
 export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL ?? "https://aavishield.com").replace(/\/+$/, "");
 export const SITE_NAME = "Aavishield";
 
+/**
+ * Other products share the name (an Ayurvedic supplement is also sold as
+ * "Aavishield"), so the structured data says plainly which one this is.
+ */
+export const DISAMBIGUATION =
+  "Aavishield is endpoint security software for company laptops and desktops, made by Aavish AI Lab LLP in India. It is not related to any health supplement or other product sold under the Aavishield name.";
+
 /** Official profiles: linked in the footer and listed as Organization `sameAs`. */
 export const SOCIAL = [
   { name: "LinkedIn", href: "https://www.linkedin.com/company/aavishield/" },
