@@ -6,7 +6,7 @@ import { Nav } from "@/components/nav";
 import { SiteChrome } from "@/components/site-chrome";
 import { SiteLoader, loaderGateScript } from "@/components/site-loader";
 import { ThemeProvider } from "@/components/theme-provider";
-import { COMPANY, DISAMBIGUATION, JsonLd, LAB_ID, SITE_NAME, SITE_URL, SOCIAL } from "@/lib/seo";
+import { COMPANY, DISAMBIGUATION, FEED_ALTERNATE, JsonLd, LAB_ID, SITE_NAME, SITE_URL, SOCIAL } from "@/lib/seo";
 import "./globals.css";
 
 // Type system: Satoshi for display (Fontshare, loaded in <head>), Inter for
@@ -38,7 +38,7 @@ export const metadata: Metadata = {
   authors: [{ name: "Aavish AI Lab" }],
   creator: "Aavish AI Lab",
   category: "technology",
-  alternates: { canonical: "/" },
+  alternates: { canonical: "/", types: FEED_ALTERNATE },
   openGraph: {
     type: "website",
     siteName: SITE_NAME,
