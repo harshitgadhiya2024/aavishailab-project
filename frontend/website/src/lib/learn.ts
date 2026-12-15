@@ -367,6 +367,166 @@ To close the web route too, add a web policy for the **VPN & Proxy** category, w
       { href: "/acceptable-use-policy", title: "Acceptable use policy", body: "How customers may use Aavishield's monitoring features." },
     ],
   },
+  {
+    slug: "endpoint-security-for-small-business-in-india",
+    title: "Endpoint security for small businesses in India: options and costs",
+    seoTitle: "Small Business Endpoint Security in India: Costs",
+    description:
+      "What a 10 to 50 laptop company in India needs from endpoint security, the main types of tool, and how to budget per device in rupees, with GST.",
+    answer:
+      "Most Indian companies with 10 to 50 laptops need three things: protection from malware, control over which websites and apps are used, and proof that devices are encrypted and patched. Budget per device per year, add 18% GST, and run a 14-day pilot on a few laptops before you buy.",
+    short: "What a 10–50 laptop company needs, and how to budget in rupees.",
+    keywords: ["endpoint security India", "endpoint security for small business India", "endpoint security price India", "antivirus for business India", "endpoint security INR", "web filtering India"],
+    published: "2026-12-15",
+    updated: "2026-12-15",
+    body: `## What does a small company in India actually need?
+
+For a company with 10 to 50 laptops, the risks are usually the same:
+
+- **Malware and ransomware** arriving through downloads and email attachments.
+- **Risky or time-wasting websites,** including gambling, piracy and phishing sites.
+- **Unapproved apps,** such as remote-access tools, torrent clients and personal VPNs that switch off your other protections.
+- **Lost or stolen laptops** with unencrypted disks.
+- **Customer and audit questions** about how devices are secured, which come up more often since the Digital Personal Data Protection Act, 2023.
+
+Most of these laptops now work from home or on mobile hotspots, so the protection has to run on the laptop itself, not only on the office firewall.
+
+## What types of tool are there?
+
+No single product type covers everything. The main ones are:
+
+- **Antivirus and EDR** (for example Microsoft Defender for Business, Seqrite, ESET or Bitdefender): focus on detecting and responding to malware and attacks. EDR adds investigation tools for someone who will watch alerts.
+- **Web filtering and secure web gateways** (for example Cloudflare Gateway or DNSFilter): control which websites can be opened, often through DNS.
+- **Device management, or MDM** (for example Microsoft Intune or Jamf): enrol devices, push settings and apps, and lock or wipe a lost laptop.
+- **Endpoint policy tools** such as Aavishield: one agent that filters the web, blocks apps and personal VPNs, scans downloads and checks device health, managed from one console.
+
+Many companies combine two of these, for example Microsoft Defender with a policy tool, or an MDM with a web filter.
+
+## How much should you budget per laptop?
+
+Business endpoint security is sold either **per device** or **per user**, usually as a yearly subscription. Three things change the real cost:
+
+1. **Per device or per user.** A per-user licence can cover several devices for the same person. A per-device price is simpler if every employee has one laptop.
+2. **GST.** Prices in India are usually quoted before 18% GST. Add it when you compare.
+3. **Minimums and bundles.** Some products have a minimum number of licences, or are only sold inside a larger bundle.
+
+Check each vendor's current price page or ask a partner for a quote, and compare the yearly total for your real device count, with GST.
+
+## What does Aavishield cost?
+
+Aavishield is priced per device per year in rupees, plus 18% GST. Prices as of December 2026:
+
+| Plan | Price per device per year | Devices | Includes |
+| --- | --- | --- | --- |
+| Essentials | ₹1,799 | 10 to 50 | Web filtering, VPN Control, malware scanning, device posture |
+| Business | ₹3,599 | 10 to 50 | Everything in Essentials, plus Application Control, browser protection and per-group policies |
+| Enterprise | from ₹5,499 | 51 and more | Everything in Business, plus activity monitoring and priority support |
+
+For 25 laptops on Essentials, that is ₹44,975 a year, or ₹53,071 with GST. Monthly billing costs 20% more. See [current pricing](/pricing) for live prices.
+
+## What is Aavishield not?
+
+Aavishield is not an EDR or an MDM. It does not do incident investigation, remote wipe, USB control or patch deployment. If you need those, pair it with a tool that does, or choose that tool instead.
+
+## How do you choose?
+
+1. **Write down your top three problems.** For example: staff installing VPNs, no proof of encryption, and malware from downloads.
+2. **Shortlist two tools** that solve those, on every operating system you use (Windows, macOS and Linux).
+3. **Run a pilot** on 5 to 10 laptops for two weeks, including at least one laptop that works from home.
+4. **Check support.** Ask who answers when something breaks, and in which time zone.
+5. **Compare the yearly total with GST** for your real device count.`,
+    faqs: [
+      { q: "How much does endpoint security cost in India?", a: "It is usually sold per device or per user per year, plus 18% GST. Aavishield costs ₹1,799 to ₹3,599 per device per year for 10 to 50 devices, and from ₹5,499 for larger fleets." },
+      { q: "Is Windows Defender enough for a small business?", a: "The free Defender built into Windows protects one PC against malware, but it has no central console, web category filtering or VPN blocking for a whole team. Business versions or a separate policy tool add those." },
+      { q: "Do I need endpoint security if I have a firewall?", a: "Yes, if laptops leave the office. An office firewall only protects traffic on the office network, not on home Wi-Fi or mobile hotspots." },
+      { q: "Is there a free trial?", a: "Aavishield has a free 14-day trial for up to 10 devices, with no credit card required." },
+    ],
+    next: [
+      { href: "/pricing", title: "Pricing", body: "Per-device prices in rupees and dollars, with a cost calculator." },
+      { href: "/platform", title: "Platform overview", body: "The six controls, on macOS, Windows and Linux." },
+      { href: "/learn/endpoint-security-vs-mdm", title: "Endpoint security vs MDM", body: "Which one you need, and when you need both." },
+    ],
+  },
+  {
+    slug: "check-disk-encryption-and-firewall-on-company-laptops",
+    title: "How do you check disk encryption and the firewall on every company laptop?",
+    seoTitle: "Check Encryption and Firewall on Company Laptops",
+    description:
+      "Commands to check BitLocker, FileVault, LUKS and the firewall on Windows, macOS and Linux, and how to track every company laptop from one place.",
+    answer:
+      "On one laptop, a single command shows it: manage-bde and Get-NetFirewallProfile on Windows, fdesetup and socketfilterfw on macOS, lsblk and ufw on Linux. For a whole team, use a tool that checks every laptop automatically and lists the ones that fall short.",
+    short: "Commands for Windows, macOS and Linux, and how to check a whole team.",
+    keywords: ["check disk encryption company laptops", "check BitLocker status", "check FileVault status", "check firewall status laptops", "device compliance encryption firewall", "device posture"],
+    published: "2026-12-15",
+    updated: "2026-12-15",
+    body: `## Why check encryption and the firewall?
+
+**Disk encryption** keeps the data on a lost or stolen laptop unreadable without the password. **The firewall** blocks unwanted incoming connections, which matters most on public Wi-Fi. Auditors, customers' security questionnaires and data protection rules all ask about both, and "we think it's on" is not an answer.
+
+## How do you check a Windows laptop?
+
+Open PowerShell as administrator and run:
+
+\`\`\`
+manage-bde -status C:
+Get-NetFirewallProfile | Select-Object Name, Enabled
+\`\`\`
+
+For encryption, look for **Protection Status: Protection On**. For the firewall, all three profiles (Domain, Private and Public) should show **True**. Without admin rights, open **Settings > Privacy & security > Device encryption** (or **BitLocker** on Pro editions) and **Windows Security > Firewall & network protection**.
+
+## How do you check a Mac?
+
+Open Terminal and run:
+
+\`\`\`
+fdesetup status
+/usr/libexec/ApplicationFirewall/socketfilterfw --getglobalstate
+\`\`\`
+
+You want **FileVault is On** and **Firewall is enabled**. You can also look in **System Settings > Privacy & Security > FileVault** and **System Settings > Network > Firewall**.
+
+## How do you check a Linux laptop?
+
+Run:
+
+\`\`\`
+lsblk -o NAME,TYPE,MOUNTPOINT
+sudo ufw status
+\`\`\`
+
+An encrypted disk shows a **crypt** device (LUKS) under the partition that holds your files. For the firewall, \`ufw\` should say **Status: active**. On Fedora and similar systems, use \`systemctl is-active firewalld\` instead, which should print **active**.
+
+## How do you check every laptop at once?
+
+Checking by hand works for five laptops, once. It doesn't work for 30 laptops every month, because settings change: someone turns the firewall off to make an app work, or a new laptop arrives unencrypted. Three options:
+
+1. **A script and a spreadsheet.** Cheap, but it depends on people running it and sending results back.
+2. **An MDM** (such as Microsoft Intune or Jamf), whose compliance reports show encryption and firewall status. It can also switch them on for you.
+3. **An endpoint security tool with posture checks**, which reads the status on each laptop continuously and lists the devices that fall short.
+
+Whichever you use, keep a short list of exceptions: which device, why, and until when. Auditors accept exceptions; they don't accept surprises.
+
+## How does Aavishield check them?
+
+[Aavishield's Device Posture](/platform/device-posture) checks each laptop automatically and shows, in the console, which devices fall short and why. It reads the same signals as the commands above:
+
+- **Windows:** BitLocker on the system drive, the firewall on all profiles, screen lock, Windows Update and antivirus.
+- **macOS:** FileVault, the application firewall, screen lock, macOS updates and antivirus.
+- **Linux** (the .deb package, for Ubuntu and Debian): LUKS disk encryption and the firewall (ufw or firewalld). Screen lock, update and antivirus checks are not available on Linux yet.
+
+Aavishield reports the status; it does not turn encryption or the firewall on for you. Use your MDM or the steps above to fix a device it flags.`,
+    faqs: [
+      { q: "How do I check if BitLocker is on?", a: "Run manage-bde -status C: in an administrator PowerShell window and look for Protection Status: Protection On, or open the BitLocker or Device encryption page in Settings." },
+      { q: "How do I check if FileVault is on?", a: "Run fdesetup status in Terminal. It prints FileVault is On when the disk is encrypted." },
+      { q: "How do I check the firewall on Linux?", a: "Run sudo ufw status on Ubuntu and Debian, or systemctl is-active firewalld on Fedora and similar systems." },
+      { q: "Can I check encryption on all company laptops from one place?", a: "Yes. An MDM compliance report or an endpoint tool with posture checks, such as Aavishield's Device Posture, shows the status of every enrolled laptop in one console." },
+    ],
+    next: [
+      { href: "/platform/device-posture", title: "Device Posture", body: "Disk encryption, firewall, updates and antivirus on every device." },
+      { href: "/knowledge-hub/device-posture", title: "Device posture checks", body: "What each check means and how to read the results." },
+      { href: "/learn/endpoint-security-vs-mdm", title: "Endpoint security vs MDM", body: "Which one you need, and when you need both." },
+    ],
+  },
 ];
 
 export const getLearnPage = (slug: string) => learnPages.find((p) => p.slug === slug);
