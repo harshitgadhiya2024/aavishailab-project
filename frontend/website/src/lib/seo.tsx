@@ -7,6 +7,9 @@
 export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL ?? "https://aavishield.com").replace(/\/+$/, "");
 export const SITE_NAME = "Aavishield";
 
+/** The RSS feed (app/feed.xml), for <head> on the home page and article indexes. */
+export const FEED_ALTERNATE = { "application/rss+xml": [{ url: "/feed.xml", title: "Aavishield: blog, guides and explainers" }] };
+
 /**
  * Other products share the name (an Ayurvedic supplement is also sold as
  * "Aavishield"), so the structured data says plainly which one this is.
@@ -19,6 +22,7 @@ export const SOCIAL = [
   { name: "LinkedIn", href: "https://www.linkedin.com/company/aavishield/" },
   { name: "X", href: "https://x.com/aavishield" },
   { name: "Instagram", href: "https://www.instagram.com/aavishield/" },
+  { name: "YouTube", href: "https://www.youtube.com/@Aavishield" },
   { name: "G2", href: "https://www.g2.com/products/aavishield/reviews" },
 ] as const;
 

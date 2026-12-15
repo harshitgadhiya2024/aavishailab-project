@@ -1,4 +1,4 @@
-import { ArrowUpRight, EnvelopeSimple, InstagramLogo, LinkedinLogo, XLogo } from "@phosphor-icons/react/dist/ssr";
+import { ArrowUpRight, EnvelopeSimple, InstagramLogo, LinkedinLogo, XLogo, YoutubeLogo } from "@phosphor-icons/react/dist/ssr";
 import Link from "next/link";
 import { CTA, modules, resources, trialHref } from "@/lib/content";
 import { legalPages } from "@/lib/legal";
@@ -10,7 +10,7 @@ import { GridButton } from "./landing/grid-button";
 import { Logo } from "./wordmark";
 
 // G2 has no Phosphor icon, so it shows as a short text badge instead.
-const SOCIAL_ICONS: Partial<Record<(typeof SOCIAL)[number]["name"], typeof LinkedinLogo>> = { LinkedIn: LinkedinLogo, X: XLogo, Instagram: InstagramLogo };
+const SOCIAL_ICONS: Partial<Record<(typeof SOCIAL)[number]["name"], typeof LinkedinLogo>> = { LinkedIn: LinkedinLogo, X: XLogo, Instagram: InstagramLogo, YouTube: YoutubeLogo };
 
 const columns = [
   { title: "Platform", links: [{ href: "/platform", label: "Overview" }, ...modules.map((m) => ({ href: `/platform/${m.slug}`, label: m.name }))] },
