@@ -26,6 +26,8 @@ export const metadata: Metadata = {
   description:
     "Join the Aavishield early access waitlist: endpoint security, web filtering, app control and malware scanning for every laptop, set up with the team that builds it.",
   alternates: { canonical: "/waitlist" },
+  // Pre-launch page kept for old links; the site has launched, so keep it out of search.
+  robots: { index: false, follow: true },
 };
 
 const STEPS = [

@@ -39,3 +39,13 @@ export function breadcrumbLd(trail: { name: string; path: string }[]) {
     itemListElement: trail.map((t, i) => ({ "@type": "ListItem", position: i + 1, name: t.name, item: `${SITE_URL}${t.path}` })),
   };
 }
+
+/**
+ * A page title that fits in about 60 characters in search results. The
+ * layout adds " | Aavishield"; skip it when the title already names the
+ * brand or would run long with it. Used for CMS titles, which are edited in
+ * superadmin and can be any length.
+ */
+export function fitTitle(title: string): string | { absolute: string } {
+  return title.includes(SITE_NAME) || title.length + SITE_NAME.length + 3 > 60 ? { absolute: title } : title;
+}

@@ -15,7 +15,7 @@ import { JsonLd, SITE_URL, breadcrumbLd } from "@/lib/seo";
 export const revalidate = 300;
 
 export const metadata: Metadata = {
-  title: "Blog: Endpoint Security, Web Filtering and Remote Work",
+  title: "Blog: Endpoint Security and Web Filtering",
   description:
     "Practical writing from the Aavishield team on web filtering, AI tools at work, VPN bypass, malware and rolling out endpoint security.",
   alternates: { canonical: "/blog" },

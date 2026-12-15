@@ -18,7 +18,7 @@ const sora = Sora({ variable: "--font-sora", subsets: ["latin"], weight: ["600"]
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
-    default: "Endpoint Security and Web Filtering for Every Laptop | Aavishield",
+    default: "Endpoint Security & Web Filtering for Laptops | Aavishield",
     template: "%s | Aavishield",
   },
   description:

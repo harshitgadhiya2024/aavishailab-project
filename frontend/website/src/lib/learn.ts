@@ -36,7 +36,7 @@ export const learnPages: LearnPage[] = [
   {
     slug: "what-is-endpoint-security",
     title: "What is endpoint security?",
-    seoTitle: "What Is Endpoint Security? A Plain Guide for Companies",
+    seoTitle: "What Is Endpoint Security? A Plain Guide",
     description:
       "Endpoint security protects company laptops and desktops wherever they are used. What it covers, how it differs from antivirus, and how to choose a tool.",
     answer:
@@ -114,7 +114,7 @@ Aavishield is one agent for macOS, Windows and Linux. It enforces [web filtering
   {
     slug: "what-is-shadow-it",
     title: "What is shadow IT?",
-    seoTitle: "What Is Shadow IT? Risks, Examples and How to Manage It",
+    seoTitle: "What Is Shadow IT? Risks, Examples, Fixes",
     description:
       "Shadow IT is software and services employees use without IT approval. Common examples, why it is risky, and practical steps to find and control it.",
     answer:
@@ -177,7 +177,7 @@ Aavishield's agent reports the applications installed on each device, so you can
   {
     slug: "what-is-a-secure-web-gateway",
     title: "What is a secure web gateway?",
-    seoTitle: "What Is a Secure Web Gateway (SWG)? How It Works",
+    seoTitle: "What Is a Secure Web Gateway (SWG)?",
     description:
       "A secure web gateway filters web traffic to block risky sites and downloads. How cloud, appliance and endpoint gateways differ, and which fits your team.",
     answer:
@@ -243,7 +243,7 @@ Aavishield's [Web Gateway](/platform/web-gateway) runs inside the agent on each 
   {
     slug: "endpoint-security-vs-mdm",
     title: "Endpoint security vs MDM: what's the difference?",
-    seoTitle: "Endpoint Security vs MDM: What's the Difference?",
+    seoTitle: "Endpoint Security vs MDM: The Difference",
     description:
       "MDM manages and configures devices; endpoint security enforces security policy on them. A side-by-side comparison, and when a company needs one or both.",
     answer:
