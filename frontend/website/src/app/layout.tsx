@@ -6,7 +6,7 @@ import { Nav } from "@/components/nav";
 import { SiteChrome } from "@/components/site-chrome";
 import { SiteLoader, loaderGateScript } from "@/components/site-loader";
 import { ThemeProvider } from "@/components/theme-provider";
-import { JsonLd, SITE_NAME, SITE_URL, SOCIAL } from "@/lib/seo";
+import { COMPANY, DISAMBIGUATION, FEED_ALTERNATE, JsonLd, LAB_ID, SITE_NAME, SITE_URL, SOCIAL } from "@/lib/seo";
 import "./globals.css";
 
 // Type system: Satoshi for display (Fontshare, loaded in <head>), Inter for
@@ -18,7 +18,7 @@ const sora = Sora({ variable: "--font-sora", subsets: ["latin"], weight: ["600"]
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
-    default: "Endpoint Security and Web Filtering for Every Laptop | Aavishield",
+    default: "Endpoint Security & Web Filtering for Laptops | Aavishield",
     template: "%s | Aavishield",
   },
   description:
@@ -38,7 +38,7 @@ export const metadata: Metadata = {
   authors: [{ name: "Aavish AI Lab" }],
   creator: "Aavish AI Lab",
   category: "technology",
-  alternates: { canonical: "/" },
+  alternates: { canonical: "/", types: FEED_ALTERNATE },
   openGraph: {
     type: "website",
     siteName: SITE_NAME,
@@ -86,10 +86,23 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
                 logo: `${SITE_URL}/brand/app-icon-512.png`,
                 description:
                   "Aavishield is an endpoint security platform: one agent enforces web filtering, application and VPN control, malware scanning and device posture on macOS, Windows and Linux.",
+                disambiguatingDescription: DISAMBIGUATION,
                 email: "info@aavishield.com",
                 sameAs: SOCIAL.map((s) => s.href),
-                contactPoint: { "@type": "ContactPoint", contactType: "sales", email: "info@aavishield.com", url: `${SITE_URL}/contact`, availableLanguage: ["English"] },
-                parentOrganization: { "@type": "Organization", name: "Aavish AI Lab", url: "https://aavishailab.com" },
+                telephone: COMPANY.phone,
+                contactPoint: { "@type": "ContactPoint", contactType: "sales", email: COMPANY.email, telephone: COMPANY.phone, url: `${SITE_URL}/contact`, areaServed: "Worldwide", availableLanguage: ["English"] },
+                parentOrganization: { "@id": LAB_ID },
+              },
+              {
+                "@type": "Organization",
+                "@id": LAB_ID,
+                name: COMPANY.name,
+                legalName: COMPANY.legalName,
+                url: COMPANY.url,
+                foundingDate: COMPANY.foundingDate,
+                email: COMPANY.email,
+                telephone: COMPANY.phone,
+                address: { "@type": "PostalAddress", addressLocality: COMPANY.city, addressRegion: COMPANY.region, addressCountry: COMPANY.countryCode },
               },
               { "@type": "WebSite", "@id": `${SITE_URL}/#website`, url: SITE_URL, name: SITE_NAME, publisher: { "@id": `${SITE_URL}/#org` }, inLanguage: "en" },
             ],

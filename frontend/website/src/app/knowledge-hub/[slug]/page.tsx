@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { fitTitle } from "@/lib/seo";
 import { notFound } from "next/navigation";
 import { ArticleView } from "@/components/cms/article-view";
 import { getPost, listPosts } from "@/lib/cms";
@@ -18,7 +19,7 @@ export async function generateMetadata(props: PageProps<"/knowledge-hub/[slug]">
   const path = `/knowledge-hub/${post.slug}`;
   const description = post.seo_description || post.excerpt;
   return {
-    title: post.seo_title || post.title,
+    title: fitTitle(post.seo_title || post.title),
     description,
     keywords: post.tags ?? undefined,
     alternates: { canonical: path },

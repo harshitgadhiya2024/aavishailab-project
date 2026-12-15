@@ -1,15 +1,16 @@
-import { ArrowUpRight, EnvelopeSimple, InstagramLogo, LinkedinLogo, XLogo } from "@phosphor-icons/react/dist/ssr";
+import { ArrowUpRight, EnvelopeSimple, InstagramLogo, LinkedinLogo, XLogo, YoutubeLogo } from "@phosphor-icons/react/dist/ssr";
 import Link from "next/link";
 import { CTA, modules, resources, trialHref } from "@/lib/content";
 import { legalPages } from "@/lib/legal";
-import { SOCIAL } from "@/lib/seo";
+import { COMPANY, SOCIAL } from "@/lib/seo";
 import { CookieSettingsButton } from "./analytics";
 import { industries, solutionsList } from "@/lib/solutions";
 import { DitherField } from "./landing/dither-field";
 import { GridButton } from "./landing/grid-button";
 import { Logo } from "./wordmark";
 
-const SOCIAL_ICONS = { LinkedIn: LinkedinLogo, X: XLogo, Instagram: InstagramLogo } as const;
+// G2 has no Phosphor icon, so it shows as a short text badge instead.
+const SOCIAL_ICONS: Partial<Record<(typeof SOCIAL)[number]["name"], typeof LinkedinLogo>> = { LinkedIn: LinkedinLogo, X: XLogo, Instagram: InstagramLogo, YouTube: YoutubeLogo };
 
 const columns = [
   { title: "Platform", links: [{ href: "/platform", label: "Overview" }, ...modules.map((m) => ({ href: `/platform/${m.slug}`, label: m.name }))] },
@@ -51,7 +52,7 @@ export function Footer() {
             <p className="mt-4 flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.1em] text-muted">
               <span className="size-1.5 bg-brand" /> Runs on macOS · Windows · Linux
             </p>
-            <ul aria-label="Aavishield on social media" className="mt-5 flex gap-2">
+            <ul aria-label="Aavishield on social media and G2" className="mt-5 flex gap-2">
               {SOCIAL.map((s) => {
                 const Icon = SOCIAL_ICONS[s.name];
                 return (
@@ -63,7 +64,7 @@ export function Footer() {
                       aria-label={`Aavishield on ${s.name}`}
                       className="grid size-9 place-items-center rounded-[6px] border border-line text-fg-2 transition-colors hover:border-brand hover:text-brand-ink"
                     >
-                      <Icon size={17} weight="fill" aria-hidden />
+                      {Icon ? <Icon size={17} weight="fill" aria-hidden /> : <span aria-hidden className="font-mono text-[11px] font-semibold">{s.name}</span>}
                     </a>
                   </li>
                 );
@@ -92,7 +93,7 @@ export function Footer() {
 
         <div className="flex flex-col gap-4 border-t border-line px-5 py-6 text-xs text-muted sm:px-8 md:flex-row md:items-center md:justify-between md:px-12">
           <p>
-            © {new Date().getFullYear()} Aavishield, made by <a href="https://aavishailab.com" className="text-fg hover:text-brand-ink">Aavish AI Lab</a>. All rights reserved.
+            © {new Date().getFullYear()} Aavishield, made by <a href={COMPANY.url} className="text-fg hover:text-brand-ink">{COMPANY.legalName}</a>, {COMPANY.city}, {COMPANY.country}. All rights reserved.
           </p>
           <ul className="flex flex-wrap gap-x-6 gap-y-2">
             {legalPages.map((l) => (

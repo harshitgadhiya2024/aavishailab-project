@@ -22,7 +22,7 @@ import { JsonLd, SITE_URL, breadcrumbLd, faqLd } from "@/lib/seo";
 import { shots } from "@/lib/shots";
 
 export const metadata: Metadata = {
-  title: "Endpoint Security Platform: One Agent, Six Controls",
+  title: "Endpoint Security Platform: Six Controls",
   description:
     "One lightweight agent for web filtering, app and VPN control, malware scanning, device posture and activity monitoring on macOS, Windows and Linux.",
   alternates: { canonical: "/platform" },

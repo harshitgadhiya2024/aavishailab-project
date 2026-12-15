@@ -23,6 +23,10 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version: "1.27"
+          # Always install the newest 1.27 patch. Without this, setup-go uses
+          # the runner's cached Go, which can lag behind security releases
+          # and make govulncheck fail on already-fixed standard library CVEs.
+          check-latest: true
           cache-dependency-path: services/${{ matrix.service }}/go.sum
       - name: go vet
         working-directory: services/${{ matrix.service }}

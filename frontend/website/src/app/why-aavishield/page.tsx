@@ -16,7 +16,7 @@ import { shots } from "@/lib/shots";
 
 export const metadata: Metadata = {
   title: "Why One Endpoint Security Agent Beats Four",
-  description: "Why companies choose Aavishield over office firewalls, VPN-based cloud proxies and a stack of separate point tools for web filtering, app control and device compliance.",
+  description: "Why companies choose Aavishield over office firewalls, VPN-based cloud proxies and separate point tools for web filtering, app control and device checks.",
   alternates: { canonical: "/why-aavishield" },
   openGraph: { url: "/why-aavishield" },
 };

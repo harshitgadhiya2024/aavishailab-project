@@ -153,7 +153,7 @@ export const solutionsList: Solution[] = [
       { q: "How should we use this fairly?", a: "Tell employees what is monitored, keep monitoring proportionate, and follow your local employment and privacy law. Our acceptable use policy sets out the basics." },
     ],
     seoTitle: "Insider Threat and Data Theft Prevention",
-    description: "Block the tools departing employees and contractors use to move data out. Combine web filtering, application control and activity monitoring in one Aavishield agent.",
+    description: "Block the tools departing staff and contractors use to move data out, with web filtering, application control and activity monitoring in one agent.",
     keywords: ["insider threat", "employee data theft", "insider risk management", "departing employee", "block file transfer sites"],
   },
   {

@@ -11,15 +11,16 @@ import { CtaBand } from "@/components/cta-band";
 import { Reveal } from "@/components/motion/reveal";
 import { PageHero } from "@/components/page-hero";
 import { Section, SectionHead } from "@/components/section";
-import { JsonLd, SITE_URL, breadcrumbLd, faqLd } from "@/lib/seo";
+import { DISAMBIGUATION, JsonLd, SITE_URL, breadcrumbLd, faqLd } from "@/lib/seo";
 import { shots } from "@/lib/shots";
+import { CTA, trialHref } from "@/lib/content";
 
 // Prices come from the superadmin panel, so the description is built from them.
 export async function generateMetadata(): Promise<Metadata> {
   const { plans, settings } = await getPricing();
   const list = plans.map((p) => `${p.name} ${p.from ? "from " : ""}${formatPrice(p.price.INR, "INR")} / ${formatPrice(p.price.USD, "USD")}`).join(", ");
   return {
-    title: "Endpoint Security Pricing in INR and USD, Per Device",
+    title: "Endpoint Security Pricing in INR and USD",
     description: `Aavishield pricing per device per year: ${list}.${settings.pilotDays > 0 ? ` Free ${settings.pilotDays}-day pilot.` : ""}`,
     alternates: { canonical: "/pricing" },
     openGraph: { url: "/pricing" },
@@ -147,6 +148,7 @@ export default async function PricingPage() {
           name: "Aavishield",
           applicationCategory: "SecurityApplication",
           operatingSystem: "macOS, Windows, Linux",
+          disambiguatingDescription: DISAMBIGUATION,
           offers: offersLd(SITE_URL, plans),
         }}
       />
@@ -231,7 +233,7 @@ export default async function PricingPage() {
             <p className="mt-4 max-w-[52ch] text-lg leading-relaxed text-muted">Enroll {settings.pilotDevices > 0 ? `up to ${settings.pilotDevices}` : "a handful of"} devices, see real events from your own team, and choose a plan based on what you actually find. No card needed.</p>
           </div>
           <div className="flex flex-wrap gap-3 md:justify-end">
-            <Button href="/contact" size="lg">Start a free pilot</Button>
+            <Button href={trialHref()} size="lg">{CTA.trial}</Button>
             <Button href="/refund-and-cancellation" size="lg" variant="ghost">Refund policy</Button>
           </div>
         </Reveal>

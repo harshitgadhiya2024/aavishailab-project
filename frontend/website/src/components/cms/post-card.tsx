@@ -14,7 +14,7 @@ export function Cover({ post, large = false }: { post: PostSummary; large?: bool
       // Covers can live on any host the editor pastes, so next/image's
       // remote allowlist would get in the way here.
       // eslint-disable-next-line @next/next/no-img-element
-      <img src={src} alt="" className="aspect-[16/9] w-full rounded-[4px] border border-line object-cover" loading={large ? "eager" : "lazy"} />
+      <img src={src} alt="" className="aspect-[16/9] w-full rounded-[4px] border border-line object-cover" loading={large ? "eager" : "lazy"} fetchPriority={large ? "high" : "auto"} />
     );
   }
   // The title always sits right next to the cover, so the cover carries the mark instead of repeating it.

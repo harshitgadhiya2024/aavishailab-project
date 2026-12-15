@@ -7,11 +7,12 @@ import { CtaBand } from "@/components/cta-band";
 import { Reveal } from "@/components/motion/reveal";
 import { ScrollText } from "@/components/scroll-text";
 import { Section, SectionHead } from "@/components/section";
-import { JsonLd, breadcrumbLd } from "@/lib/seo";
+import { COMPANY, JsonLd, LAB_ID, SITE_URL, breadcrumbLd } from "@/lib/seo";
 import { shots } from "@/lib/shots";
 
 export const metadata: Metadata = {
-  title: "About Aavish AI Lab, Makers of Aavishield",
+  // Already names the brand, so no " | Aavishield" suffix.
+  title: { absolute: "About Aavish AI Lab, Makers of Aavishield" },
   description: "Aavishield is built by Aavish AI Lab to make endpoint security simple enough for every company to switch on: one agent, one console, every laptop.",
   alternates: { canonical: "/company" },
   openGraph: { url: "/company" },
@@ -37,6 +38,7 @@ export default function CompanyPage() {
   return (
     <>
       <JsonLd data={breadcrumbLd([{ name: "Home", path: "" }, { name: "Company", path: "/company" }])} />
+      <JsonLd data={{ "@context": "https://schema.org", "@type": "AboutPage", url: `${SITE_URL}/company`, name: "About Aavish AI Lab", about: { "@id": LAB_ID }, isPartOf: { "@id": `${SITE_URL}/#website` } }} />
 
       {/* 1. Hero */}
       <PageHero
@@ -101,7 +103,30 @@ export default function CompanyPage() {
         </div>
       </section>
 
-      {/* 9. Next steps */}
+      {/* 9. Company details: who is behind Aavishield, as registered. */}
+      <Section>
+        <div className="grid items-start gap-10 lg:grid-cols-[0.9fr_1.1fr]">
+          <SectionHead eyebrow="Company details" title="Who is behind Aavishield." body={`Aavishield is a product of ${COMPANY.legalName}, an Indian limited liability partnership.`} />
+          <Reveal>
+            <dl className="divide-y divide-line border-y border-line">
+              {[
+                { k: "Legal name", v: COMPANY.legalName },
+                { k: "Founded", v: COMPANY.foundingDate },
+                { k: "Based in", v: `${COMPANY.city}, ${COMPANY.region}, ${COMPANY.country}` },
+                { k: "Phone", v: <a href={COMPANY.phoneHref} className="hover:text-brand-ink">{COMPANY.phone}</a> },
+                { k: "Email", v: <a href={`mailto:${COMPANY.email}`} className="hover:text-brand-ink">{COMPANY.email}</a> },
+              ].map((row) => (
+                <div key={row.k} className="grid grid-cols-[9rem_1fr] gap-4 py-4 text-[15px]">
+                  <dt className="font-mono text-[11px] uppercase tracking-[0.1em] text-muted">{row.k}</dt>
+                  <dd className="text-fg">{row.v}</dd>
+                </div>
+              ))}
+            </dl>
+          </Reveal>
+        </div>
+      </Section>
+
+      {/* 10. Next steps */}
       <Section>
         <SectionHead eyebrow="Get to know us" title="Where to go next." />
         <div className="mt-10">
