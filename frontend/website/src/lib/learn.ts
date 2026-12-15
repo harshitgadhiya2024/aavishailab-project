@@ -322,7 +322,7 @@ Aavishield is endpoint security, not an MDM. One agent on macOS, Windows and Lin
     short: "Why firewall rules aren't enough, and the steps that work.",
     keywords: ["block personal VPN on work laptop", "how to block VPN", "block VPN on company devices", "stop employees using VPN", "VPN bypass web filter"],
     published: "2026-12-07",
-    updated: "2026-12-07",
+    updated: "2026-12-15",
     body: `## Why do employees install personal VPNs?
 
 Usually for ordinary reasons: to reach a site that is blocked at work, to stream from another country, or because an advert told them a VPN makes them "safer". Some people install them to get around monitoring.
@@ -333,6 +333,20 @@ Whatever the reason, a personal VPN or anonymizer routes traffic around your web
 
 Blocking VPN traffic on the office firewall only works **on the office network**. On home Wi-Fi, a hotel network or a mobile hotspot, the laptop never passes your firewall. Many VPNs also disguise their traffic as normal web traffic, which makes network-level blocking unreliable even in the office.
 
+## What kinds of VPN and proxy tools are there?
+
+People get around web filtering in five main ways. Each needs a different control:
+
+| Tool | Example | How to stop it |
+| --- | --- | --- |
+| Desktop VPN app | Consumer VPN clients | Block the app on the device |
+| VPN installer | A VPN setup file from the provider's website | Block the download |
+| Browser extension | "Free VPN" or proxy extensions | Manage extensions with browser policy, and watch for installs |
+| Proxy website | Sites that load other sites for you | Block the proxy category in your web filter |
+| Anonymizer | Tor Browser | Block the app on the device |
+
+A VPN set up by hand in the operating system's own network settings has no separate app to block. Taking away admin rights and checking network settings during audits help here.
+
 ## How do you block personal VPNs on work laptops?
 
 1. **Block on the device.** Use an endpoint tool that recognises VPN clients and stops them from running, on any network.
@@ -340,11 +354,31 @@ Blocking VPN traffic on the office firewall only works **on the office network**
 3. **Block browser extensions.** Proxy and VPN extensions work inside the browser, so desktop app blocking alone misses them.
 4. **Remove local admin rights where you can.** People who can't install software can't install most VPN clients.
 5. **Write it into your acceptable use policy.** Say clearly that personal VPNs aren't allowed on company devices, and why.
-6. **Watch for attempts.** A blocked attempt is a chance for a conversation, not just a log entry.
+6. **Stop the protection being removed.** Make sure employees can't simply uninstall or switch off the tool that does the blocking.
+7. **Watch for attempts.** A blocked attempt is a chance for a conversation, not just a log entry.
 
 ## Can you block every VPN?
 
 No tool recognises every VPN ever made, and new ones appear regularly. Combining the steps above, especially device-level blocking with fewer admin rights, closes the common routes. Logged attempts show you who is still trying.
+
+## How can you tell if someone is using a personal VPN?
+
+Look for these signs:
+
+- **Blocked app attempts** in your endpoint tool's activity log.
+- **VPN or proxy extensions** appearing in the browser.
+- **A laptop that goes quiet** in your web filter's logs while the person is clearly working.
+- **Visits to VPN provider websites** or downloads of VPN installers.
+
+Treat the first sign as a question, not an accusation. Many people install a VPN for streaming, without thinking about work.
+
+## What about the company VPN?
+
+Some VPN apps, such as WireGuard and OpenVPN clients, are used by companies as well as consumers. Before you block VPNs, list the VPN your company uses and allow it explicitly, then test it on one laptop during a pilot. Otherwise people may lose access to company systems.
+
+## Are VPNs legal in India?
+
+Yes, using a VPN is legal in India. VPN providers that operate in India have record-keeping duties under CERT-In's 2022 directions, which led several consumer VPNs to remove their Indian servers. On a laptop your company owns, you can still set your own rules, and an acceptable use policy that bans personal VPNs is common.
 
 ## What should you tell employees?
 
@@ -354,11 +388,15 @@ Be direct: personal VPNs are blocked on company devices because they switch off 
 
 [Aavishield's VPN Control](/platform/vpn-control) is on by default from the moment a device enrolls, with nothing to configure. Known VPN and anonymizer apps, such as consumer VPN clients and Tor Browser, are closed as soon as they start, and the employee sees a notice explaining why. Known VPN browser extensions are detected and reported. Each attempt shows up in the console with the person and device, so you can follow up.
 
-To close the web route too, add a web policy for the **VPN & Proxy** category, which covers proxy and VPN websites.`,
+To close the web route too, add a web policy for the **VPN & Proxy** category, which covers proxy and VPN websites. VPN installer downloads are stopped on macOS and Windows. Removing the Aavishield agent needs admin approval, so it can't simply be uninstalled to get around the rules.
+
+If your company uses a VPN that is on the default list, add an alert-only rule for it in Application Control. That replaces the block for the people it covers, and their use is still recorded.`,
     faqs: [
       { q: "Can an employer block VPNs on a work laptop?", a: "Yes. On company-owned devices, employers can block personal VPN apps, installers and extensions, ideally with a clear acceptable use policy that explains why." },
       { q: "Why do personal VPNs bypass web filtering?", a: "A VPN routes traffic through its own servers, around the filter. Category blocking, logging and download scanning may stop applying." },
       { q: "Does blocking VPNs on the firewall work for remote workers?", a: "No. A firewall only sees traffic on the office network. Remote laptops need VPN blocking on the device itself." },
+      { q: "How do I know if an employee is using a VPN?", a: "Check your endpoint tool for blocked VPN app attempts and VPN browser extensions, and look for laptops that stop appearing in web filter logs while the person is working." },
+      { q: "Is it legal to block VPNs on company laptops in India?", a: "Yes. VPNs are legal to use in India, but an employer can set rules for devices it owns. Put the rule in your acceptable use policy and tell employees why." },
       { q: "Does blocking personal VPNs affect the company VPN?", a: "It can. Some VPN apps, such as WireGuard or OpenVPN clients, are used by both consumers and companies. Check your company VPN during a pilot. In Aavishield, an admin can add an alert-only rule for the approved app, which replaces the default block for the people it covers." },
     ],
     next: [
@@ -525,6 +563,149 @@ Aavishield reports the status; it does not turn encryption or the firewall on fo
       { href: "/platform/device-posture", title: "Device Posture", body: "Disk encryption, firewall, updates and antivirus on every device." },
       { href: "/knowledge-hub/device-posture", title: "Device posture checks", body: "What each check means and how to read the results." },
       { href: "/learn/endpoint-security-vs-mdm", title: "Endpoint security vs MDM", body: "Which one you need, and when you need both." },
+    ],
+  },
+  {
+    slug: "monitor-employee-laptops-legally-in-india",
+    title: "How do you monitor employee laptops legally in India?",
+    seoTitle: "Monitor Employee Laptops Legally in India",
+    description:
+      "What Indian law expects when you monitor company laptops: the DPDP Act, a written policy, telling staff, collecting only what you need, and keeping it safe.",
+    answer:
+      "Monitor only company-owned devices, for a clear work purpose such as security. Write it into a policy, tell employees what is collected and who sees it, collect no more than you need, keep it secure and delete it on a schedule. Get legal advice for your own situation.",
+    short: "The DPDP Act, policies, telling staff, and collecting only what you need.",
+    keywords: ["employee monitoring India law", "is employee monitoring legal in India", "DPDP Act employee monitoring", "monitor employee laptops India", "employee privacy India", "workplace monitoring policy India"],
+    published: "2026-12-15",
+    updated: "2026-12-15",
+    body: `This page is general information, not legal advice. Laws and rules change, so check your own situation with a lawyer.
+
+## Is it legal to monitor employee laptops in India?
+
+Generally yes, on **company-owned devices** and for **legitimate work purposes** such as security, protecting confidential information and meeting customer or audit requirements. What matters is how you do it: openly, in proportion to the purpose, and with the data kept safe.
+
+## Which laws apply?
+
+- **The Digital Personal Data Protection Act, 2023 (DPDP Act).** Monitoring data, such as websites visited, apps used and screenshots, is personal data. The Act recognises certain employment purposes as a legitimate use of personal data, but you still have duties: use it only for the stated purpose, keep it accurate and secure, and delete it when it is no longer needed. The DPDP Rules were notified in November 2025, and most obligations phase in over the following 18 months.
+- **The Information Technology Act, 2000,** which covers unauthorised access to computers and data, and requires reasonable security practices for sensitive personal data.
+- **The constitutional right to privacy,** recognised by the Supreme Court in 2017. Its idea of proportionality, collecting no more than the purpose needs, is a good test for any monitoring.
+- **Your own employment contracts and policies,** which set what employees have agreed to.
+
+## What should a monitoring policy say?
+
+Write it down before you switch anything on. Cover at least:
+
+1. **Which devices** are covered: company-owned laptops and desktops, not personal phones.
+2. **What is collected:** for example blocked websites, blocked apps, device health, and, only if you need it, screenshots or app usage.
+3. **Why:** the specific purpose, such as security or protecting client data.
+4. **Who can see it:** named roles, not "management".
+5. **How long it is kept,** and how it is deleted.
+6. **How employees can ask questions** or raise a concern.
+
+Ask employees to read and acknowledge it, for example as part of joining or of the IT policy.
+
+## What should you avoid?
+
+- **Hidden monitoring.** Secret tracking damages trust and is hard to justify as proportionate.
+- **Personal devices.** Monitoring a phone or laptop the employee owns needs much more care. Most companies don't.
+- **Collecting everything "just in case".** Keystroke logging, webcam or microphone capture and constant screenshots are rarely proportionate for ordinary security needs.
+- **Using data for another purpose** than the one you told people about.
+- **Keeping data forever.** Set a retention period and stick to it.
+
+## How do you tell employees?
+
+Be direct and specific. A short message works best: what the tool does, why the company uses it, what it does not do, who can see the data and how long it is kept. Our guide on [telling employees about Aavishield](/knowledge-hub/telling-employees) has a suggested message.
+
+## How does Aavishield help you stay proportionate?
+
+- **Employees install the agent themselves** from their own portal, so nobody finds it on their laptop by surprise.
+- **Allowed website visits are not logged.** Only blocked and alerted visits are recorded, with the person and device.
+- **Screenshots and app usage are off by default.** [Activity Monitoring](/platform/activity-monitoring) is switched on per device, with settings for the interval, blur and how long data is kept.
+- **Only authorised admins** of your organisation can see monitoring data. Screenshots are served through short-lived links.
+- Aavishield does **not** record what people type. On monitored devices it counts keyboard and mouse activity, to show how active a session was, but never which keys were pressed. It does not use the webcam or the microphone.
+
+Our [acceptable use policy](/acceptable-use-policy) requires customers to tell employees what is monitored.`,
+    faqs: [
+      { q: "Can an employer in India monitor employees' computers?", a: "Generally yes, on company-owned devices and for legitimate work purposes such as security, provided it is done openly, proportionately and with the data kept secure. Get legal advice for your situation." },
+      { q: "Do employees have to consent to monitoring under the DPDP Act?", a: "The DPDP Act recognises certain employment purposes as a legitimate use that may not need separate consent, but you still have to use the data only for that purpose, keep it secure and delete it when it is no longer needed. Telling employees clearly is good practice either way." },
+      { q: "Can I monitor an employee's personal laptop or phone?", a: "It needs much more care and is rarely proportionate. Most companies limit monitoring to devices the company owns." },
+      { q: "Is taking screenshots of employee screens legal?", a: "It can be, on company devices, if employees are told and it is proportionate to a clear purpose. Keep the interval reasonable, blur where possible, limit who can see the images and delete them on a schedule." },
+    ],
+    next: [
+      { href: "/platform/activity-monitoring", title: "Activity Monitoring", body: "Screenshots and app usage, off by default and switched on per device." },
+      { href: "/knowledge-hub/telling-employees", title: "Telling employees", body: "What to cover, with a suggested message." },
+      { href: "/acceptable-use-policy", title: "Acceptable use policy", body: "How customers may use Aavishield's monitoring features." },
+    ],
+  },
+  {
+    slug: "what-is-device-posture",
+    title: "What is device posture?",
+    seoTitle: "What Is Device Posture? Checks, Scores and Uses",
+    description:
+      "Device posture is the security health of a laptop: encryption, firewall, screen lock, updates and antivirus. What is checked, how it is scored, and why.",
+    answer:
+      "Device posture is the security health of a device at a given moment: whether the disk is encrypted, the firewall is on, the screen locks, the operating system is up to date and antivirus is running. A posture check reads these settings on every laptop and flags the ones that fall short.",
+    short: "The five checks, how scores work, and why auditors ask.",
+    keywords: ["what is device posture", "device posture check", "device posture assessment", "endpoint posture", "device compliance", "device health check"],
+    published: "2026-12-15",
+    updated: "2026-12-15",
+    body: `## What does device posture mean?
+
+**Posture** is the state a device is in right now. A laptop with an encrypted disk, the firewall on, a screen that locks after a few minutes, current updates and working antivirus has a **good posture**. One with the firewall switched off and months of missed updates has a poor one.
+
+Posture changes all the time: someone turns the firewall off to make an app work, skips an update, or gets a new laptop that was never encrypted. That is why it is checked continuously, not once a year.
+
+## What is usually checked?
+
+Five checks cover what auditors and customers ask about most:
+
+| Check | Why it matters |
+| --- | --- |
+| Disk encryption | A lost or stolen laptop's data stays unreadable |
+| Firewall | Unwanted incoming connections are blocked, especially on public Wi-Fi |
+| Screen lock | An unattended laptop locks itself |
+| Operating system updates | Known security holes are patched |
+| Antivirus | Known malware is caught |
+
+Some tools add more, such as whether the device is managed, whether it has a supported OS version, or whether a password is set.
+
+## How is posture measured?
+
+Most tools give each device either a **pass or fail per check**, or a **score**. A score weights the checks that matter most, so a missing disk encryption counts for more than a slow screen lock. Devices below a threshold are flagged for someone to fix.
+
+## What is device posture used for?
+
+- **Audits and questionnaires:** show encryption and update status for every device, instead of collecting screenshots from employees.
+- **Finding weak devices early:** spot the laptop with its firewall off before it causes a problem.
+- **New devices:** check a new laptop meets your baseline as soon as it is set up.
+- **Access decisions:** some companies only let healthy devices reach sensitive systems. This is often called "conditional access" or zero trust, and needs a tool that can block access, not only report.
+
+## Is device posture the same as MDM compliance?
+
+They overlap. An **MDM** can both check settings and switch them on, for example by turning on BitLocker. A **posture check** in an endpoint security tool usually reports what is wrong and leaves the fix to IT or the employee. Many companies use both: the MDM to enforce, the posture check as an independent record. See [endpoint security vs MDM](/learn/endpoint-security-vs-mdm).
+
+## How does Aavishield check device posture?
+
+[Aavishield's Device Posture](/platform/device-posture) checks every enrolled laptop about once a minute while it is online and gives it a score out of 100:
+
+| Check | Points |
+| --- | --- |
+| Disk encryption | 30 |
+| Firewall | 20 |
+| OS updates | 20 |
+| Screen lock | 15 |
+| Antivirus | 15 |
+
+A device passes at 80 or more. All five checks run on macOS and Windows. On Linux, disk encryption and the firewall are checked; the other three aren't available yet. Aavishield reports what needs fixing; it does not change device settings or block access based on the score. The [device posture guide](/knowledge-hub/device-posture) explains each check in detail.`,
+    faqs: [
+      { q: "What is a device posture check?", a: "An automatic check of a device's security settings, such as disk encryption, firewall, screen lock, updates and antivirus, usually repeated continuously and reported to a central console." },
+      { q: "What is a good device posture score?", a: "It depends on the tool. In Aavishield, a device passes at 80 out of 100 or more, shows a warning from 50 to 79, and needs attention below 50." },
+      { q: "Does a posture check fix problems?", a: "Usually not. Most posture checks report the problem and leave the fix to IT or the employee. An MDM can enforce settings such as encryption." },
+      { q: "Why do auditors ask about device posture?", a: "Encrypted disks, firewalls, screen locks, updates and antivirus are basic controls in frameworks such as ISO 27001 and SOC 2. A posture report is evidence that they are in place on every device." },
+    ],
+    next: [
+      { href: "/platform/device-posture", title: "Device Posture", body: "Disk encryption, firewall, updates and antivirus on every device." },
+      { href: "/learn/check-disk-encryption-and-firewall-on-company-laptops", title: "Check encryption and firewall", body: "The commands for Windows, macOS and Linux." },
+      { href: "/knowledge-hub/device-posture", title: "Device posture guide", body: "Each check, the score and how to fix a failing device." },
     ],
   },
 ];
