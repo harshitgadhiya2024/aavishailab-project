@@ -746,27 +746,7 @@ func (h *AgentHandler) GetRules(c *gin.Context) {
 		}
 	}
 
-	var rules []models.DomainRule
-	h.db.Where("enabled = true AND (org_id = ? OR org_id IS NULL)", orgID).Find(&rules)
-
-	var policies []models.Policy
-	h.db.Where("enabled = true AND org_id = ?", orgID).Order("priority ASC").Find(&policies)
-
-	var teamID *uuid.UUID
-	if empID != nil {
-		var emp models.Employee
-		if err := h.db.Select("team_id").Where("id = ?", *empID).First(&emp).Error; err == nil {
-			teamID = emp.TeamID
-		}
-	}
-
-	rules = append(rules, expandPoliciesToDomainRules(h.db, orgID, policies, empID, teamID)...)
-
-	// Application control's network half rides the same list: an app rule
-	// contributes its whole domain bundle, so an installed desktop client is
-	// cut off from every backend it uses, not just the one host someone
-	// happened to put in a policy.
-	rules = append(rules, appControlDomainRules(h.db, orgID, empID, teamID)...)
+	rules := employeeDomainRules(h.db, orgID, empID)
 
 	if empID != nil {
 		rules = filterApprovedExceptions(h.db, rules, orgID, *empID)

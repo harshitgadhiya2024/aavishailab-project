@@ -39,7 +39,7 @@ const SOURCES = [
 type Kind = "website" | "application" | "browser_extension" | "download";
 type RequestStatus = "pending" | "approved" | "denied" | "revoked";
 
-type Access = { kind: Kind; label: string; status?: RequestStatus; request_id?: string; note?: string };
+type Access = { kind: Kind; label: string; status?: RequestStatus; request_id?: string; note?: string; lifted?: boolean };
 
 type ActivityEvent = {
   id: string;
@@ -432,6 +432,10 @@ function AccessCell({ ev, onRequest }: { ev: ActivityEvent; onRequest: () => voi
     return <span className="text-subtle">—</span>;
   }
   const kind = KIND[a.kind] ?? KIND.website;
+  // The company has since unblocked it (policy deleted, disabled or narrowed).
+  if (a.lifted) {
+    return <span className="text-xs text-subtle" title="This site is not blocked for you anymore">No longer blocked</span>;
+  }
   if (a.status === "pending" || a.status === "approved") {
     const b = STATUS_BADGE[a.status];
     return (

@@ -202,3 +202,67 @@ func filterApprovedExceptions(db *gorm.DB, rules []models.DomainRule, orgID uuid
 	}
 	return filtered
 }
+
+// employeeDomainRules is every domain rule that applies to one employee right
+// now — the org's and global rules, enabled policies expanded for the
+// employee's team, and application control's domain bundles — before approved
+// exceptions are taken out. The agent's rule list (GetRules) is built from it,
+// so the portal can ask "is this site still blocked?" with the same answer the
+// device would give.
+func employeeDomainRules(db *gorm.DB, orgID uuid.UUID, empID *uuid.UUID) []models.DomainRule {
+	var rules []models.DomainRule
+	db.Where("enabled = true AND (org_id = ? OR org_id IS NULL)", orgID).Find(&rules)
+
+	var policies []models.Policy
+	db.Where("enabled = true AND org_id = ?", orgID).Order("priority ASC").Find(&policies)
+
+	var teamID *uuid.UUID
+	if empID != nil {
+		var emp models.Employee
+		if err := db.Select("team_id").Where("id = ?", *empID).First(&emp).Error; err == nil {
+			teamID = emp.TeamID
+		}
+	}
+
+	rules = append(rules, expandPoliciesToDomainRules(db, orgID, policies, empID, teamID)...)
+
+	// Application control's network half rides the same list: an app rule
+	// contributes its whole domain bundle, so an installed desktop client is
+	// cut off from every backend it uses, not just the one host someone
+	// happened to put in a policy.
+	return append(rules, appControlDomainRules(db, orgID, empID, teamID)...)
+}
+
+// blockedDomains indexes the blocking rules by domain for hostBlocked.
+func blockedDomains(rules []models.DomainRule) map[string]bool {
+	out := map[string]bool{}
+	for _, r := range rules {
+		if !strings.EqualFold(string(r.Action), "block") {
+			continue
+		}
+		d := strings.TrimPrefix(strings.TrimSuffix(strings.ToLower(strings.TrimSpace(r.Domain)), "."), "*.")
+		if d != "" {
+			out[d] = true
+		}
+	}
+	return out
+}
+
+// hostBlocked matches a host the way the agent does (policy_cache.rs): the
+// host itself without "www.", then each parent domain, never a bare TLD.
+func hostBlocked(blocked map[string]bool, host string) bool {
+	host = strings.TrimPrefix(strings.TrimSuffix(strings.ToLower(strings.TrimSpace(host)), "."), "www.")
+	if host == "" {
+		return false
+	}
+	if blocked[host] {
+		return true
+	}
+	parts := strings.Split(host, ".")
+	for i := 1; i < len(parts)-1; i++ {
+		if blocked[strings.Join(parts[i:], ".")] {
+			return true
+		}
+	}
+	return false
+}

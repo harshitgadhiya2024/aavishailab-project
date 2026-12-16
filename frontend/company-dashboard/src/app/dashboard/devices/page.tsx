@@ -279,7 +279,8 @@ export default function DevicesPage() {
                         </div>
                         <div>
                           <p className="font-mono text-sm font-medium text-body">{d.hostname || "Unknown"}</p>
-                          <p className="text-[11px] text-subtle">{d.mac_address || "No MAC reported"}</p>
+                          {/* Current agents identify a device by a hashed hardware ID, not its MAC, so only older agents send one. */}
+                          {d.mac_address && <p className="text-[11px] text-subtle">{d.mac_address}</p>}
                         </div>
                       </div>
                     </td>
