@@ -440,8 +440,11 @@ Items a, b, c and f are Linux-only; d also affects Windows.
 - [ ] **f. Wayland: "Run in background", the close button and the tray's
   "Open" work.** Wayland lets no app hide, un-minimize or raise its own
   window, so the first two did nothing. The agent's window now runs through
-  XWayland. **Expected:** "Run in background" and the close button hide the
-  window; the tray's "Open Aavishield" and the dock icon bring it back.
+  XWayland. Once hidden, the tray's "Open" also never reached the window on
+  X11 or Wayland: a hidden window gets no frames, and the tray is serviced
+  from the frame loop. The loop is now woken while hidden.
+  **Expected:** "Run in background" and the close button hide the window;
+  the tray's "Open Aavishield" brings it back.
 - [ ] **g. A wrong password in "Uninstall the connector" no longer turns
   protection off (all platforms, and the server).** The server answered a
   wrong administrator password with 401. The agent read every 401/403 as "this
