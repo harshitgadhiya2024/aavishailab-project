@@ -87,6 +87,9 @@ rdev = "0.5"
 # copy of the crate in the dependency tree, not two.
 [target.'cfg(target_os = "linux")'.dependencies]
 gtk = "0.18"
+# Already in the tree through xcap (its Wayland screenshot path); named
+# here for activity_monitor's GNOME idle-time fallback on Wayland.
+zbus = "5.6"
 
 [target.'cfg(target_os = "windows")'.dependencies]
 winreg = "0.52"

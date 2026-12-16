@@ -174,10 +174,20 @@ async fn handle_connect(mut req: Request<Incoming>, deps: Arc<Deps>) -> Response
         match upgrade_fut.await {
             Ok(upgraded) => {
                 let io = TokioIo::new(upgraded);
-                let result = if let Some(leaf) = leaf {
-                    crate::tls_proxy::serve_mitm(io, host2.clone(), port, leaf, deps).await
-                } else {
-                    crate::tls_proxy::blind_tunnel(io, &host2, port).await
+                let watcher = close_when_blocked(deps.clone(), host2.clone());
+                let conn = async {
+                    if let Some(leaf) = leaf {
+                        crate::tls_proxy::serve_mitm(io, host2.clone(), port, leaf, deps).await
+                    } else {
+                        crate::tls_proxy::blind_tunnel(io, &host2, port).await
+                    }
+                };
+                let result = tokio::select! {
+                    r = conn => r,
+                    () = watcher => {
+                        tracing::info!(host = %host2, "closed an open connection to a site that is now blocked");
+                        Ok(())
+                    }
                 };
                 if let Err(e) = result {
                     tracing::debug!(error = %e, host = %host2, "tunnel ended");
@@ -188,6 +198,21 @@ async fn handle_connect(mut req: Request<Incoming>, deps: Arc<Deps>) -> Response
     });
 
     status_response(StatusCode::OK)
+}
+
+/// Resolves once `host` becomes blocked while a connection to it is open,
+/// so the caller can drop that connection. The browser then reconnects,
+/// and the new CONNECT gets the block page. Never resolves otherwise.
+async fn close_when_blocked(deps: Arc<Deps>, host: String) {
+    let mut changes = deps.policy.changes();
+    loop {
+        if changes.changed().await.is_err() {
+            return std::future::pending().await;
+        }
+        if effective_rule(&deps, &host).await.action == "block" {
+            return;
+        }
+    }
 }
 
 /// Plain (non-TLS) HTTP: one request/response transaction per connection —

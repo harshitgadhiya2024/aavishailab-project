@@ -410,6 +410,29 @@ Items a, b, c and f are Linux-only; d also affects Windows.
 - [ ] **f. Devices page shows the distribution.** Linux used to report the
   kernel (`7.0.0-1013-oracle`); it now reports e.g. "Ubuntu 24.04.5 LTS".
 
+### 16. Linux QA pass 2 (Linux 2.9.14; item a also affects macOS and Windows)
+
+- [ ] **a. A site blocked while its tab is open stops loading.** A browser keeps
+  one connection per site open for minutes. That connection never asked the
+  policy again, so a site that was revoked or newly blocked kept working in
+  the tab that was already open. Open connections are now closed as soon as
+  a policy change blocks their site. **Expected:** with Wikipedia open, block
+  it in the dashboard; within about 10s the tab can't load anything more and a
+  reload shows the block page. Same after revoking an approved access request.
+- [ ] **b. Open apps are listed on Linux.** The window list comes from
+  `wmctrl`, which Ubuntu doesn't install. The package now recommends it.
+  **Expected:** a fresh `apt install` pulls in `wmctrl`, and screenshots on
+  the dashboard list the open apps.
+- [ ] **c. Wayland (Ubuntu's default session): screenshots ask once.** GNOME
+  asks "Allow Applications to Take Screenshots?" the first time. The agent
+  now asks as soon as it starts instead of minutes later, and logs it when
+  capture is refused. **Expected:** the prompt appears right after sign-in;
+  after Allow, screenshots arrive with no more prompts.
+- [ ] **d. Wayland: activity is no longer 0%.** The input hook only sees
+  XWayland windows on Wayland. Active seconds now also come from GNOME's idle
+  monitor. **Expected:** typing in a native Wayland app (Firefox, Text Editor)
+  gives a real activity %. Keyboard/mouse counts can still read low there.
+
 ### Earlier fixes (2026-09-29 → 09-30)
 - [ ] Run the full Windows checklist in [platform-verification.md](platform-verification.md#windows--not-yet-tested):
   - Web Gateway;

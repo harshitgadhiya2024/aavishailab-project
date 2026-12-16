@@ -266,6 +266,34 @@ pub fn warm_up_permissions() {
             );
         }
     }
+    // GNOME on Wayland (Ubuntu's default session) refuses a silent capture
+    // the first time and shows "Allow Applications to Take Screenshots?"
+    // instead; the answer is remembered after that. Left to the capture
+    // loop, that prompt appears minutes after sign-in with nothing on
+    // screen to explain it, and the loop waits on it. Asking here puts it
+    // next to the agent's own window, the moment it starts. Once allowed,
+    // this capture is silent and is simply thrown away. X11 captures
+    // without asking, so it has nothing to warm up.
+    #[cfg(target_os = "linux")]
+    {
+        if is_wayland_session() {
+            match capture_screen(false) {
+                Some(_) => tracing::info!("wayland screen capture is allowed"),
+                None => tracing::warn!(
+                    "wayland screen capture is not allowed — screenshots are off until \
+                     \"Allow Applications to Take Screenshots\" is turned on in Settings › Privacy"
+                ),
+            }
+        }
+    }
+}
+
+/// True inside a Wayland desktop session, where screen capture goes
+/// through the desktop's screenshot portal rather than straight to X11.
+#[cfg(target_os = "linux")]
+pub(crate) fn is_wayland_session() -> bool {
+    std::env::var("XDG_SESSION_TYPE").is_ok_and(|t| t.eq_ignore_ascii_case("wayland"))
+        || std::env::var_os("WAYLAND_DISPLAY").is_some()
 }
 
 /// Grabs the primary monitor and returns (webp_bytes, width, height), or
@@ -284,9 +312,17 @@ fn capture_screen(blur: bool) -> Option<(Vec<u8>, u32, u32)> {
         tracing::warn!("skipping screenshot: screen recording permission is not granted");
         return None;
     }
-    let monitors = xcap::Monitor::all().ok()?;
+    // Failures are logged, not only skipped: on Linux a refused Wayland
+    // permission or a missing display would otherwise look exactly like
+    // an agent that simply never takes screenshots.
+    let monitors = xcap::Monitor::all()
+        .map_err(|e| tracing::warn!(error = %e, "screenshot: could not list monitors"))
+        .ok()?;
     let monitor = monitors.iter().find(|m| m.is_primary().unwrap_or(false)).or_else(|| monitors.first())?;
-    let image = monitor.capture_image().ok()?;
+    let image = monitor
+        .capture_image()
+        .map_err(|e| tracing::warn!(error = %e, "screenshot: capture failed"))
+        .ok()?;
     let mut img = DynamicImage::ImageRgba8(image);
 
     let (width, height) = (img.width(), img.height());

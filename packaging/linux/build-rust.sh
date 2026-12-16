@@ -160,6 +160,7 @@ Maintainer: Aavishield <info@aavishailab.com>
 Homepage: https://aavishield.com
 Installed-Size: $INSTALLED_SIZE
 Depends: $RUNTIME_DEPENDS, libnss3-tools
+Recommends: wmctrl
 Conflicts: aavishield-agent-rust
 Replaces: aavishield-agent-rust
 Description: Aavishield security agent. Secure today. Enable tomorrow.

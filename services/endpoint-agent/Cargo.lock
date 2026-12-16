@@ -45,6 +45,7 @@ dependencies = [
  "winreg",
  "winresource",
  "xcap",
+ "zbus",
 ]
 
 [[package]]

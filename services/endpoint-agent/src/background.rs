@@ -529,7 +529,8 @@ fn spawn_report_connected(config: &Config) {
     });
 }
 
-/// Surfaces the macOS Screen Recording permission prompt immediately on
+/// Surfaces the macOS Screen Recording permission prompt (and GNOME
+/// Wayland's screenshot prompt on Linux) immediately on
 /// enrollment (see `screenshot::warm_up_permissions`'s own doc comment for
 /// why), instead of leaving it to whenever the screenshot loop's
 /// randomized interval happens to elapse. `spawn_blocking`, not
