@@ -515,7 +515,10 @@ mod tests {
 
     #[tokio::test]
     async fn an_unresolvable_host_is_a_network_failure_not_a_refusal() {
-        let e = connect_upstream("no-such-host.invalid", 443).await.err().expect("must not connect");
+        let e = match connect_upstream("no-such-host.invalid", 443).await {
+            Ok(_) => panic!("must not connect"),
+            Err(e) => e,
+        };
         assert!(is_network_failure(&e), "DNS failure must not be learned as an inspection refusal: {e}");
         assert!(!is_network_failure(&std::io::Error::other("received fatal alert: UnknownCA")));
     }
