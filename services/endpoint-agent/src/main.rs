@@ -231,7 +231,8 @@ fn main() {
         viewport = viewport.with_icon(eframe::egui::IconData { rgba, width, height });
     }
 
-    let native_options = eframe::NativeOptions {
+    #[cfg_attr(not(target_os = "linux"), allow(unused_mut))]
+    let mut native_options = eframe::NativeOptions {
         viewport,
         // The window closing must not end the process — the background
         // thread (proxy, heartbeat, everything that matters) keeps running
@@ -241,6 +242,19 @@ fn main() {
         run_and_return: true,
         ..Default::default()
     };
+    // On Wayland (Ubuntu's default session) the window goes through
+    // XWayland instead. Wayland lets no app hide, un-minimize or raise its
+    // own window, so "Run in background" and the close button did nothing,
+    // and the tray's "Open" could never bring the window back. Under
+    // XWayland all three behave as on X11. Only the window: screenshots,
+    // activity and open apps still see the Wayland session.
+    #[cfg(target_os = "linux")]
+    if std::env::var_os("DISPLAY").is_some() {
+        native_options.event_loop_builder = Some(Box::new(|builder| {
+            use eframe::egui_winit::winit::platform::x11::EventLoopBuilderExtX11;
+            builder.with_x11();
+        }));
+    }
 
     let result = eframe::run_native(
         "Aavishield",

@@ -181,9 +181,12 @@ func (h *MonitoringIngestHandler) UploadScreenshot(c *gin.Context) {
 	}
 
 	// Respect the org toggle even if an agent somehow uploads while disabled —
-	// don't store screens the company turned off.
+	// don't store screens the company turned off. 409, not 403: agents read
+	// a 403 from this API as their own key being revoked and stop enforcing,
+	// and an agent can upload one last screenshot before it learns that
+	// screenshots were switched off.
 	if !screenshotSettingsFor(h.db, orgID).Enabled {
-		c.JSON(http.StatusForbidden, gin.H{"error": "Screenshot capture is disabled for this organization"})
+		c.JSON(http.StatusConflict, gin.H{"error": "Screenshot capture is disabled for this organization"})
 		return
 	}
 

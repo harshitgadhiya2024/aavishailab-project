@@ -28,7 +28,9 @@ struct ErrorBody {
 /// authorization is settled, not after removal finishes).
 pub async fn authorize_and_run(client: &AgentClient, email: &str, password: &str) -> Result<(), String> {
     let body = AuthorizeRequest { email, password };
-    let resp = match client.post_json("/internal/agent/lifecycle/authorize-uninstall", &body).await {
+    // Unchecked: older servers answer a wrong administrator password with
+    // 401, which must not read as this device's key being revoked.
+    let resp = match client.post_json_unchecked("/internal/agent/lifecycle/authorize-uninstall", &body).await {
         Ok(r) => r,
         Err(e) => {
             tracing::warn!(error = %e, "uninstall authorization failed");

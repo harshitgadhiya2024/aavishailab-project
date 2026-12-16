@@ -432,6 +432,26 @@ Items a, b, c and f are Linux-only; d also affects Windows.
   XWayland windows on Wayland. Active seconds now also come from GNOME's idle
   monitor. **Expected:** typing in a native Wayland app (Firefox, Text Editor)
   gives a real activity %. Keyboard/mouse counts can still read low there.
+- [ ] **e. Wayland: open apps are listed.** wmctrl only sees XWayland
+  windows, and Chrome, Firefox and GTK4 apps are native Wayland there. On
+  Wayland the agent now also lists running apps that have an app launcher.
+  **Expected:** with Chrome, Text Editor and Files open, the screenshot shows
+  "Google Chrome, Text Editor, Files".
+- [ ] **f. Wayland: "Run in background", the close button and the tray's
+  "Open" work.** Wayland lets no app hide, un-minimize or raise its own
+  window, so the first two did nothing. The agent's window now runs through
+  XWayland. **Expected:** "Run in background" and the close button hide the
+  window; the tray's "Open Aavishield" and the dock icon bring it back.
+- [ ] **g. A wrong password in "Uninstall the connector" no longer turns
+  protection off (all platforms, and the server).** The server answered a
+  wrong administrator password with 401. The agent read every 401/403 as "this
+  device was revoked" and stopped filtering until someone clicked Reconnect,
+  so typing any wrong password switched web filtering off. The server now
+  answers 422 (and 409 for a screenshot sent after screenshots were turned
+  off). The agent only treats a 401 as revocation, never a 403 (Cloudflare
+  sends those too), and ignores the uninstall check's status for that.
+  **Expected:** after a wrong password the dialog says the credentials were
+  not accepted, the shield stays green and blocked sites stay blocked.
 
 ### Earlier fixes (2026-09-29 → 09-30)
 - [ ] Run the full Windows checklist in [platform-verification.md](platform-verification.md#windows--not-yet-tested):
