@@ -80,7 +80,11 @@ export function ArticleView({ post, related, siblings = [] }: { post: Post; rela
             <h1 className="mt-6 max-w-[22ch] text-[2.3rem] font-normal leading-[1.05] tracking-[-0.035em] text-fg sm:text-[3rem] lg:text-[3.4rem]">{post.title}</h1>
             {post.excerpt && <p className="mt-6 max-w-[58ch] text-[17px] leading-relaxed text-fg-2">{post.excerpt}</p>}
             <p className="mt-8 flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[11px] uppercase tracking-[0.08em] text-muted">
-              <span className="text-fg">{byline(post.author_name)}</span>
+              {byline(post.author_name) === AUTHOR_NAME ? (
+                <a href="/company#author" rel="author" className="text-fg hover:text-brand-ink">{AUTHOR_NAME}</a>
+              ) : (
+                <span className="text-fg">{byline(post.author_name)}</span>
+              )}
               {post.published_at && <><span aria-hidden>·</span><time dateTime={post.published_at}>{formatDate(post.published_at)}</time></>}
               {updated && <><span aria-hidden>·</span><span>Last updated <time dateTime={updated}>{formatDate(updated)}</time></span></>}
               <span aria-hidden>·</span>

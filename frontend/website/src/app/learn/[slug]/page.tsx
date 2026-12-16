@@ -79,7 +79,7 @@ export default async function LearnPage(props: PageProps<"/learn/[slug]">) {
             <p className="mt-2 text-[17px] leading-relaxed text-fg">{p.answer}</p>
           </div>
           <p className="mt-8 flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[11px] uppercase tracking-[0.08em] text-muted">
-            <span className="text-fg">{AUTHOR_NAME}</span>
+            <a href="/company#author" rel="author" className="text-fg hover:text-brand-ink">{AUTHOR_NAME}</a>
             <span aria-hidden>·</span>
             <time dateTime={p.published}>{formatDate(p.published)}</time>
             {updated && <><span aria-hidden>·</span><span>Updated <time dateTime={updated}>{formatDate(updated)}</time></span></>}

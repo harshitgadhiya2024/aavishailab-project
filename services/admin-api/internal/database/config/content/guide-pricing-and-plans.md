@@ -6,7 +6,7 @@ excerpt: Essentials is ₹1,799 ($39) and Business ₹3,599 ($79) per device per
 category: Account and billing
 tags: pricing, plans, enterprise, billing, cancellation
 author: Aavishield team
-seo_title: Aavishield Pricing and Plans Explained
+seo_title: Aavishield Billing, Pilot and Cancellation FAQ
 seo_description: How Aavishield is priced per device, which plan fits your device count, and how cancellation works.
 order: 60
 published: 2026-10-20

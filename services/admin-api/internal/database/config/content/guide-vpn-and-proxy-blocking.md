@@ -6,7 +6,7 @@ excerpt: VPN clients, installers, proxy sites and known extensions are blocked o
 category: Policies and controls
 tags: vpn control, proxy, anonymizer, extensions
 author: Aavishield team
-seo_title: Block Personal VPNs and Proxies on Company Devices
+seo_title: VPN and Proxy Blocking Settings in Aavishield
 seo_description: Aavishield blocks VPN clients, VPN installers, proxy sites and known browser extensions by default, with no configuration.
 order: 12
 published: 2026-10-20

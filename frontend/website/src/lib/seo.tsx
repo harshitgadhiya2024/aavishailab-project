@@ -120,8 +120,16 @@ export const COMPANY = {
 
 export const LAB_ID = `${SITE_URL}/#aavish-ai-lab`;
 
-/** The byline on guides, posts and /learn pages. */
-export const AUTHOR_NAME = "Aavish AI Lab team";
+/** The byline on guides, posts and /learn pages: a named person, introduced on /company. */
+export const AUTHOR_NAME = "Harshit Patel";
+export const AUTHOR_ID = `${SITE_URL}/#author`;
+export const AUTHOR_URL = `${SITE_URL}/company#author`;
 
-/** Article author: the company behind Aavishield (see LAB_ID). */
-export const authorLd = { "@type": "Organization", "@id": LAB_ID, name: COMPANY.name, url: COMPANY.url } as const;
+/** Article author: a person at Aavish AI Lab (see LAB_ID). */
+export const authorLd = {
+  "@type": "Person",
+  "@id": AUTHOR_ID,
+  name: AUTHOR_NAME,
+  url: AUTHOR_URL,
+  worksFor: { "@id": LAB_ID },
+} as const;
