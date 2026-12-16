@@ -58,7 +58,7 @@ impl ThreatIntelCache {
         if self.client.revoked.is_set() {
             return None;
         }
-        let mut host = host.to_lowercase();
+        let mut host = crate::rules::canonical_host(host);
         if let Some(s) = host.strip_prefix("www.") {
             host = s.to_string();
         }

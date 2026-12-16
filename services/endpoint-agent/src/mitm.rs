@@ -149,7 +149,7 @@ impl MitmEngine {
         if self.client.revoked.is_set() {
             return false;
         }
-        let mut host = host.to_lowercase();
+        let mut host = crate::rules::canonical_host(host);
         if let Some(s) = host.strip_prefix("www.") {
             host = s.to_string();
         }
@@ -296,7 +296,7 @@ fn prune_locked(cache: &mut HashMap<String, CachedLeaf>, now: Instant) {
 }
 
 fn normalize(host: &str) -> String {
-    let host = host.to_lowercase();
+    let host = crate::rules::canonical_host(host);
     host.strip_prefix("www.").map(str::to_string).unwrap_or(host)
 }
 

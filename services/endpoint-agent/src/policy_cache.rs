@@ -118,7 +118,7 @@ impl PolicyCache {
         if self.client.revoked.is_set() {
             return None;
         }
-        let mut domain = domain.to_lowercase();
+        let mut domain = crate::rules::canonical_host(domain);
         if let Some(stripped) = domain.strip_prefix("www.") {
             domain = stripped.to_string();
         }
@@ -191,6 +191,15 @@ mod tests {
         let r = rule("evil.com", "block", None);
         let cache = make_cache(HashMap::from([("evil.com".to_string(), vec![r.clone()])]));
         assert_eq!(cache.check("EVIL.COM"), Some(r));
+    }
+
+    #[test]
+    fn test_trailing_root_dot_still_matches() {
+        let r = rule("open.spotify.com", "block", None);
+        let cache = make_cache(HashMap::from([("open.spotify.com".to_string(), vec![r.clone()])]));
+        assert_eq!(cache.check("open.spotify.com."), Some(r.clone()));
+        assert_eq!(cache.check("www.open.spotify.com."), Some(r.clone()));
+        assert_eq!(cache.check("cdn.open.spotify.com.."), Some(r));
     }
 
     #[test]

@@ -50,7 +50,21 @@ impl RuleLike for EffectiveRule {
     }
 }
 
+/// The one spelling of a host that every policy, threat and inspection
+/// decision is made on: lowercased, with any trailing root dots removed.
+///
+/// `reddit.com.` is the fully-qualified form of `reddit.com` — browsers,
+/// curl and the OS resolver all accept it and reach the same server — but as
+/// a map key it matched nothing, so a trailing dot walked straight past every
+/// block rule (found 2026-12-16: `open.spotify.com./` served the whole web
+/// player while `open.spotify.com` was blocked). `www.` is stripped by each
+/// lookup itself, since inspection logs keep it.
+pub fn canonical_host(host: &str) -> String {
+    host.trim().trim_end_matches('.').to_lowercase()
+}
+
 pub async fn effective_rule(deps: &Deps, host: &str) -> EffectiveRule {
+    let host = &canonical_host(host);
     let policy_rule = if deps.gate.enforces_policy() { deps.policy.check(host) } else { None };
     let threat = if deps.gate.checks_threat_intel() { deps.threats.check(host).await } else { None };
 
@@ -71,4 +85,17 @@ pub async fn effective_rule(deps: &Deps, host: &str) -> EffectiveRule {
         return EffectiveRule { action: t.action.clone(), reason: t.reason.clone(), category: t.category.clone(), risk_score: t.risk_score };
     }
     EffectiveRule::none()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::canonical_host;
+
+    #[test]
+    fn canonical_host_drops_root_dots_and_case() {
+        assert_eq!(canonical_host("Open.Spotify.COM."), "open.spotify.com");
+        assert_eq!(canonical_host("reddit.com.."), "reddit.com");
+        assert_eq!(canonical_host("reddit.com"), "reddit.com");
+        assert_eq!(canonical_host(""), "");
+    }
 }

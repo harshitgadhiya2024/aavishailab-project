@@ -126,7 +126,8 @@ export default function DevicesPage() {
   const [sendingId, setSendingId] = useState<string | null>(null);
   const [helpFor, setHelpFor] = useState<string | null>(null);
   const [scheduleFor, setScheduleFor] = useState<Device | null>(null);
-  const [lifecycle, setLifecycle] = useState<LifecycleEvent[]>([]);
+  // null until the first answer: an empty list then means "none", not "not loaded yet".
+  const [lifecycle, setLifecycle] = useState<LifecycleEvent[] | null>(null);
 
   async function loadDevices() {
     setError("");
@@ -151,6 +152,7 @@ export default function DevicesPage() {
       setLifecycle(res.data?.data || []);
     } catch {
       // A missing trail shouldn't blank the page the devices are on.
+      setLifecycle(prev => prev ?? []);
     }
   }
 
@@ -439,14 +441,21 @@ export default function DevicesPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-elevated">
-              {lifecycle.length === 0 && (
+              {lifecycle === null && (
+                <tr>
+                  <td colSpan={5} className="px-5 py-8 text-center text-muted-foreground">
+                    Loading connector activity…
+                  </td>
+                </tr>
+              )}
+              {lifecycle?.length === 0 && (
                 <tr>
                   <td colSpan={5} className="px-5 py-8 text-center text-muted-foreground">
                     No connector activity yet.
                   </td>
                 </tr>
               )}
-              {lifecycle.map(ev => (
+              {(lifecycle ?? []).map(ev => (
                 <tr key={ev.id} className="hover:bg-elevated/50">
                   <td className="px-5 py-3 text-foreground">{ev.employee}</td>
                   <td className="px-5 py-3">
@@ -484,8 +493,8 @@ export default function DevicesPage() {
           <div>
             <h4 className="font-semibold text-brand-500">Endpoint Agent Deployment</h4>
             <p className="text-sm text-body mt-1">
-              Install the Aavishield Windows agent on employee machines to enable real-time DNS filtering,
-              web policy enforcement, application control, malware scanning, and SSL inspection where the org CA is trusted.
+              Install the Aavishield agent on employee Macs, Windows and Linux machines to enable web policy
+              enforcement, application control, malware scanning, and SSL inspection where the org CA is trusted.
               Employees can download installers from the employee portal.
             </p>
           </div>
