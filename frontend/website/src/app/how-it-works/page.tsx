@@ -9,14 +9,14 @@ import { Reveal, Stagger, StaggerItem } from "@/components/motion/reveal";
 import { PageHero } from "@/components/page-hero";
 import { Section, SectionHead } from "@/components/section";
 import { CTA, trialHref } from "@/lib/content";
-import { JsonLd, breadcrumbLd, faqLd } from "@/lib/seo";
+import { breadcrumbLd, faqLd, JsonLd, share } from "@/lib/seo";
 import { shots } from "@/lib/shots";
 
 export const metadata: Metadata = {
   title: "How Endpoint Security Deployment Works",
   description: "How Aavishield is deployed: create your organisation, add employees, install the agent on macOS, Windows or Linux, set policy and watch events arrive.",
   alternates: { canonical: "/how-it-works" },
-  openGraph: { url: "/how-it-works" },
+  ...share({ url: "/how-it-works" }),
 };
 
 const timeline = [

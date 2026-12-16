@@ -1,4 +1,12 @@
+import type { Metadata } from "next";
 import { DocPage, Callout, FeatureTable } from "@/components/DocPage";
+
+export const metadata: Metadata = {
+  title: "Monitoring & Screenshots",
+  description: "Optional time and activity tracking — periodic screenshots plus keyboard/mouse activity, grouped into work sessions.",
+  alternates: { canonical: "/company/monitoring" },
+  openGraph: { title: "Monitoring & Screenshots | Aavishield Docs", description: "Optional time and activity tracking — periodic screenshots plus keyboard/mouse activity, grouped into work sessions.", url: "/company/monitoring" },
+};
 
 export default function Page() {
   return (

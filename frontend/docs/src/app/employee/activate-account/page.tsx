@@ -1,4 +1,12 @@
+import type { Metadata } from "next";
 import { DocPage, Steps, Step, Callout } from "@/components/DocPage";
+
+export const metadata: Metadata = {
+  title: "Activating Your Account",
+  description: "Turning the record your admin created for you into an account you can actually log in with.",
+  alternates: { canonical: "/employee/activate-account" },
+  openGraph: { title: "Activating Your Account | Aavishield Docs", description: "Turning the record your admin created for you into an account you can actually log in with.", url: "/employee/activate-account" },
+};
 
 export default function Page() {
   return (

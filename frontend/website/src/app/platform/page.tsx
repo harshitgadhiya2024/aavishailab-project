@@ -18,7 +18,7 @@ import { Spotlight } from "@/components/motion/spotlight";
 import { Reveal, Stagger, StaggerItem } from "@/components/motion/reveal";
 import { Section, SectionHead } from "@/components/section";
 import { CTA, modules, trialHref } from "@/lib/content";
-import { JsonLd, SITE_URL, breadcrumbLd, faqLd } from "@/lib/seo";
+import { breadcrumbLd, faqLd, JsonLd, share, SITE_URL } from "@/lib/seo";
 import { shots } from "@/lib/shots";
 
 export const metadata: Metadata = {
@@ -26,7 +26,7 @@ export const metadata: Metadata = {
   description:
     "One lightweight agent for web filtering, app and VPN control, malware scanning, device posture and activity monitoring on macOS, Windows and Linux.",
   alternates: { canonical: "/platform" },
-  openGraph: { url: "/platform" },
+  ...share({ url: "/platform" }),
 };
 
 const os = [

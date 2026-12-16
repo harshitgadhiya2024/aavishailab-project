@@ -1,4 +1,12 @@
+import type { Metadata } from "next";
 import { DocPage, FeatureTable, Callout } from "@/components/DocPage";
+
+export const metadata: Metadata = {
+  title: "Your Devices & Activity",
+  description: "Seeing what's enrolled under your name, and what's actually being blocked.",
+  alternates: { canonical: "/employee/devices-activity" },
+  openGraph: { title: "Your Devices & Activity | Aavishield Docs", description: "Seeing what's enrolled under your name, and what's actually being blocked.", url: "/employee/devices-activity" },
+};
 
 export default function Page() {
   return (

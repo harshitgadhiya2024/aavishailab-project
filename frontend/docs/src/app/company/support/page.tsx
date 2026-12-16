@@ -1,4 +1,12 @@
+import type { Metadata } from "next";
 import { DocPage, Steps, Step } from "@/components/DocPage";
+
+export const metadata: Metadata = {
+  title: "Support",
+  description: "Raising and following up on an issue — built into the dashboard, no external tool needed.",
+  alternates: { canonical: "/company/support" },
+  openGraph: { title: "Support | Aavishield Docs", description: "Raising and following up on an issue — built into the dashboard, no external tool needed.", url: "/company/support" },
+};
 
 export default function Page() {
   return (

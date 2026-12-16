@@ -1,4 +1,12 @@
+import type { Metadata } from "next";
 import { DocPage, Steps, Step, Callout } from "@/components/DocPage";
+
+export const metadata: Metadata = {
+  title: "Installing the Agent",
+  description: "Getting protection running on your device — one install per device, a few minutes each.",
+  alternates: { canonical: "/employee/install-agent" },
+  openGraph: { title: "Installing the Agent | Aavishield Docs", description: "Getting protection running on your device — one install per device, a few minutes each.", url: "/employee/install-agent" },
+};
 
 export default function Page() {
   return (

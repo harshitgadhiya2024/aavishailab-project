@@ -1,4 +1,12 @@
+import type { Metadata } from "next";
 import { DocPage, Steps, Step, Callout } from "@/components/DocPage";
+
+export const metadata: Metadata = {
+  title: "Quick Start",
+  description: "From a brand-new account to your first protected device — every step, in order.",
+  alternates: { canonical: "/getting-started/quick-start" },
+  openGraph: { title: "Quick Start | Aavishield Docs", description: "From a brand-new account to your first protected device — every step, in order.", url: "/getting-started/quick-start" },
+};
 
 export default function Page() {
   return (
@@ -41,7 +49,7 @@ export default function Page() {
         </Step>
         <Step n={7} title="Turn on your first policies">
           Start with Web Gateway (domain and category rules) and Application Control — the two most
-          commonly needed controls. See <em>Web Security</em> and <em>Application &amp; Cloud Control</em>.
+          commonly needed controls. See <em>Web Security</em> and <em>Application Control</em>.
         </Step>
         <Step n={8} title="Enable MFA">
           Turn on your own two-factor authentication, then decide whether to require it organization-wide.

@@ -17,7 +17,7 @@ import { PageHero } from "@/components/page-hero";
 import { Section, SectionHead } from "@/components/section";
 import { SolutionIcon } from "@/components/solution-icon";
 import { CTA, modules, trialHref } from "@/lib/content";
-import { JsonLd, SITE_URL, breadcrumbLd } from "@/lib/seo";
+import { breadcrumbLd, JsonLd, share, SITE_URL } from "@/lib/seo";
 import { shots } from "@/lib/shots";
 import { industries, solutionsList } from "@/lib/solutions";
 
@@ -26,7 +26,7 @@ export const metadata: Metadata = {
   description:
     "Remote work, insider risk, audits, risky apps, VPN bypass, phishing and productivity: see how one Aavishield endpoint agent solves each problem.",
   alternates: { canonical: "/solutions" },
-  openGraph: { url: "/solutions" },
+  ...share({ url: "/solutions" }),
 };
 
 const teams = [

@@ -1,4 +1,12 @@
+import type { Metadata } from "next";
 import { DocPage, Steps, Step, Callout } from "@/components/DocPage";
+
+export const metadata: Metadata = {
+  title: "Security & MFA",
+  description: "Enabling your own two-factor authentication, and requiring it across your whole organization.",
+  alternates: { canonical: "/company/security-mfa" },
+  openGraph: { title: "Security & MFA | Aavishield Docs", description: "Enabling your own two-factor authentication, and requiring it across your whole organization.", url: "/company/security-mfa" },
+};
 
 export default function Page() {
   return (

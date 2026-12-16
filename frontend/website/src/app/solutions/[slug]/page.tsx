@@ -12,7 +12,7 @@ import { Reveal } from "@/components/motion/reveal";
 import { Section, SectionHead } from "@/components/section";
 import { SolutionIcon } from "@/components/solution-icon";
 import { CTA, getModule, trialHref } from "@/lib/content";
-import { JsonLd, SITE_URL, breadcrumbLd, faqLd } from "@/lib/seo";
+import { breadcrumbLd, faqLd, JsonLd, share, SITE_URL } from "@/lib/seo";
 import { shots } from "@/lib/shots";
 import { getSolution, industries, solutionsList } from "@/lib/solutions";
 
@@ -31,8 +31,7 @@ export async function generateMetadata(props: PageProps<"/solutions/[slug]">): P
     description: s.description,
     keywords: s.keywords,
     alternates: { canonical: path },
-    openGraph: { url: path, title: `${s.seoTitle} | Aavishield`, description: s.description, type: "article" },
-    twitter: { title: `${s.seoTitle} | Aavishield`, description: s.description },
+    ...share({ url: path, title: `${s.seoTitle} | Aavishield`, description: s.description, image: `${path}/opengraph-image` }),
   };
 }
 

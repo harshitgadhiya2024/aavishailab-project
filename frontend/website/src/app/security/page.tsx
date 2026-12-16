@@ -8,7 +8,7 @@ import { Reveal } from "@/components/motion/reveal";
 import { PageHero } from "@/components/page-hero";
 import { Section, SectionHead } from "@/components/section";
 import { legalPages } from "@/lib/legal";
-import { JsonLd, breadcrumbLd, faqLd } from "@/lib/seo";
+import { breadcrumbLd, faqLd, JsonLd, share } from "@/lib/seo";
 import { shots } from "@/lib/shots";
 
 export const metadata: Metadata = {
@@ -16,7 +16,7 @@ export const metadata: Metadata = {
   description:
     "Signed policy, per-company isolation, encrypted keys and two-factor sign-in: how Aavishield protects the policy it enforces and the data it sees.",
   alternates: { canonical: "/security" },
-  openGraph: { url: "/security" },
+  ...share({ url: "/security" }),
 };
 
 const principles = [

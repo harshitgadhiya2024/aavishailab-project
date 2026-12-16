@@ -1,3 +1,5 @@
+import type { Metadata } from "next";
+
 /**
  * Canonical origin for every canonical tag, Open Graph URL, JSON-LD id,
  * sitemap entry and robots line. Pages are prerendered, so this is baked in
@@ -6,6 +8,41 @@
  */
 export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL ?? "https://aavishield.com").replace(/\/+$/, "");
 export const SITE_NAME = "Aavishield";
+
+/** The brand share card (app/opengraph-image.tsx), for pages without their own. */
+const DEFAULT_SHARE_IMAGE = "/opengraph-image";
+
+/**
+ * Open Graph and Twitter tags for one page. Spread it into the page's
+ * metadata: `...share({ url: "/pricing" })`.
+ *
+ * Next.js replaces a parent's `openGraph` (and `twitter`) instead of merging
+ * it when a page sets its own, so a page that only set `openGraph: { url }`
+ * lost the layout's share image, site name and locale, and its Twitter card
+ * fell back to the small "summary" one. Every page goes through this so each
+ * one always carries all of them.
+ */
+export function share(o: {
+  url: string;
+  title?: string;
+  description?: string;
+  type?: "website" | "article";
+  /** Share image path; defaults to the brand card. */
+  image?: string;
+  publishedTime?: string;
+  modifiedTime?: string;
+}): Pick<Metadata, "openGraph" | "twitter"> {
+  const images = [o.image || DEFAULT_SHARE_IMAGE];
+  const text = { ...(o.title ? { title: o.title } : {}), ...(o.description ? { description: o.description } : {}) };
+  const openGraph =
+    o.type === "article"
+      ? { type: "article" as const, ...(o.publishedTime ? { publishedTime: o.publishedTime } : {}), ...(o.modifiedTime ? { modifiedTime: o.modifiedTime } : {}) }
+      : { type: "website" as const };
+  return {
+    openGraph: { ...openGraph, siteName: SITE_NAME, locale: "en_US", url: o.url, ...text, images },
+    twitter: { card: "summary_large_image", ...text, images },
+  };
+}
 
 /** The RSS feed (app/feed.xml), for <head> on the home page and article indexes. */
 export const FEED_ALTERNATE = { "application/rss+xml": [{ url: "/feed.xml", title: "Aavishield: blog, guides and explainers" }] };

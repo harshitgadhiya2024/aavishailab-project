@@ -8,13 +8,13 @@ import { Reveal } from "@/components/motion/reveal";
 import { PageHero } from "@/components/page-hero";
 import { Section, SectionHead } from "@/components/section";
 import { CTA, trialHref } from "@/lib/content";
-import { JsonLd, breadcrumbLd, faqLd } from "@/lib/seo";
+import { breadcrumbLd, faqLd, JsonLd, share } from "@/lib/seo";
 
 export const metadata: Metadata = {
   title: "Endpoint Security FAQ",
   description: "Answers about Aavishield deployment, supported operating systems, web filtering, application control, monitoring, privacy, security and pricing.",
   alternates: { canonical: "/faq" },
-  openGraph: { url: "/faq" },
+  ...share({ url: "/faq" }),
 };
 
 const groups: { id: string; title: string; items: { q: string; a: string }[] }[] = [

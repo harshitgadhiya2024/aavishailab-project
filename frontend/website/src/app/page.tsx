@@ -4,6 +4,7 @@ import {
   AirplaneTilt,
   AppleLogo,
   AppWindow,
+  ArrowUpRight,
   Detective,
   Bug,
   DropboxLogo,
@@ -31,6 +32,7 @@ import { ConsoleShowcase, type ConsoleScreen } from "@/components/landing/consol
 import { Enter } from "@/components/motion/enter";
 import { Reveal, Stagger, StaggerItem } from "@/components/motion/reveal";
 import { CTA, modules, trialHref } from "@/lib/content";
+import { learnPages } from "@/lib/learn";
 import { DISAMBIGUATION, FEED_ALTERNATE, JsonLd, SITE_URL, faqLd } from "@/lib/seo";
 import { cheapest, formatPrice, offersLd } from "@/lib/pricing";
 import { getPricing } from "@/lib/pricing-data";
@@ -330,6 +332,28 @@ export default async function Home() {
           </GridRow>
           <GridRow>
             <Objections />
+          </GridRow>
+
+          {/* 7c. Plain answers: links every /learn explainer from the home page */}
+          <GridRow>
+            <div className="px-5 pt-16 sm:px-8 md:px-12 md:pt-20">
+              <GridHeading
+                label="Learn"
+                title="Plain Answers About Endpoint Security"
+                body="Short explainers on the questions IT teams ask before they choose a tool."
+              />
+            </div>
+            <div className="mx-5 mb-16 mt-10 grid grid-cols-1 gap-px overflow-hidden rounded-[6px] border border-line bg-line sm:mx-8 md:mx-12 md:mb-20 md:grid-cols-3">
+              {learnPages.map((l) => (
+                <Link key={l.slug} href={`/learn/${l.slug}`} className="group flex flex-col bg-bg p-6 transition-shadow duration-300 hover:shadow-[inset_0_0_0_1px_rgb(255_112_0/0.45)]">
+                  <span className="text-[1.05rem] leading-snug tracking-[-0.015em] text-fg">{l.title}</span>
+                  <span className="mt-2 line-clamp-2 text-sm text-muted">{l.short}</span>
+                  <span className="mt-5 inline-flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-[0.1em] text-fg group-hover:text-brand-ink">
+                    Read <ArrowUpRight size={12} />
+                  </span>
+                </Link>
+              ))}
+            </div>
           </GridRow>
 
           {/* 8. Closing call to action */}

@@ -1,4 +1,12 @@
+import type { Metadata } from "next";
 import { DocPage, Callout, FeatureTable } from "@/components/DocPage";
+
+export const metadata: Metadata = {
+  title: "Policies Overview",
+  description: "How the individual controls — Web Gateway, App Control, and the rest — come together into enforceable policies.",
+  alternates: { canonical: "/company/policies" },
+  openGraph: { title: "Policies Overview | Aavishield Docs", description: "How the individual controls — Web Gateway, App Control, and the rest — come together into enforceable policies.", url: "/company/policies" },
+};
 
 export default function Page() {
   return (
@@ -40,8 +48,8 @@ export default function Page() {
       </p>
 
       <Callout type="note" title="Where the actual controls live">
-        This page is the assembly point. The individual protection areas — Web Gateway,
-        Application Control, CASB, Shadow IT — each have their own page, linked from the sidebar, where
+        This page is the assembly point. The individual protection areas — Web Gateway and
+        Application Control — each have their own page, linked from the sidebar, where
         you configure what a policy can actually reference.
       </Callout>
     </DocPage>

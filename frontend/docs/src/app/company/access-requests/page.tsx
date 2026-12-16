@@ -1,4 +1,12 @@
+import type { Metadata } from "next";
 import { DocPage, Steps, Step, Callout } from "@/components/DocPage";
+
+export const metadata: Metadata = {
+  title: "Access Requests",
+  description: "What happens when an employee needs an exception to a block — and how you decide it.",
+  alternates: { canonical: "/company/access-requests" },
+  openGraph: { title: "Access Requests | Aavishield Docs", description: "What happens when an employee needs an exception to a block — and how you decide it.", url: "/company/access-requests" },
+};
 
 export default function Page() {
   return (
