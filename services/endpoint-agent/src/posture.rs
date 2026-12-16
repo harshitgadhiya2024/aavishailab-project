@@ -401,25 +401,36 @@ fn os_release_pretty_name(contents: &str) -> Option<String> {
 }
 
 /// "Windows 11 Pro 25H2 (26300.7019)", from the registry rather than `ver`.
-/// ProductName still says "Windows 10" on Windows 11, so the build number
-/// decides which it is.
 #[cfg(target_os = "windows")]
 fn windows_version() -> String {
     use winreg::enums::{HKEY_LOCAL_MACHINE, KEY_READ, KEY_WOW64_64KEY};
     let Ok(k) = winreg::RegKey::predef(HKEY_LOCAL_MACHINE).open_subkey_with_flags("SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion", KEY_READ | KEY_WOW64_64KEY) else {
         return String::new();
     };
-    let build: String = k.get_value("CurrentBuild").unwrap_or_default();
+    let value = |name: &str| -> String { k.get_value(name).unwrap_or_default() };
     let ubr: u32 = k.get_value("UBR").unwrap_or(0);
-    let edition: String = k.get_value("EditionID").unwrap_or_default();
-    let display: String = k.get_value("DisplayVersion").unwrap_or_default();
-    let major = if build.parse::<u32>().unwrap_or(0) >= 22000 { "11" } else { "10" };
-    let edition = match edition.as_str() {
-        "Professional" => "Pro".to_string(),
-        "Core" => "Home".to_string(),
-        other => other.to_string(),
+    describe_windows(&value("ProductName"), &value("InstallationType"), &value("EditionID"), &value("DisplayVersion"), &value("CurrentBuild"), ubr)
+}
+
+/// ProductName still says "Windows 10" on Windows 11, so on a desktop the
+/// build number decides which it is. A server shares the desktop's build
+/// numbers (Server 2025 is build 26100, like Windows 11 24H2), so there the
+/// build says nothing and ProductName ("Windows Server 2025 Standard") is
+/// the right name.
+#[cfg_attr(not(target_os = "windows"), allow(dead_code))]
+fn describe_windows(product: &str, installation: &str, edition: &str, display: &str, build: &str, ubr: u32) -> String {
+    let name = if installation.eq_ignore_ascii_case("Server") && !product.is_empty() {
+        product.to_string()
+    } else {
+        let major = if build.parse::<u32>().unwrap_or(0) >= 22000 { "11" } else { "10" };
+        let edition = match edition {
+            "Professional" => "Pro",
+            "Core" => "Home",
+            other => other,
+        };
+        format!("Windows {major} {edition}")
     };
-    format!("Windows {major} {edition} {display} ({build}.{ubr})").split_whitespace().collect::<Vec<_>>().join(" ")
+    format!("{name} {display} ({build}.{ubr})").split_whitespace().collect::<Vec<_>>().join(" ")
 }
 
 #[cfg(not(target_os = "windows"))]
@@ -431,6 +442,16 @@ fn windows_version() -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn windows_server_is_named_by_its_product_not_the_desktop_build() {
+        assert_eq!(
+            describe_windows("Windows Server 2025 Standard", "Server", "ServerStandard", "24H2", "26100", 33828),
+            "Windows Server 2025 Standard 24H2 (26100.33828)"
+        );
+        assert_eq!(describe_windows("Windows 10 Pro", "Client", "Professional", "25H2", "26300", 7019), "Windows 11 Pro 25H2 (26300.7019)");
+        assert_eq!(describe_windows("Windows 10 Home", "Client", "Core", "22H2", "19045", 1), "Windows 10 Home 22H2 (19045.1)");
+    }
 
     #[test]
     fn os_release_gives_the_distribution_not_the_kernel() {

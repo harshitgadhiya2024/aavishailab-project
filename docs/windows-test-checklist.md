@@ -474,6 +474,10 @@ Items a, b, c and f are Linux-only; d also affects Windows.
   **Expected:** `curl.exe --ssl-no-revoke --proxy http://127.0.0.1:6118
   https://www.wikipedia.org./` → 200, and `https://www.reddit.com./` → the
   block page.
+- [ ] **c. Windows Server is named as a server on the Devices page.** It
+  showed "Windows 11 ServerStandard 24H2", because Server 2025 shares
+  Windows 11's build number. **Expected:** "Windows Server 2025 Standard
+  24H2 (26100.x)"; a Windows 11 PC still shows "Windows 11 Pro …".
 
 ### Earlier fixes (2026-09-29 → 09-30)
 - [ ] Run the full Windows checklist in [platform-verification.md](platform-verification.md#windows--not-yet-tested):
