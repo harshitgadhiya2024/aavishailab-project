@@ -280,6 +280,20 @@ fn main() {
                     Err(e) => tracing::warn!(error = %e, "no window handle — the tray's Open will not reopen the window"),
                 }
             }
+            // Linux: a hidden window gets no frames, so the loop that pumps
+            // GTK — and with it the tray — went to sleep, and the tray's
+            // "Open" click was never delivered: once hidden, the window
+            // could only come back by launching the app again. Waking the
+            // loop from outside keeps the tray answering. A frame while
+            // hidden draws nothing and costs next to nothing.
+            #[cfg(target_os = "linux")]
+            {
+                let ctx = _cc.egui_ctx.clone();
+                let _ = std::thread::Builder::new().name("gui-wake".into()).spawn(move || loop {
+                    std::thread::sleep(std::time::Duration::from_millis(300));
+                    ctx.request_repaint();
+                });
+            }
             Ok(Box::new(aavishield_agent::gui::ConnectorApp::new(
                 handles.ui,
                 handles.client_slot,
