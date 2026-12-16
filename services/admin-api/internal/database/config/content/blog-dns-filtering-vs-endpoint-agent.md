@@ -67,4 +67,4 @@ You need enforcement on the device when laptops leave the building, when people 
 
 DNS filtering is a good lock on the office door. An endpoint agent is a lock on every laptop. For a remote or hybrid team, the laptop is where the policy has to live.
 
-If you want to see what device-level filtering looks like, the [web gateway page](/platform/web-gateway) shows the categories and the request log, and every plan starts with a [free 30-day pilot](/pricing).
+If you want to see what device-level filtering looks like, the [web gateway page](/platform/web-gateway) shows the categories and the request log, and every plan starts with a [free 14-day pilot](/pricing).
