@@ -123,3 +123,27 @@ func mustMarshalKeyPEM(t *testing.T, ca *CA) []byte {
 	}
 	return pem.EncodeToMemory(&pem.Block{Type: "EC PRIVATE KEY", Bytes: b})
 }
+
+// A host asked for with the root dot ("www.example.com.") must get a
+// certificate naming it without the dot: Windows refuses the dotted name.
+func TestIssueLeafCert_DropsTheTrailingDot(t *testing.T) {
+	ca, _, err := generateOrgCA(uuid.New())
+	if err != nil {
+		t.Fatalf("generateOrgCA: %v", err)
+	}
+	certPEM, _, err := IssueLeafCert(ca, "WWW.Example.com.")
+	if err != nil {
+		t.Fatalf("IssueLeafCert: %v", err)
+	}
+	block, _ := pem.Decode(certPEM)
+	cert, err := x509.ParseCertificate(block.Bytes)
+	if err != nil {
+		t.Fatalf("parse leaf cert: %v", err)
+	}
+	if len(cert.DNSNames) != 1 || cert.DNSNames[0] != "www.example.com" {
+		t.Fatalf("DNSNames = %v, want [www.example.com]", cert.DNSNames)
+	}
+	if _, _, err := IssueLeafCert(ca, "."); err == nil {
+		t.Fatal("a bare dot must be refused like an empty name")
+	}
+}

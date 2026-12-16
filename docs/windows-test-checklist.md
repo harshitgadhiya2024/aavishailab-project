@@ -456,6 +456,47 @@ Items a, b, c and f are Linux-only; d also affects Windows.
   **Expected:** after a wrong password the dialog says the credentials were
   not accepted, the shield stays green and blocked sites stay blocked.
 
+### 17. Windows QA on Windows Server 2025 (OCI VM, 2026-12-16)
+- [ ] **a. The window opens with no OpenGL (a VM, Windows Server, Remote
+  Desktop with the basic display driver).** Before, the agent exited with
+  "egui_glow requires opengl 2.0+": no proxy, so no protection, and the
+  service gave up after 3 tries. Now the window falls back to Direct3D
+  (WARP) and logs "the window could not use OpenGL — opening it with
+  Direct3D instead"; if even that fails, protection keeps running without
+  a window. **Expected:** on a GPU-less VM the Aavishield window shows,
+  Connect works, the shield goes green.
+- [ ] **b. A site typed with a trailing dot (`https://www.wikipedia.org./`).**
+  The inspected certificate named the host with the dot, which Windows
+  refuses ("the target principal name is incorrect"), so allowed sites
+  failed and a blocked site showed a TLS error instead of the block page.
+  Certificates are now issued for the name without the dot (server side,
+  so it works for agents already installed after the admin-api deploy).
+  **Expected:** `curl.exe --ssl-no-revoke --proxy http://127.0.0.1:6118
+  https://www.wikipedia.org./` → 200, and `https://www.reddit.com./` → the
+  block page.
+- [ ] **c. Windows Server is named as a server on the Devices page.** It
+  showed "Windows 11 ServerStandard 24H2", because Server 2025 shares
+  Windows 11's build number. **Expected:** "Windows Server 2025 Standard
+  24H2 (26100.x)"; a Windows 11 PC still shows "Windows 11 Pro …".
+- [ ] **d. Open apps on a screenshot use readable names.** Windows Terminal
+  showed as "WindowsTerminal.exe" (its file description), and the
+  Aavishield window itself was listed. **Expected:** "Windows Terminal",
+  "Notepad", … and never Aavishield.
+- [ ] **e. The tray menu shows the real status.** Its status line was set
+  once, when the icon was created (before the agent had connected), so a
+  protected PC's tray said "Not connected" (all platforms). **Expected:**
+  "Protected" in the tray menu once the window says Protected; it follows
+  later changes too.
+- [ ] **f. Opening Aavishield again brings the hidden window back.** After
+  "Run in background", launching the app from the Start menu did nothing
+  (Windows had no equivalent of the Mac/Linux signal). **Expected:** the
+  window comes back within a second, and no second agent stays running.
+- [ ] **g. A hidden window costs almost no CPU.** On a PC without a GPU the
+  window is drawn in software, and it was redrawn twice a second even when
+  hidden: about a quarter of a CPU core all day. **Expected:** in Task
+  Manager the agent sits near 0–4% with the window hidden; the tray's
+  "Open" still brings it back at once.
+
 ### Earlier fixes (2026-09-29 → 09-30)
 - [ ] Run the full Windows checklist in [platform-verification.md](platform-verification.md#windows--not-yet-tested):
   - Web Gateway;

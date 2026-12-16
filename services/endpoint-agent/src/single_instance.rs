@@ -114,10 +114,25 @@ fn open_exclusive(path: &std::path::Path) -> Option<File> {
 /// What reaches here is a binary launched directly, bypassing
 /// LaunchServices, plus the launchd startup race described above.
 ///
-/// A no-op on Windows: there is no SIGUSR1 there, and the taskbar/tray is
-/// how someone gets the window back — matching the Python original's own
-/// no-op on that platform exactly.
+/// On Windows there is no SIGUSR1: the running instance waits on a named
+/// event instead (`listen_for_show`), which this sets. Without it, opening
+/// Aavishield from the Start menu while it ran in the background showed
+/// nothing at all.
 pub fn signal_running_instance_to_show() {
+    #[cfg(windows)]
+    {
+        use windows_sys::Win32::Foundation::CloseHandle;
+        use windows_sys::Win32::System::Threading::{OpenEventW, SetEvent, EVENT_MODIFY_STATE};
+        let name = show_event_name();
+        // SAFETY: a NUL-terminated name; the handle is closed right after.
+        unsafe {
+            let event = OpenEventW(EVENT_MODIFY_STATE, 0, name.as_ptr());
+            if !event.is_null() {
+                SetEvent(event);
+                CloseHandle(event);
+            }
+        }
+    }
     #[cfg(unix)]
     {
         let Ok(mut file) = File::open(lock_path()) else { return };
@@ -140,6 +155,36 @@ pub fn signal_running_instance_to_show() {
             libc::kill(pid, libc::SIGUSR1);
         }
     }
+}
+
+/// Per sign-in session ("Local\\"), like the agent itself: each person's
+/// launch reaches their own agent.
+#[cfg(windows)]
+fn show_event_name() -> Vec<u16> {
+    "Local\\AavishieldAgentShow".encode_utf16().chain(std::iter::once(0)).collect()
+}
+
+/// Windows: waits for a second launch to ask for the window, on a thread of
+/// its own for the life of the process.
+#[cfg(windows)]
+pub fn listen_for_show(show: crate::tray::ShowSignal) {
+    use windows_sys::Win32::System::Threading::{CreateEventW, WaitForSingleObject, INFINITE};
+    let name = show_event_name();
+    // SAFETY: default security, auto-reset, initially unset, NUL-terminated
+    // name. The handle is kept for the life of the process.
+    let event = unsafe { CreateEventW(std::ptr::null(), 0, 0, name.as_ptr()) };
+    if event.is_null() {
+        tracing::warn!("could not create the show event — opening the app again will not bring the window back");
+        return;
+    }
+    let event = event as usize;
+    let _ = std::thread::Builder::new().name("show-on-relaunch".into()).spawn(move || loop {
+        // SAFETY: a valid event handle that is never closed.
+        if unsafe { WaitForSingleObject(event as _, INFINITE) } != 0 {
+            return;
+        }
+        show.request();
+    });
 }
 
 #[cfg(test)]

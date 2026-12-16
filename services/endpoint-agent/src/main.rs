@@ -208,6 +208,11 @@ fn main() {
     if let Some(t) = &tray {
         forward_sigusr1_to(t.show.clone());
     }
+    // Windows' equivalent: a named event the second launch sets.
+    #[cfg(windows)]
+    if let Some(t) = &tray {
+        aavishield_agent::single_instance::listen_for_show(t.show.clone());
+    }
 
     // Resizable, with the old fixed size kept as the size it opens at. The
     // minimum is what the layout can shrink to before it starts clipping
@@ -231,9 +236,63 @@ fn main() {
         viewport = viewport.with_icon(eframe::egui::IconData { rgba, width, height });
     }
 
+    // Handed to whichever attempt below actually opens the window.
+    let parts = std::rc::Rc::new(std::cell::RefCell::new(Some((handles, tray))));
+    let result = open_window(viewport.clone(), eframe::Renderer::Glow, parts.clone());
+
+    // Windows without OpenGL 2.0 — Windows Server, most VMs and Remote
+    // Desktop sessions, which only have Microsoft's basic display driver —
+    // could not open the window at all, and the error ended the process:
+    // no proxy, no protection, and on an enrolled PC a system proxy
+    // pointing at nothing, so no internet either. Direct3D through wgpu
+    // runs there on WARP, Windows' built-in software renderer.
+    #[cfg(windows)]
+    let result = match result {
+        Err(e) if parts.borrow().is_some() => {
+            tracing::warn!(error = %e, "the window could not use OpenGL — opening it with Direct3D instead");
+            open_window(viewport, eframe::Renderer::Wgpu, parts.clone())
+        }
+        other => other,
+    };
+    #[cfg(not(windows))]
+    drop(viewport);
+
+    match result {
+        // Quit from the app menu (Cmd+Q) ends the window loop and with it the
+        // process; the LaunchAgent / systemd unit starts it again. Said out
+        // loud so a restart in the log has a visible cause.
+        Ok(()) => tracing::info!("window quit — exiting; the service manager restarts the agent"),
+        Err(e) => {
+            tracing::error!(error = %e, "desktop window exited with an error");
+            // Windows: the window is the only thing that failed, so keep
+            // protecting this PC without one rather than exiting. The
+            // service would only start another copy that fails the same
+            // way, and back off to once every five minutes in between.
+            #[cfg(windows)]
+            {
+                tracing::warn!("no window could be opened — protection keeps running without one");
+                loop {
+                    std::thread::park();
+                }
+            }
+        }
+    }
+}
+
+type WindowParts = (aavishield_agent::background::Handles, Option<aavishield_agent::tray::Tray>);
+
+/// Runs the agent's window with `renderer` until it is closed for good.
+/// `parts` is taken only once the window exists, so an attempt that fails
+/// before that leaves them for the next one.
+fn open_window(
+    viewport: eframe::egui::ViewportBuilder,
+    renderer: eframe::Renderer,
+    parts: std::rc::Rc<std::cell::RefCell<Option<WindowParts>>>,
+) -> eframe::Result {
     #[cfg_attr(not(target_os = "linux"), allow(unused_mut))]
     let mut native_options = eframe::NativeOptions {
         viewport,
+        renderer,
         // The window closing must not end the process — the background
         // thread (proxy, heartbeat, everything that matters) keeps running
         // regardless of whether anyone is looking at it. gui.rs turns an
@@ -256,15 +315,11 @@ fn main() {
         }));
     }
 
-    let result = eframe::run_native(
+    eframe::run_native(
         "Aavishield",
         native_options,
-        // `_cc`, not `cc`: the only use of it is inside the macOS-only
-        // block below, so on every other platform the parameter is
-        // genuinely unused — `cargo clippy -D warnings` on Linux (where CI
-        // runs) failed on exactly this, and would keep doing so on a real
-        // Windows/Linux build. The underscore only silences the "unused"
-        // lint; the binding still works normally where it *is* used.
+        // `_cc`, not `cc`: the only use of it is inside the macOS/Linux
+        // blocks below, so on Windows the parameter is genuinely unused.
         Box::new(move |_cc| {
             // Only now does the window exist to be remembered. Anything
             // that asked for it before this point left `ShowSignal`'s flag
@@ -294,6 +349,12 @@ fn main() {
                     ctx.request_repaint();
                 });
             }
+            let Some((handles, tray)) = parts.borrow_mut().take() else {
+                return Err("the window was already started".into());
+            };
+            if let Some(t) = &tray {
+                t.show.attach(_cc.egui_ctx.clone());
+            }
             Ok(Box::new(aavishield_agent::gui::ConnectorApp::new(
                 handles.ui,
                 handles.client_slot,
@@ -301,13 +362,5 @@ fn main() {
                 tray,
             )))
         }),
-    );
-
-    match result {
-        // Quit from the app menu (Cmd+Q) ends the window loop and with it the
-        // process; the LaunchAgent / systemd unit starts it again. Said out
-        // loud so a restart in the log has a visible cause.
-        Ok(()) => tracing::info!("window quit — exiting; the service manager restarts the agent"),
-        Err(e) => tracing::error!(error = %e, "desktop window exited with an error"),
-    }
+    )
 }
