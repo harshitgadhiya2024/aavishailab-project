@@ -47,12 +47,37 @@ pub struct PolicyCache {
     sig_verifier: PolicySigVerifier,
     by_domain: RwLock<HashMap<String, Vec<Rule>>>,
     loaded: RwLock<bool>,
+    /// Bumped whenever the rules actually change. Open connections watch
+    /// it (see `proxy::close_when_blocked`): a CONNECT is only checked when
+    /// it opens, and a browser keeps one connection to a site for minutes,
+    /// so without this a site blocked or access revoked while open stayed
+    /// reachable over it (found on Linux: Quora kept loading after revoke).
+    generation: tokio::sync::watch::Sender<u64>,
 }
 
 impl PolicyCache {
     pub fn new(client: AgentClient) -> Self {
         let sig_verifier = PolicySigVerifier::new(client.clone());
-        PolicyCache { client, sig_verifier, by_domain: RwLock::new(HashMap::new()), loaded: RwLock::new(false) }
+        let (generation, _) = tokio::sync::watch::channel(0);
+        PolicyCache { client, sig_verifier, by_domain: RwLock::new(HashMap::new()), loaded: RwLock::new(false), generation }
+    }
+
+    /// Notified each time the rules change.
+    pub fn changes(&self) -> tokio::sync::watch::Receiver<u64> {
+        self.generation.subscribe()
+    }
+
+    /// Puts a new rule set in place; tells open connections if it differs.
+    fn install(&self, index: HashMap<String, Vec<Rule>>) {
+        let changed = {
+            let mut current = self.by_domain.write().unwrap();
+            let changed = *current != index;
+            *current = index;
+            changed
+        };
+        if changed {
+            self.generation.send_modify(|g| *g += 1);
+        }
     }
 
     pub async fn refresh(&self) {
@@ -104,7 +129,7 @@ impl PolicyCache {
         let n: usize = index.values().map(|v| v.len()).sum();
         let before: usize = self.by_domain.read().unwrap().values().map(|v| v.len()).sum();
         let first = !*self.loaded.read().unwrap();
-        *self.by_domain.write().unwrap() = index;
+        self.install(index);
         *self.loaded.write().unwrap() = true;
         // This refreshes every few seconds; logging each one filled the
         // log with thousands of identical lines a day.
@@ -164,6 +189,18 @@ mod tests {
 
     fn rule(domain: &str, action: &str, org_id: Option<&str>) -> Rule {
         Rule { domain: domain.to_string(), action: action.to_string(), reason: String::new(), category: String::new(), org_id: org_id.map(String::from), risk_score: None }
+    }
+
+    #[test]
+    fn test_open_connections_hear_only_real_changes() {
+        let cache = make_cache(HashMap::new());
+        let mut rx = cache.changes();
+        let block = HashMap::from([("quora.com".to_string(), vec![rule("quora.com", "block", Some("org"))])]);
+        cache.install(block.clone());
+        assert!(rx.has_changed().unwrap(), "a new block must reach open connections");
+        rx.mark_unchanged();
+        cache.install(block);
+        assert!(!rx.has_changed().unwrap(), "the same rules again are not a change");
     }
 
     #[test]

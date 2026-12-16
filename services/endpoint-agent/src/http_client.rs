@@ -48,6 +48,16 @@ impl AgentRevoked {
     }
 }
 
+/// Whether a response status means the server no longer accepts this
+/// device's key. Only 401: that is what the API's agent authentication
+/// answers for a missing, malformed or revoked key. A 403 is never that,
+/// and it also comes from Cloudflare's firewall in front of the API, so
+/// treating it as revocation let an unrelated refusal stop all
+/// enforcement on the device.
+pub(crate) fn means_key_rejected(status: u16) -> bool {
+    status == 401
+}
+
 #[derive(Clone)]
 pub struct AgentClient {
     http: reqwest::Client,
@@ -77,10 +87,10 @@ impl AgentClient {
         format!("Bearer {}:{}", cfg.device_id, cfg.agent_key)
     }
 
-    /// Marks the agent revoked if the response was 401/403. Returns the
-    /// response either way so callers can still branch on other statuses.
+    /// Marks the agent revoked if the server rejected this device's key.
+    /// Callers still get the response and can branch on other statuses.
     fn check_revoked(&self, resp: &reqwest::Response) {
-        if matches!(resp.status().as_u16(), 401 | 403) && !self.revoked.by_server() {
+        if means_key_rejected(resp.status().as_u16()) && !self.revoked.by_server() {
             tracing::error!(status = resp.status().as_u16(), "agent credentials rejected by admin API — switching to unmanaged blind-tunnel mode");
             self.revoked.set_by_server();
         }
@@ -109,6 +119,14 @@ impl AgentClient {
             .await?;
         self.check_revoked(&resp);
         Ok(resp)
+    }
+
+    /// `post_json` for a request whose 401 is about something other than
+    /// this device's key — the administrator's password in the uninstall
+    /// dialog. Through `post_json`, a wrong password there marked the
+    /// device revoked and switched web filtering off.
+    pub async fn post_json_unchecked(&self, path: &str, body: &impl serde::Serialize) -> reqwest::Result<reqwest::Response> {
+        self.http.post(self.url(path)).header("Authorization", self.auth_header()).json(body).send().await
     }
 
     /// Streams a raw body (screenshots, malware scan jobs) rather than buffering
@@ -158,6 +176,14 @@ mod tests {
         assert!(r.is_set() && r.by_server());
         r.clear();
         assert!(!r.is_set() && !r.by_server());
+    }
+
+    #[test]
+    fn test_only_a_401_means_the_device_key_was_rejected() {
+        assert!(means_key_rejected(401));
+        for status in [200, 400, 403, 404, 409, 422, 429, 500, 502] {
+            assert!(!means_key_rejected(status), "{status} must not stop enforcement");
+        }
     }
 
     #[test]

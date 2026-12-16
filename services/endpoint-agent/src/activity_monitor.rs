@@ -333,6 +333,18 @@ impl ActivityMonitor {
             );
         }
 
+        // GNOME on Wayland doesn't let one program see another's input, so
+        // the X11 hook below only hears keys and clicks that land in
+        // XWayland windows. Every other app looked idle, and activity read
+        // 0% for someone typing the whole interval. GNOME's own idle
+        // monitor still says when the person last touched anything, which
+        // is enough to mark the active seconds that activity % comes from.
+        // Per-key counts stay with the X11 hook, so they read low there.
+        #[cfg(target_os = "linux")]
+        let wayland_idle = crate::screenshot::is_wayland_session() && wayland_idle::start(self.inner.clone());
+        #[cfg(not(target_os = "linux"))]
+        let wayland_idle = false;
+
         let inner = self.inner.clone();
         let handle = std::thread::Builder::new()
             .name("aavishield-activity-monitor".into())
@@ -431,7 +443,7 @@ impl ActivityMonitor {
         // every keystroke is dropped before it gets here — reporting that
         // as "monitoring available" is how a device spent hours claiming
         // its user never touched the keyboard.
-        self.available.store(running && input_monitoring_permitted(), Ordering::Relaxed);
+        self.available.store((running && input_monitoring_permitted()) || wayland_idle, Ordering::Relaxed);
     }
 
     /// Polls until the org turns monitoring on, then starts listening.
@@ -471,6 +483,65 @@ impl ActivityMonitor {
 impl Default for ActivityMonitor {
     fn default() -> Self {
         Self::new()
+    }
+}
+
+/// Activity on GNOME Wayland, read from the compositor's idle monitor
+/// (`org.gnome.Mutter.IdleMonitor`), which answers any program in the
+/// person's own session without a prompt. See `ActivityMonitor::start`.
+#[cfg(target_os = "linux")]
+mod wayland_idle {
+    use super::{mark, Inner};
+    use std::sync::{Arc, Mutex};
+    use std::time::Duration;
+    use zbus::blocking::Connection;
+
+    /// Input this recent counts the current second as active — a little
+    /// over the one-second poll, so a second with input is never missed
+    /// between two polls.
+    const ACTIVE_WITHIN_MS: u64 = 1_200;
+
+    fn idle_ms(conn: &Connection) -> zbus::Result<u64> {
+        conn.call_method(
+            Some("org.gnome.Mutter.IdleMonitor"),
+            "/org/gnome/Mutter/IdleMonitor/Core",
+            Some("org.gnome.Mutter.IdleMonitor"),
+            "GetIdletime",
+            &(),
+        )?
+        .body()
+        .deserialize::<u64>()
+    }
+
+    /// Starts polling and returns true, or returns false if there is no
+    /// GNOME idle monitor to ask (another Wayland desktop) — then only the
+    /// X11 hook counts.
+    pub fn start(inner: Arc<Mutex<Inner>>) -> bool {
+        let conn = match Connection::session().and_then(|c| idle_ms(&c).map(|_| c)) {
+            Ok(c) => c,
+            Err(e) => {
+                tracing::warn!(error = %e, "wayland session without GNOME's idle monitor — activity only counts XWayland apps");
+                return false;
+            }
+        };
+        let spawned = std::thread::Builder::new().name("aavishield-wayland-idle".into()).spawn(move || loop {
+            if let Ok(ms) = idle_ms(&conn) {
+                if ms < ACTIVE_WITHIN_MS {
+                    mark(&mut inner.lock().unwrap());
+                }
+            }
+            std::thread::sleep(Duration::from_secs(1));
+        });
+        match spawned {
+            Ok(_) => {
+                tracing::info!("wayland session: counting activity from GNOME's idle monitor");
+                true
+            }
+            Err(e) => {
+                tracing::warn!(error = %e, "could not start the wayland idle monitor");
+                false
+            }
+        }
     }
 }
 

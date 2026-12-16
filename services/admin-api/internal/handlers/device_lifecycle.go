@@ -169,13 +169,19 @@ func (h *AgentHandler) AuthorizeUninstall(c *gin.Context) {
 	// One message for "no such admin" and "wrong password" alike: telling them
 	// apart would let anyone on the machine enumerate which addresses are
 	// administrators of this company.
+	//
+	// 422, never 401 or 403: every agent treats a 401/403 from this API as
+	// "this device's own key was revoked" and stops enforcing. Answering a
+	// wrong administrator password with 401 meant anyone at the machine
+	// could switch web filtering off by typing a wrong password into the
+	// uninstall dialog.
 	const denied = "Those administrator credentials were not accepted."
 	if err != nil {
-		c.JSON(http.StatusUnauthorized, gin.H{"error": denied})
+		c.JSON(http.StatusUnprocessableEntity, gin.H{"error": denied})
 		return
 	}
 	if bcrypt.CompareHashAndPassword([]byte(admin.PasswordHash), []byte(req.Password)) != nil {
-		c.JSON(http.StatusUnauthorized, gin.H{"error": denied})
+		c.JSON(http.StatusUnprocessableEntity, gin.H{"error": denied})
 		return
 	}
 

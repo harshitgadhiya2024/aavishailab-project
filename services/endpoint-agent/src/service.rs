@@ -416,11 +416,13 @@ impl CaSync {
     }
 }
 
-/// `Ok(None)` when the server rejects the device's credentials.
+/// `Ok(None)` when the server rejects the device's credentials. Not on a
+/// 403: Cloudflare's firewall in front of the API answers with 403 too, and
+/// reading that as "no CA wanted" took the CA out of the trust store.
 async fn fetch_ca(device_id: &str, agent_key: &str) -> Result<Option<String>, String> {
     let resp = agent_get("/internal/agent/ca-cert", device_id, agent_key).await?;
     let status = resp.status();
-    if status == reqwest::StatusCode::UNAUTHORIZED || status == reqwest::StatusCode::FORBIDDEN || status == reqwest::StatusCode::NOT_FOUND {
+    if status == reqwest::StatusCode::UNAUTHORIZED || status == reqwest::StatusCode::NOT_FOUND {
         return Ok(None);
     }
     if !status.is_success() {

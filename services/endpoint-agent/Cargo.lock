@@ -42,9 +42,11 @@ dependencies = [
  "webpki-roots 0.26.11",
  "windows-service",
  "windows-sys 0.61.2",
+ "winit",
  "winreg",
  "winresource",
  "xcap",
+ "zbus",
 ]
 
 [[package]]
