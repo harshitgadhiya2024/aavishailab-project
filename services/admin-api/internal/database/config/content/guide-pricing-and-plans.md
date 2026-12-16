@@ -2,7 +2,7 @@
 kind: guide
 slug: pricing-and-plans
 title: Pricing, plans and cancellation
-excerpt: Essentials is ₹1,799 ($39) and Business ₹3,599 ($79) per device per year, for 10 to 50 devices. Enterprise starts at ₹5,499 ($119). Every plan starts with a free 30-day pilot.
+excerpt: Essentials is ₹1,799 ($39) and Business ₹3,599 ($79) per device per year, for 10 to 50 devices. Enterprise starts at ₹5,499 ($119). Every plan starts with a free 14-day pilot.
 category: Account and billing
 tags: pricing, plans, enterprise, billing, cancellation
 author: Aavishield team
@@ -29,7 +29,7 @@ Use the device picker on the [pricing page](/pricing) to see which plan fits, an
 
 ## Start with a pilot
 
-Every plan starts with a free 30-day pilot on up to 10 devices. No card is needed. See [Plan a pilot rollout](/knowledge-hub/plan-a-pilot-rollout).
+Every plan starts with a free 14-day pilot on up to 10 devices. No card is needed. See [Plan a pilot rollout](/knowledge-hub/plan-a-pilot-rollout).
 
 ## Cancelling
 
