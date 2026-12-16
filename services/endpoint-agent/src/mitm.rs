@@ -256,6 +256,10 @@ impl MitmEngine {
         if self.client.revoked.is_set() {
             return None;
         }
+        // "Example.com." is the same site as "example.com": one leaf, named
+        // without the root dot, which Windows' TLS refuses in a certificate.
+        let host = crate::rules::canonical_host(host);
+        let host = host.as_str();
         let now = Instant::now();
         {
             let mut cache = self.leaf_cache.write().await;

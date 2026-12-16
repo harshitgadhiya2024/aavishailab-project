@@ -456,6 +456,25 @@ Items a, b, c and f are Linux-only; d also affects Windows.
   **Expected:** after a wrong password the dialog says the credentials were
   not accepted, the shield stays green and blocked sites stay blocked.
 
+### 17. Windows QA on Windows Server 2025 (OCI VM, 2026-12-16)
+- [ ] **a. The window opens with no OpenGL (a VM, Windows Server, Remote
+  Desktop with the basic display driver).** Before, the agent exited with
+  "egui_glow requires opengl 2.0+": no proxy, so no protection, and the
+  service gave up after 3 tries. Now the window falls back to Direct3D
+  (WARP) and logs "the window could not use OpenGL — opening it with
+  Direct3D instead"; if even that fails, protection keeps running without
+  a window. **Expected:** on a GPU-less VM the Aavishield window shows,
+  Connect works, the shield goes green.
+- [ ] **b. A site typed with a trailing dot (`https://www.wikipedia.org./`).**
+  The inspected certificate named the host with the dot, which Windows
+  refuses ("the target principal name is incorrect"), so allowed sites
+  failed and a blocked site showed a TLS error instead of the block page.
+  Certificates are now issued for the name without the dot (server side,
+  so it works for agents already installed after the admin-api deploy).
+  **Expected:** `curl.exe --ssl-no-revoke --proxy http://127.0.0.1:6118
+  https://www.wikipedia.org./` → 200, and `https://www.reddit.com./` → the
+  block page.
+
 ### Earlier fixes (2026-09-29 → 09-30)
 - [ ] Run the full Windows checklist in [platform-verification.md](platform-verification.md#windows--not-yet-tested):
   - Web Gateway;

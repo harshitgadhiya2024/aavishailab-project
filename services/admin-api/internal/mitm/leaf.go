@@ -10,6 +10,7 @@ import (
 	"errors"
 	"math/big"
 	"net"
+	"strings"
 	"time"
 )
 
@@ -29,6 +30,11 @@ import (
 // key itself never leaves admin-api; that's the key whose compromise would
 // actually matter, and it's unaffected by this trade-off.
 func IssueLeafCert(ca *CA, hostname string) (certPEM, keyPEM []byte, err error) {
+	// "www.example.com." (a fully qualified name with the root dot) is the
+	// same site, but a certificate naming it with the dot is refused by
+	// Windows' TLS (schannel: "the target principal name is incorrect").
+	// A certificate for the name without the dot is accepted for both.
+	hostname = strings.ToLower(strings.TrimSuffix(strings.TrimSpace(hostname), "."))
 	if hostname == "" {
 		return nil, nil, errors.New("hostname is required")
 	}
