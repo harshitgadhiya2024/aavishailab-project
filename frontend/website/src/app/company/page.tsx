@@ -7,7 +7,7 @@ import { CtaBand } from "@/components/cta-band";
 import { Reveal } from "@/components/motion/reveal";
 import { ScrollText } from "@/components/scroll-text";
 import { Section, SectionHead } from "@/components/section";
-import { breadcrumbLd, COMPANY, JsonLd, LAB_ID, share, SITE_URL } from "@/lib/seo";
+import { AUTHOR_NAME, authorLd, breadcrumbLd, COMPANY, JsonLd, LAB_ID, share, SITE_URL } from "@/lib/seo";
 import { shots } from "@/lib/shots";
 
 export const metadata: Metadata = {
@@ -39,6 +39,7 @@ export default function CompanyPage() {
     <>
       <JsonLd data={breadcrumbLd([{ name: "Home", path: "" }, { name: "Company", path: "/company" }])} />
       <JsonLd data={{ "@context": "https://schema.org", "@type": "AboutPage", url: `${SITE_URL}/company`, name: "About Aavish AI Lab", about: { "@id": LAB_ID }, isPartOf: { "@id": `${SITE_URL}/#website` } }} />
+      <JsonLd data={{ "@context": "https://schema.org", ...authorLd, description: "Writes the Aavishield guides, explainers and blog posts.", knowsAbout: ["Endpoint security", "Web filtering", "Application control", "Device posture", "Employee monitoring"] }} />
 
       {/* 1. Hero */}
       <PageHero
@@ -126,7 +127,22 @@ export default function CompanyPage() {
         </div>
       </Section>
 
-      {/* 10. Next steps */}
+      {/* 10. Who writes the articles: the byline on every guide and post links here. */}
+      <Section>
+        <div id="author" className="grid scroll-mt-28 items-start gap-10 lg:grid-cols-[0.9fr_1.1fr]">
+          <SectionHead eyebrow="Who writes our articles" title={AUTHOR_NAME} />
+          <Reveal>
+            <p className="max-w-[60ch] text-[17px] leading-relaxed text-fg-2">
+              {AUTHOR_NAME} works on Aavishield at {COMPANY.name} in {COMPANY.city} and writes the guides, plain-language explainers and blog posts on this site. Each one is checked against the product as it ships today: if a feature is not in Aavishield, the article does not claim it.
+            </p>
+            <p className="mt-4 text-[15px] text-muted">
+              Spotted something wrong or out of date? Write to <a href={`mailto:${COMPANY.email}`} className="text-fg hover:text-brand-ink">{COMPANY.email}</a>.
+            </p>
+          </Reveal>
+        </div>
+      </Section>
+
+      {/* 11. Next steps */}
       <Section>
         <SectionHead eyebrow="Get to know us" title="Where to go next." />
         <div className="mt-10">

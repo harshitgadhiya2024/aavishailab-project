@@ -29,7 +29,7 @@ export async function GET() {
 <channel>
 <title>${esc(SITE_NAME)}: blog, guides and explainers</title>
 <link>${SITE_URL}</link>
-<description>Endpoint security articles from the ${esc(AUTHOR_NAME)}: product guides, plain-language explainers and blog posts.</description>
+<description>Endpoint security articles by ${esc(AUTHOR_NAME)} at Aavish AI Lab: product guides, plain-language explainers and blog posts.</description>
 <language>en</language>
 <atom:link href="${SITE_URL}/feed.xml" rel="self" type="application/rss+xml"/>
 ${items[0] ? `<lastBuildDate>${new Date(items[0].date).toUTCString()}</lastBuildDate>\n` : ""}${items
