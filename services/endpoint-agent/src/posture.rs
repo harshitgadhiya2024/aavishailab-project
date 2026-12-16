@@ -380,8 +380,24 @@ fn os_version() -> String {
     } else if cfg!(target_os = "windows") {
         windows_version()
     } else {
-        run("uname", &["-r"], PROBE_TIMEOUT).map(|s| s.trim().to_string()).unwrap_or_default()
+        // The distribution ("Ubuntu 24.04.5 LTS"), which is what an admin
+        // recognises; the kernel release alone ("7.0.0-1013-oracle") was
+        // shown on the dashboard before. Kernel only when there is no
+        // os-release at all.
+        std::fs::read_to_string("/etc/os-release")
+            .ok()
+            .and_then(|s| os_release_pretty_name(&s))
+            .or_else(|| run("uname", &["-r"], PROBE_TIMEOUT).map(|s| s.trim().to_string()))
+            .unwrap_or_default()
     }
+}
+
+/// PRETTY_NAME (or NAME + VERSION_ID) from an os-release file.
+fn os_release_pretty_name(contents: &str) -> Option<String> {
+    let field = |key: &str| {
+        contents.lines().find_map(|l| l.strip_prefix(key)?.strip_prefix('=')).map(|v| v.trim().trim_matches('"').to_string()).filter(|v| !v.is_empty())
+    };
+    field("PRETTY_NAME").or_else(|| Some(format!("{} {}", field("NAME")?, field("VERSION_ID").unwrap_or_default()).trim().to_string()))
 }
 
 /// "Windows 11 Pro 25H2 (26300.7019)", from the registry rather than `ver`.
@@ -415,6 +431,14 @@ fn windows_version() -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn os_release_gives_the_distribution_not_the_kernel() {
+        let ubuntu = "NAME=\"Ubuntu\"\nVERSION_ID=\"24.04\"\nPRETTY_NAME=\"Ubuntu 24.04.5 LTS\"\nID=ubuntu\n";
+        assert_eq!(os_release_pretty_name(ubuntu).as_deref(), Some("Ubuntu 24.04.5 LTS"));
+        assert_eq!(os_release_pretty_name("NAME=Fedora\nVERSION_ID=41\n").as_deref(), Some("Fedora 41"));
+        assert_eq!(os_release_pretty_name("ID=x\n"), None);
+    }
 
     #[test]
     fn test_windows_probe_parses_every_signal() {

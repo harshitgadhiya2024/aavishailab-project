@@ -88,10 +88,80 @@ pub async fn services_missing_proxy() -> Vec<String> {
         }
         missing
     }
-    #[cfg(not(target_os = "macos"))]
+    #[cfg(target_os = "windows")]
     {
         if system_proxy_active().await { Vec::new() } else { vec!["system".to_string()] }
     }
+    // GNOME: "mode is manual" alone was the whole check, so pointing the
+    // HTTPS proxy at another port, or adding `*` to ignore-hosts, turned
+    // filtering off for good while the agent went on believing it was
+    // applied (both found on a real Ubuntu desktop). Every key the agent
+    // sets is checked, not just the switch.
+    #[cfg(all(unix, not(target_os = "macos")))]
+    {
+        let get = |schema: &'static str, key: &'static str| async move {
+            run(&["gsettings", "get", schema, key]).await.unwrap_or_default()
+        };
+        let current = GnomeProxy {
+            mode: get("org.gnome.system.proxy", "mode").await,
+            http_host: get("org.gnome.system.proxy.http", "host").await,
+            http_port: get("org.gnome.system.proxy.http", "port").await,
+            https_host: get("org.gnome.system.proxy.https", "host").await,
+            https_port: get("org.gnome.system.proxy.https", "port").await,
+            ignore_hosts: get("org.gnome.system.proxy", "ignore-hosts").await,
+        };
+        if current.points_here() { Vec::new() } else { vec!["system".to_string()] }
+    }
+}
+
+/// The hosts GNOME may send around the proxy: loopback only, so the
+/// agent's own listener and local dev servers keep working. Set by
+/// `apply_os_proxy` and required verbatim by the watchdog — an entry
+/// like `*` or `*.com` is a bypass of everything it matches.
+#[cfg(any(all(unix, not(target_os = "macos")), test))]
+const GNOME_IGNORE_HOSTS: &[&str] = &["localhost", "127.0.0.0/8", "::1"];
+
+/// Raw `gsettings get` output for each key the agent sets.
+#[cfg(any(all(unix, not(target_os = "macos")), test))]
+struct GnomeProxy {
+    mode: String,
+    http_host: String,
+    http_port: String,
+    https_host: String,
+    https_port: String,
+    ignore_hosts: String,
+}
+
+#[cfg(any(all(unix, not(target_os = "macos")), test))]
+impl GnomeProxy {
+    fn points_here(&self) -> bool {
+        let unquote = |s: &str| s.trim().trim_matches('\'').to_string();
+        let port = LOCAL_PORT.to_string();
+        unquote(&self.mode) == "manual"
+            && unquote(&self.http_host) == "127.0.0.1"
+            && self.http_port.trim() == port
+            && unquote(&self.https_host) == "127.0.0.1"
+            && self.https_port.trim() == port
+            && parse_gvariant_strings(&self.ignore_hosts) == GNOME_IGNORE_HOSTS
+    }
+}
+
+/// `['a', 'b']` (or `@as []`) as printed by `gsettings get`.
+#[cfg(any(all(unix, not(target_os = "macos")), test))]
+fn parse_gvariant_strings(s: &str) -> Vec<String> {
+    let s = s.trim().trim_start_matches("@as").trim();
+    let inner = s.trim_start_matches('[').trim_end_matches(']');
+    inner
+        .split(',')
+        .map(|e| e.trim().trim_matches('\'').trim_matches('"').to_string())
+        .filter(|e| !e.is_empty())
+        .collect()
+}
+
+#[cfg(all(unix, not(target_os = "macos")))]
+fn gnome_ignore_hosts_value() -> String {
+    let items: Vec<String> = GNOME_IGNORE_HOSTS.iter().map(|h| format!("'{h}'")).collect();
+    format!("[{}]", items.join(", "))
 }
 
 /// Keeps the proxy where the agent last put it. Runs for the life of the
@@ -181,7 +251,9 @@ async fn apply_os_proxy() -> bool {
     }
     #[cfg(all(unix, not(target_os = "macos")))]
     {
+        let ignore = gnome_ignore_hosts_value();
         let pairs: &[(&str, &str, &str)] = &[
+            ("org.gnome.system.proxy", "ignore-hosts", &ignore),
             ("org.gnome.system.proxy", "mode", "manual"),
             ("org.gnome.system.proxy.http", "host", "127.0.0.1"),
             ("org.gnome.system.proxy.http", "port", &port),
@@ -263,6 +335,36 @@ fn points_here(out: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn gnome(https_port: &str, ignore: &str) -> GnomeProxy {
+        GnomeProxy {
+            mode: "'manual'\n".into(),
+            http_host: "'127.0.0.1'\n".into(),
+            http_port: "6118\n".into(),
+            https_host: "'127.0.0.1'\n".into(),
+            https_port: format!("{https_port}\n"),
+            ignore_hosts: format!("{ignore}\n"),
+        }
+    }
+
+    #[test]
+    fn gnome_proxy_applied_only_when_every_key_points_here() {
+        let ok = "['localhost', '127.0.0.0/8', '::1']";
+        assert!(gnome("6118", ok).points_here());
+        // Seen on a real Ubuntu desktop: both left filtering off for good.
+        assert!(!gnome("9999", ok).points_here(), "https port moved elsewhere");
+        assert!(!gnome("6118", "['*']").points_here(), "wildcard ignore-hosts");
+        assert!(!gnome("6118", "['localhost', '127.0.0.0/8', '::1', '*.com']").points_here());
+        let mut off = gnome("6118", ok);
+        off.mode = "'none'".into();
+        assert!(!off.points_here());
+    }
+
+    #[test]
+    fn gvariant_string_arrays_parse() {
+        assert_eq!(parse_gvariant_strings("@as []"), Vec::<String>::new());
+        assert_eq!(parse_gvariant_strings("['localhost', '::1']\n"), vec!["localhost", "::1"]);
+    }
 
     #[test]
     fn test_disabled_services_are_included() {

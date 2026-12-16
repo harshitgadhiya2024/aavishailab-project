@@ -75,50 +75,26 @@ jobs:
 
   build:
     needs: resolve
-    # NOT ubuntu-22.04 (oldest glibc) — tried that first and it
-    # doesn't build: xcap's PipeWire/Wayland-portal backend (via the
-    # `libspa`/`pipewire-sys` crates) generates its Rust bindings from
-    # whatever PipeWire C headers are on the build machine at compile time,
-    # not purely from the pinned crate version, and jammy's PipeWire
-    # (~0.3.48) predates a struct field (`spa_video_info_raw::flags`)
-    # `libspa` 0.8.0's hand-written wrapper code assumes exists — a real,
-    # first-CI-run failure, not a hypothetical one:
-    # "error[E0609]: no field `flags` on type `spa_video_info_raw`".
-    # ubuntu-24.04 ships a new enough PipeWire; this does mean giving up
-    # the "oldest glibc for max compat" property specifically
-    # for this dependency chain — an unavoidable trade for depending on
-    # xcap's Wayland backend at all. It does not weaken the resulting
-    # .deb's own portability claim: dpkg-shlibdeps (below) still computes
-    # Depends: honestly from whatever this machine actually links against,
-    # so the package will correctly require the newer libpipewire-0.3-0 it
-    # now legitimately needs, rather than silently under-declaring it.
+    # Built inside an Ubuntu 22.04 container (glibc 2.35) so the package
+    # installs on 22.04+/Debian 12+; built directly on 24.04 it required
+    # glibc 2.39. The runner itself is 24.04 because 22.04's PipeWire
+    # headers are too old for the libspa crate — build-in-jammy.sh takes
+    # just those headers from the runner. See that script.
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
 
-      # The connector's GUI/tray/screen-capture stack (eframe, tray-icon,
-      # xcap) needs these to build at all — the same set
-      # Dockerfile.build and ci.yml's rust-test-endpoint-agent job install,
-      # plus dpkg-dev for dpkg-shlibdeps (build-rust.sh's automatic
-      # Depends: computation — see that script's own comment for the real
-      # bug it exists to catch).
-      - name: Install desktop-UI and packaging system dependencies
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends \
-            pkg-config libssl-dev libgtk-3-dev libayatana-appindicator3-dev \
-            libxkbcommon-dev libxkbcommon-x11-dev libxcb1-dev \
-            libxcb-render0-dev libxcb-shape0-dev libxcb-xfixes0-dev \
-            libwayland-dev libxdo-dev libpipewire-0.3-dev libdbus-1-dev \
-            libclang-dev clang libgbm-dev libegl1-mesa-dev \
-            dpkg-dev fakeroot
-
-      - name: Build .deb
+      - name: Build .deb (Ubuntu 22.04 container)
         env:
           AAVISHIELD_ADMIN_URL: ${{ vars.AAVISHIELD_ADMIN_URL }}
           AAVISHIELD_PORTAL_URL: ${{ vars.AAVISHIELD_PORTAL_URL }}
-        run: bash packaging/linux/build-rust.sh "${{ needs.resolve.outputs.version }}"
+        run: bash packaging/linux/build-in-jammy.sh "${{ needs.resolve.outputs.version }}"
+
+      - name: Refuse a package that needs a newer glibc than 22.04 has
+        run: |
+          NEED=$(objdump -T build/linux-rust/root/opt/aavishield/aavishield-agent | grep -o 'GLIBC_[0-9.]*' | sort -Vu | tail -1)
+          echo "binary needs $NEED"
+          [ "$(printf '%s\nGLIBC_2.35\n' "$NEED" | sort -V | tail -1)" = "GLIBC_2.35" ]
 
       - name: Stage to R2
         env:

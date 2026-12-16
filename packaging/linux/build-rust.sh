@@ -159,7 +159,7 @@ Architecture: $ARCH
 Maintainer: Aavishield <info@aavishailab.com>
 Homepage: https://aavishield.com
 Installed-Size: $INSTALLED_SIZE
-Depends: $RUNTIME_DEPENDS
+Depends: $RUNTIME_DEPENDS, libnss3-tools
 Conflicts: aavishield-agent-rust
 Replaces: aavishield-agent-rust
 Description: Aavishield security agent. Secure today. Enable tomorrow.
@@ -203,6 +203,33 @@ cat > "$ROOT_DIR/DEBIAN/prerm" <<'PRERM'
 #!/bin/bash
 set -e
 systemctl --global disable aavishield-agent.service 2>/dev/null || true
+
+# On removal (not on upgrade): the agent runs as each signed-in person's
+# own --user service, so dpkg removing the files never stopped it. It
+# kept running from the deleted binary with the desktop proxy still on
+# 127.0.0.1:6118, and the moment it exited every browser lost the
+# internet. Stop it, give the proxy back, and take the inspection CA out
+# of the browsers' trust stores, for every signed-in user.
+if [[ "${1:-}" == "remove" ]]; then
+    for uid in $(loginctl list-users --no-legend 2>/dev/null | awk '{print $1}'); do
+        user=$(id -nu "$uid" 2>/dev/null) || continue
+        home=$(getent passwd "$user" | cut -d: -f6)
+        bus="unix:path=/run/user/$uid/bus"
+        as_user() { runuser -u "$user" -- env HOME="$home" XDG_RUNTIME_DIR="/run/user/$uid" DBUS_SESSION_BUS_ADDRESS="$bus" "$@"; }
+        as_user systemctl --user stop aavishield-agent.service 2>/dev/null || true
+        if [[ "$(as_user gsettings get org.gnome.system.proxy.https port 2>/dev/null)" == "6118" ]]; then
+            as_user gsettings set org.gnome.system.proxy mode none 2>/dev/null || true
+        fi
+        if command -v certutil >/dev/null 2>&1; then
+            for db in "$home/.pki/nssdb" "$home/snap/chromium/current/.pki/nssdb" \
+                      "$home"/.mozilla/firefox/*/ "$home"/snap/firefox/common/.mozilla/firefox/*/ \
+                      "$home"/.var/app/org.mozilla.firefox/.mozilla/firefox/*/; do
+                [[ -f "$db/cert9.db" ]] || continue
+                as_user certutil -D -d "sql:$db" -n "Aavishield Inspection CA" 2>/dev/null || true
+            done
+        fi
+    done
+fi
 exit 0
 PRERM
 chmod 755 "$ROOT_DIR/DEBIAN/prerm"

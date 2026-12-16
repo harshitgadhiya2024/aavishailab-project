@@ -21,8 +21,8 @@ in one line so nobody spends time testing it.
 | Platform | Published | Notes |
 |---|---|---|
 | Windows | **2.9.12** | 2.9.12: fix 10 (upload scanning removed) |
-| macOS | 2.9.11 | Signed by a new Apple team (YH332L2472); Macs on 2.9.9 or older need a manual reinstall |
-| Linux | 2.9.8 | 2.9.8: fix 10 |
+| macOS | 2.9.12 | Signed by a new Apple team (YH332L2472); Macs on 2.9.9 or older need a manual reinstall |
+| Linux | 2.9.13 | 2.9.13: fix 15 (Linux QA pass) |
 
 Entries marked **Needs Windows ≥ 2.9.6** are agent changes, so they reach
 Windows only after a Windows build is released: superadmin → Agent Versions
@@ -373,6 +373,42 @@ connection opened (TLS, HTTP) are learned now.
 - [ ] Browse to a name that does not resolve (e.g. `https://no-such-host.invalid/`).
   **Expected:** the browser's normal "can't reach" error, and no "SSL
   inspection bypassed automatically" event for it on the dashboard.
+
+### 15. Linux QA pass (Linux 2.9.13; items d and e need the admin-api deploy)
+
+Found on a real Ubuntu 24.04 GNOME desktop with Chrome and Firefox.
+Items a, b, c and f are Linux-only; d also affects Windows.
+
+- [ ] **a. HTTPS blocks show the block page.** Before, the org CA was never
+  trusted on Linux, so every HTTPS block was Chrome's "This site can't be
+  reached" (Firefox: a bare 403) and nobody could request access. The agent
+  now adds the CA to the user's NSS databases: `~/.pki/nssdb` (Chrome,
+  Chromium, Edge, Brave) and every Firefox profile (deb, snap, flatpak).
+  Browsers that were already open are closed once so they pick it up.
+  **Expected:** the Aavishield block page with "Request access" on a
+  blocked HTTPS site, in both Chrome and Firefox. Normal sites still load.
+- [ ] **b. The proxy watchdog checks every setting.** Before, it only
+  checked that the GNOME proxy mode was "manual". Changing the HTTPS port,
+  or putting `*` in Ignore Hosts, turned filtering off for good.
+  **Expected:** within about 10s the agent sets the port back to 6118 and
+  Ignore Hosts back to `localhost, 127.0.0.0/8, ::1`.
+- [ ] **c. `apt remove` no longer takes the internet away.** The agent kept
+  running from the deleted binary. When it exited, the proxy stayed on
+  127.0.0.1:6118 and browsers had no internet. Removal now stops each
+  signed-in user's agent, turns the proxy off and removes the CA.
+  **Expected:** after `sudo apt remove aavishield-agent`, no agent process
+  is left, the proxy mode is "none" and browsing works.
+- [ ] **d. Apps added from a Mac's inventory block on Windows and Linux too.**
+  VLC, added from a Mac, carried only macOS identifiers, so blocking it did
+  nothing anywhere else. A bundle like `VLC.app` now also gives the process
+  names `vlc` and `vlc.exe`, and admin-api backfills existing entries on start.
+  **Expected:** a blocked VLC closes on Linux (`/usr/bin/vlc`) and Windows.
+- [ ] **e. The Linux package installs on Ubuntu 22.04 and Debian 12.** It used
+  to need glibc 2.39, which only Ubuntu 24.04+ has. It is now built in an
+  Ubuntu 22.04 container. **Expected:** `sudo apt install ./aavishield-agent-*.deb`
+  works on 22.04 and on 24.04.
+- [ ] **f. Devices page shows the distribution.** Linux used to report the
+  kernel (`7.0.0-1013-oracle`); it now reports e.g. "Ubuntu 24.04.5 LTS".
 
 ### Earlier fixes (2026-09-29 → 09-30)
 - [ ] Run the full Windows checklist in [platform-verification.md](platform-verification.md#windows--not-yet-tested):

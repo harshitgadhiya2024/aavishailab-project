@@ -8,9 +8,8 @@
 //! interception path itself; nothing had ever fetched the certificate and
 //! flipped that marker.
 //!
-//! macOS only for now. Linux (`update-ca-certificates`/`trust anchor`) and
-//! Windows (`certutil -addstore`) need their own privilege-escalation
-//! story and are follow-up work, not part of this pass.
+//! macOS trusts it in the login keychain, Linux in the user's NSS
+//! databases (both without root), Windows through the SYSTEM service.
 
 use crate::http_client::AgentClient;
 
@@ -25,7 +24,7 @@ use crate::http_client::AgentClient;
 /// `install_if_needed` below never reaches it, so on Linux/Windows CI this
 /// would otherwise be a real, if harmless, dead-code warning — caught by
 /// `cargo clippy -D warnings` failing every push while this was ungated.
-#[cfg(target_os = "macos")]
+#[cfg(any(target_os = "macos", target_os = "linux"))]
 #[derive(serde::Deserialize, Default)]
 struct MitmConfigResponse {
     #[serde(default)]
@@ -150,11 +149,173 @@ pub async fn install_if_needed(client: &AgentClient) {
     }
 }
 
+/// Linux: no root needed either. Chrome, Chromium, Edge and Brave read
+/// trust from the user's own NSS database (`~/.pki/nssdb`), and Firefox
+/// from each profile's `cert9.db`; `certutil` (libnss3-tools, a package
+/// dependency) adds the org CA to every one of them. Until this existed,
+/// every HTTPS block on Linux showed the browser's "site can't be reached"
+/// error instead of the block page, with no way to ask for access.
+///
+/// A Firefox profile created later is picked up on the next cycle, which
+/// is why this keeps running after the marker exists.
 #[cfg(target_os = "linux")]
-pub async fn install_if_needed(_client: &AgentClient) {
-    // Linux: see this module's doc comment. mitm_ca_trusted() stays false
-    // until it gets its own implementation, and everything downstream
-    // already treats that as "stay in blind-tunnel mode".
+pub async fn install_if_needed(client: &AgentClient) {
+    let marker = crate::config::state_dir().join("ca-trusted");
+    let cert_path = crate::config::state_dir().join("ca.pem");
+    if crate::config::mitm_ca_trusted() {
+        if cert_path.exists() {
+            let path = cert_path.clone();
+            let _ = tokio::task::spawn_blocking(move || linux::trust_in_all(&path, false)).await;
+        }
+        return;
+    }
+    if !org_wants_inspection(client).await {
+        return;
+    }
+    let Some(pem) = fetch_ca_pem(client).await else { return };
+    if let Err(e) = tokio::fs::create_dir_all(crate::config::state_dir()).await {
+        tracing::warn!(error = %e, "could not create the state directory for the CA certificate");
+        return;
+    }
+    if let Err(e) = tokio::fs::write(&cert_path, &pem).await {
+        tracing::warn!(error = %e, "could not write the CA certificate to disk");
+        return;
+    }
+    let path = cert_path.clone();
+    let result = tokio::task::spawn_blocking(move || linux::trust_in_all(&path, true)).await;
+    match result {
+        Ok(Ok(())) => {
+            tracing::info!("MITM root CA trusted for this user's browsers — HTTPS inspection is now active");
+            if let Err(e) = tokio::fs::write(&marker, b"").await {
+                tracing::warn!(error = %e, "CA is trusted but the marker file could not be written");
+                return;
+            }
+            // Browsers read their trust stores at start-up: one already
+            // open would reject every inspected site. Same restart the
+            // proxy itself gets when protection turns on.
+            tokio::spawn(crate::app_control::close_running_browsers());
+        }
+        Ok(Err(e)) => tracing::warn!(error = %e, "could not trust the MITM root CA — HTTPS traffic stays in blind-tunnel mode"),
+        Err(e) => tracing::warn!(error = %e, "CA installation task panicked"),
+    }
+}
+
+#[cfg(target_os = "linux")]
+async fn org_wants_inspection(client: &AgentClient) -> bool {
+    match client.get("/internal/agent/mitm-config").await {
+        Ok(resp) if resp.status().is_success() => {
+            resp.json::<MitmConfigResponse>().await.map(|c| c.enabled).unwrap_or(false)
+        }
+        _ => false,
+    }
+}
+
+#[cfg(target_os = "linux")]
+async fn fetch_ca_pem(client: &AgentClient) -> Option<String> {
+    match client.get("/internal/agent/ca-cert").await {
+        Ok(resp) if resp.status().is_success() => resp.text().await.ok().filter(|p| !p.is_empty()),
+        Ok(resp) => {
+            tracing::debug!(status = %resp.status(), "CA certificate not available yet");
+            None
+        }
+        Err(e) => {
+            tracing::debug!(error = %e, "could not fetch the CA certificate");
+            None
+        }
+    }
+}
+
+#[cfg(target_os = "linux")]
+pub mod linux {
+    use std::path::{Path, PathBuf};
+    use std::process::Command;
+
+    /// The name the certificate is filed under in every NSS database —
+    /// also what the package's prerm deletes by.
+    pub const NSS_NICKNAME: &str = "Aavishield Inspection CA";
+
+    /// Every NSS database this user's browsers read trust from.
+    /// The first is Chrome's own and is created if missing; the rest
+    /// (snap Chromium, Firefox profiles of every packaging) only where a
+    /// browser already made one.
+    pub fn nss_databases(home: &Path) -> Vec<PathBuf> {
+        let mut dbs = vec![home.join(".pki/nssdb")];
+        let chromium_snap = home.join("snap/chromium/current/.pki/nssdb");
+        if chromium_snap.join("cert9.db").exists() {
+            dbs.push(chromium_snap);
+        }
+        for root in [".mozilla/firefox", "snap/firefox/common/.mozilla/firefox", ".var/app/org.mozilla.firefox/.mozilla/firefox"] {
+            let Ok(entries) = std::fs::read_dir(home.join(root)) else { continue };
+            for e in entries.flatten() {
+                if e.path().join("cert9.db").exists() {
+                    dbs.push(e.path());
+                }
+            }
+        }
+        dbs
+    }
+
+    /// Adds the CA to every database that doesn't have it yet. Succeeds
+    /// when Chrome's database trusts it; a Firefox profile that fails is
+    /// logged and retried next cycle.
+    pub fn trust_in_all(cert: &Path, log_each: bool) -> Result<(), String> {
+        let home = PathBuf::from(std::env::var("HOME").map_err(|_| "HOME is not set".to_string())?);
+        let mut chrome_ok = false;
+        for (i, db) in nss_databases(&home).into_iter().enumerate() {
+            let result = trust_in(&db, cert, i == 0);
+            if i == 0 {
+                chrome_ok = result.is_ok();
+            }
+            match result {
+                Ok(true) if log_each || i > 0 => tracing::info!(db = %db.display(), "organisation CA added to NSS database"),
+                Ok(_) => {}
+                Err(e) => tracing::warn!(db = %db.display(), error = %e, "could not add the organisation CA to an NSS database"),
+            }
+        }
+        if chrome_ok { Ok(()) } else { Err("the browser certificate database could not be updated (is libnss3-tools installed?)".into()) }
+    }
+
+    /// Ok(true) when the certificate was added, Ok(false) when it was
+    /// already there.
+    fn trust_in(db: &Path, cert: &Path, create: bool) -> Result<bool, String> {
+        let dir = format!("sql:{}", db.display());
+        if create && !db.join("cert9.db").exists() {
+            std::fs::create_dir_all(db).map_err(|e| e.to_string())?;
+            run(&["-N", "-d", &dir, "--empty-password"])?;
+        }
+        if run(&["-L", "-d", &dir, "-n", NSS_NICKNAME]).is_ok() {
+            return Ok(false);
+        }
+        let cert = cert.to_string_lossy();
+        run(&["-A", "-d", &dir, "-n", NSS_NICKNAME, "-t", "C,,", "-i", &cert])?;
+        Ok(true)
+    }
+
+    fn run(args: &[&str]) -> Result<(), String> {
+        let out = Command::new("certutil").args(args).output().map_err(|e| format!("certutil: {e}"))?;
+        if out.status.success() { Ok(()) } else { Err(String::from_utf8_lossy(&out.stderr).trim().to_string()) }
+    }
+
+    #[cfg(test)]
+    mod tests {
+        use super::*;
+
+        #[test]
+        fn finds_chrome_and_every_firefox_profile() {
+            let home = std::env::temp_dir().join(format!("aavi-nss-{}", std::process::id()));
+            let _ = std::fs::remove_dir_all(&home);
+            for p in [".mozilla/firefox/abc.default-release", "snap/firefox/common/.mozilla/firefox/x.default"] {
+                std::fs::create_dir_all(home.join(p)).unwrap();
+                std::fs::write(home.join(p).join("cert9.db"), b"").unwrap();
+            }
+            // A profile folder Firefox hasn't initialised yet is skipped.
+            std::fs::create_dir_all(home.join(".mozilla/firefox/empty")).unwrap();
+            let dbs = nss_databases(&home);
+            assert_eq!(dbs[0], home.join(".pki/nssdb"), "Chrome's database always comes first");
+            assert_eq!(dbs.len(), 3);
+            let _ = std::fs::remove_dir_all(&home);
+        }
+    }
 }
 
 /// Windows: the agent runs as the signed-in person, who cannot add a root

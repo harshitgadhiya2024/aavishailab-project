@@ -340,12 +340,31 @@ async fn run_full_agent(config: Config, ui: UiState, client_slot: ClientSlot, mu
     // marker file first (see ca_trust::install_if_needed), so a device
     // that already trusts the CA — the steady-state case, forever — never
     // pays more than that one file stat per interval.
-    #[cfg(not(target_os = "windows"))]
+    #[cfg(target_os = "macos")]
     tokio::spawn({
         let client = client.clone();
         async move {
             loop {
                 crate::ca_trust::install_if_needed(&client).await;
+                tokio::time::sleep(MITM_CONFIG_REFRESH_INTERVAL).await;
+            }
+        }
+    });
+    // Linux: trusting the CA needs no prompt, so inspection can start the
+    // moment it is trusted instead of at the next five-minute refresh.
+    #[cfg(target_os = "linux")]
+    tokio::spawn({
+        let client = client.clone();
+        let mitm = mitm.clone();
+        async move {
+            let mut was_trusted = crate::config::mitm_ca_trusted();
+            loop {
+                crate::ca_trust::install_if_needed(&client).await;
+                let trusted = crate::config::mitm_ca_trusted();
+                if trusted && !was_trusted {
+                    mitm.refresh().await;
+                }
+                was_trusted = trusted;
                 tokio::time::sleep(MITM_CONFIG_REFRESH_INTERVAL).await;
             }
         }
