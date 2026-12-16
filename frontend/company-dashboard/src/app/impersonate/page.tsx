@@ -5,6 +5,7 @@ import { useSearchParams, useRouter } from "next/navigation";
 import { signIn } from "next-auth/react";
 import { Loader2, AlertTriangle } from "lucide-react";
 import { BrandLogo } from "@/components/brand/BrandLogo";
+import { resetSessionCache } from "@/lib/api";
 
 export default function ImpersonatePage() {
   return (
@@ -29,6 +30,8 @@ function ImpersonateInner() {
       if (res?.error) {
         setError(res.error);
       } else {
+        // A tab that was signed in before still holds that session's token.
+        resetSessionCache();
         router.replace("/dashboard");
       }
     });

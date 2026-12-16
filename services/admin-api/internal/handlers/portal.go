@@ -611,6 +611,9 @@ type portalAccess struct {
 	Status    models.AccessRequestStatus `json:"status,omitempty"`
 	RequestID *uuid.UUID                 `json:"request_id,omitempty"`
 	Note      string                     `json:"note,omitempty"`
+	// Lifted: the site is no longer blocked for this employee (the policy
+	// was deleted, disabled or narrowed), so there is nothing left to ask for.
+	Lifted bool `json:"lifted,omitempty"`
 }
 
 // withAccess attaches, to each row that can be requested on, the latest
@@ -627,6 +630,15 @@ func (h *PortalHandler) withAccess(empID uuid.UUID, events []models.ActivityEven
 		}
 	}
 
+	// Computed once, and only if a website row needs it.
+	var blocked map[string]bool
+	stillBlocked := func(ev *models.ActivityEvent, host string) bool {
+		if blocked == nil {
+			blocked = blockedDomains(employeeDomainRules(h.db, ev.OrgID, &empID))
+		}
+		return hostBlocked(blocked, host)
+	}
+
 	out := make([]portalEvent, len(events))
 	for i := range events {
 		out[i] = portalEvent{ActivityEvent: events[i]}
@@ -638,6 +650,11 @@ func (h *PortalHandler) withAccess(empID uuid.UUID, events []models.ActivityEven
 		if r, found := latest[string(t.Kind)+"|"+t.Resource]; found {
 			id := r.ID
 			a.Status, a.RequestID, a.Note = r.Status, &id, r.ReviewNote
+		}
+		// A granted or waiting request keeps its badge; otherwise a site the
+		// company has since unblocked offers no "Request access" button.
+		if t.Kind == models.AccessKindWebsite && a.Status != models.AccessRequestPending && a.Status != models.AccessRequestApproved && !stillBlocked(&events[i], t.Resource) {
+			a.Lifted = true
 		}
 		out[i].Access = a
 	}

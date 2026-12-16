@@ -5,6 +5,31 @@ import { isDemo, resolveDemo } from "@/lib/demo";
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:6000";
 const AI_URL = process.env.NEXT_PUBLIC_AI_URL || "http://localhost:6002";
 
+// One session lookup serves a whole burst of requests. getSession() is a
+// round trip to /api/auth/session, and the interceptor used to make one per
+// API call: a page firing 7 calls queued 7 lookups, which the server answered
+// one after another, so the page's own data only started loading ~1.5s in
+// (and ~12s when the session endpoint was slow). The cached token can be at
+// most SESSION_TTL_MS stale; a 401 forces a fresh lookup and retries once.
+const SESSION_TTL_MS = 30_000;
+let sessionCache: { at: number; promise: ReturnType<typeof getSession> } | null = null;
+
+export function cachedSession(force = false): ReturnType<typeof getSession> {
+  const now = Date.now();
+  if (!force && sessionCache && now - sessionCache.at < SESSION_TTL_MS) return sessionCache.promise;
+  const promise = getSession();
+  sessionCache = { at: now, promise };
+  const drop = () => { if (sessionCache?.promise === promise) sessionCache = null; };
+  // Never keep a failed or signed-out answer: the next call asks again.
+  promise.then((s) => { if (!s) drop(); }, drop);
+  return promise;
+}
+
+/** Forget the cached session, after signing in without a page reload. */
+export function resetSessionCache() {
+  sessionCache = null;
+}
+
 export function createApiClient(): AxiosInstance {
   const client = axios.create({
     baseURL: API_URL,
@@ -25,7 +50,7 @@ export function createApiClient(): AxiosInstance {
       return config;
     }
     if (!config.headers.Authorization) {
-      const session = await getSession();
+      const session = await cachedSession();
       const token = (session as any)?.accessToken;
       if (token) config.headers.Authorization = `Bearer ${token}`;
       const orgId = (session as any)?.user?.org_id;
@@ -46,7 +71,7 @@ export function createApiClient(): AxiosInstance {
       }
       if (error.response?.status === 401 && originalRequest && !originalRequest._retry) {
         originalRequest._retry = true;
-        const session = await getSession();
+        const session = await cachedSession(true);
         const token = (session as any)?.accessToken;
         if (token && !(session as any)?.error) {
           originalRequest.headers.Authorization = `Bearer ${token}`;

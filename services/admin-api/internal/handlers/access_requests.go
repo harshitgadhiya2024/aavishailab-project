@@ -117,6 +117,10 @@ func (h *AccessRequestHandler) Create(c *gin.Context) {
 		c.JSON(http.StatusUnprocessableEntity, gin.H{"error": "There is nothing to request for this activity"})
 		return
 	}
+	if target.Kind == models.AccessKindWebsite && !hostBlocked(blockedDomains(employeeDomainRules(h.db, ev.OrgID, &empID)), target.Resource) {
+		c.JSON(http.StatusConflict, gin.H{"error": "This site is no longer blocked for you, so there is nothing to request."})
+		return
+	}
 
 	// One open request per thing: asking again returns the existing one.
 	var existing models.AccessRequest
