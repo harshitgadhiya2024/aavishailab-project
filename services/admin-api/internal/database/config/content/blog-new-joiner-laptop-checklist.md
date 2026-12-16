@@ -10,7 +10,7 @@ cover: /images/blog/onboarding-hero.jpg
 thumbnail: /images/blog/onboarding-thumb.jpg
 seo_title: New Employee Laptop Security Checklist
 seo_description: A practical laptop security checklist for onboarding new employees and contractors: encryption, firewall, updates, web policy, and a clean offboarding.
-published: 2026-12-16
+published: 2026-11-28
 ---
 New hires want to start working on day one. That is good for the business and risky for security: laptops get used before anyone checks how they are set up. Contractors may arrive on machines IT has never seen.
 

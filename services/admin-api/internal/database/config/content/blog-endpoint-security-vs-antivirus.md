@@ -6,9 +6,11 @@ excerpt: Antivirus looks for malicious files. Endpoint security also decides wha
 category: Endpoint security
 tags: antivirus, endpoint security, small business, comparison
 author: Harshit Patel
+cover: /images/blog/es-vs-av-hero.jpg
+thumbnail: /images/blog/es-vs-av-thumb.jpg
 seo_title: Endpoint Security vs Antivirus for Small Business
 seo_description: Endpoint security vs antivirus explained: what each protects against, where antivirus stops, and what a small business needs on its laptops.
-published: 2026-12-16
+published: 2026-12-09
 ---
 "We already have antivirus" is the most common answer we hear when we ask a small company about laptop security. It is a good start. It is not the whole job.
 

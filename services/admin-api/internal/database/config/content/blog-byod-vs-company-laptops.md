@@ -10,7 +10,7 @@ cover: /images/blog/byod-hero.jpg
 thumbnail: /images/blog/byod-thumb.jpg
 seo_title: BYOD vs Company Laptops: Security Trade-offs
 seo_description: BYOD vs company-owned laptops compared for small teams: cost, control, privacy and offboarding, plus a simple rule for when to allow personal devices.
-published: 2026-12-16
+published: 2026-12-05
 ---
 For a growing team, "use your own laptop" is tempting. No purchase, no shipping, no setup. Many startups and agencies work this way for years.
 

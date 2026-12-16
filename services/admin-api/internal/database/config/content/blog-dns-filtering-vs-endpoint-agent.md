@@ -10,7 +10,7 @@ cover: /images/blog/dns-vs-agent-hero.jpg
 thumbnail: /images/blog/dns-vs-agent-thumb.jpg
 seo_title: DNS Filtering vs Endpoint Web Filtering Compared
 seo_description: DNS filtering vs an endpoint agent for web filtering: how each works, where each breaks for remote teams, and which one a small IT team should pick.
-published: 2026-12-16
+published: 2026-12-12
 ---
 Most small companies start web filtering with DNS. You point the office router at a filtering DNS service, tick a few categories, and gambling sites stop loading. It is cheap, and it works on day one.
 
