@@ -21,7 +21,7 @@ in one line so nobody spends time testing it.
 | Platform | Published | Notes |
 |---|---|---|
 | Windows | **2.9.12** | 2.9.12: fix 10 (upload scanning removed) |
-| macOS | 2.9.10 | Signed by a new Apple team (YH332L2472); Macs on 2.9.9 or older need a manual reinstall |
+| macOS | 2.9.11 | Signed by a new Apple team (YH332L2472); Macs on 2.9.9 or older need a manual reinstall |
 | Linux | 2.9.8 | 2.9.8: fix 10 |
 
 Entries marked **Needs Windows ≥ 2.9.6** are agent changes, so they reach
@@ -329,6 +329,50 @@ Two changes, both in the agent (extends fixes 8 and 9):
   "Verify you are human" check completes instead of looping.
 - [ ] Confirm ordinary inspected sites still show the block page when blocked
   and are still inspected (a plain 403 must not cause a bypass).
+
+### 12. A trailing dot walked past every block rule (all platforms)
+- [ ] Tested on Windows — date / Windows version / result:
+
+**Needs Windows ≥ next build** · fixed 2026-12-16
+
+`reddit.com.` is the fully-qualified spelling of `reddit.com`; browsers and
+the OS resolver reach the same server with it, but the agent looked the host
+up as typed, so it matched no rule. Found on macOS 2.9.11:
+`https://open.spotify.com./` opened the whole Spotify web player while
+`open.spotify.com` was blocked. Every policy, threat and inspection decision
+now uses one canonical host (lowercase, trailing dots removed).
+
+- [ ] Open `https://reddit.com./` and `https://open.spotify.com./` (any
+  blocked site with a dot at the end). **Expected:** the company block page,
+  same as without the dot.
+
+### 13. A Cloudflare challenge now always closes its inspected connection
+- [ ] Tested on Windows — date / Windows version / result:
+
+**Needs Windows ≥ next build** · fixed 2026-12-16 · extends fix 11
+
+Fix 11 relied on Cloudflare sending `Connection: close` with its challenge, so
+the browser's retry opened a fresh (bypassed) tunnel. The agent now adds it
+itself, so a keep-alive challenge can't leave the browser retrying the
+sign-in on the same inspected socket.
+
+- [ ] Same check as fix 11: sign in at `dash.cloudflare.com` with SSL
+  Inspection on. **Expected:** signs in by the second attempt at most.
+
+### 14. DNS failures were reported as SSL-inspection refusals
+- [ ] Tested on Windows — date / Windows version / result:
+
+**Needs Windows ≥ next build** · fixed 2026-12-16
+
+When the agent could not resolve or connect to a host at all, it passed the
+host through for 24 h and reported it to the server as `upstream_unreachable`,
+feeding fleet learning with hosts that never refused anything (found with
+`example.com` on a router that blackholes it). Only failures after the TCP
+connection opened (TLS, HTTP) are learned now.
+
+- [ ] Browse to a name that does not resolve (e.g. `https://no-such-host.invalid/`).
+  **Expected:** the browser's normal "can't reach" error, and no "SSL
+  inspection bypassed automatically" event for it on the dashboard.
 
 ### Earlier fixes (2026-09-29 → 09-30)
 - [ ] Run the full Windows checklist in [platform-verification.md](platform-verification.md#windows--not-yet-tested):

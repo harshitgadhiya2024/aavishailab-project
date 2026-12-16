@@ -263,11 +263,16 @@ export default function SWGPage() {
 
   // No "Allowed requests" card: routine, allowed traffic is never stored (see
   // dropAllowedEvents on the server), so there is nothing live to count.
+  // Until a query has answered, show a dash, not 0: "0 · no policy yet" on
+  // a slow load read as if the company's policies had disappeared.
+  const policiesLoaded = policyData !== undefined;
+  const statsLoaded = statsData !== undefined;
+  const logsLoaded = logData !== undefined;
   const statCards = useMemo(() => ([
-    { label: "Policies", value: policyTotal, tone: (policyTotal ? "good" : "neutral") as MetricTone, icon: Shield, detail: policyTotal ? "web policies in place" : "no policy yet" },
-    { label: "Blocked requests", value: stats.total_blocked ?? 0, tone: ((stats.total_blocked ?? 0) ? "bad" : "neutral") as MetricTone, icon: XCircle, detail: "sites stopped by a policy" },
-    { label: "Logged events", value: logTotal, tone: "neutral" as MetricTone, icon: AlertCircle, detail: "blocked or flagged visits" },
-  ]), [policyTotal, logTotal, stats.total_blocked]);
+    { label: "Policies", value: policiesLoaded ? policyTotal : "—", tone: (policyTotal ? "good" : "neutral") as MetricTone, icon: Shield, detail: !policiesLoaded ? "loading…" : policyTotal ? "web policies in place" : "no policy yet" },
+    { label: "Blocked requests", value: statsLoaded ? (stats.total_blocked ?? 0) : "—", tone: ((stats.total_blocked ?? 0) ? "bad" : "neutral") as MetricTone, icon: XCircle, detail: "sites stopped by a policy" },
+    { label: "Logged events", value: logsLoaded ? logTotal : "—", tone: "neutral" as MetricTone, icon: AlertCircle, detail: "blocked or flagged visits" },
+  ]), [policiesLoaded, statsLoaded, logsLoaded, policyTotal, logTotal, stats.total_blocked]);
 
   return (
     <div className="space-y-6">

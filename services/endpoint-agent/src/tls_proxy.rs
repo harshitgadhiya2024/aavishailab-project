@@ -217,7 +217,14 @@ where
     let first = match connect_upstream(&host, port).await {
         Ok(sender) => sender,
         Err(e) => {
-            if deps.mitm.learn_refused(&host, "upstream_unreachable") {
+            // Not reaching the server at all (DNS failure, nothing
+            // listening, no network) says nothing about inspection — the
+            // client would fail the same way directly. Learning it passed the
+            // host through for 24h and reported it as a refusal, so a flaky
+            // network or a resolver that refuses a name (found 2026-12-16:
+            // example.com on a router that blackholes it) polluted the fleet
+            // pass-through data.
+            if !is_network_failure(&e) && deps.mitm.learn_refused(&host, "upstream_unreachable") {
                 tracing::warn!(%host, error = %e, "could not inspect this server's TLS — passing its traffic through uninspected for 24 hours");
             }
             return Err(e);
@@ -335,8 +342,25 @@ async fn relay_upgrade(mut req: Request<Incoming>, host: &str, port: u16) -> Res
 type UpstreamSender = hyper::client::conn::http1::SendRequest<BoxBody>;
 
 /// A verified TLS connection to the real `host:port`, ready for requests.
+/// Marks an upstream failure that happened before TLS: the name did not
+/// resolve or the TCP connection could not be opened.
+#[derive(Debug)]
+struct NetworkFailure(String);
+
+impl std::fmt::Display for NetworkFailure {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(&self.0)
+    }
+}
+
+impl std::error::Error for NetworkFailure {}
+
+fn is_network_failure(e: &std::io::Error) -> bool {
+    e.get_ref().is_some_and(|inner| inner.is::<NetworkFailure>())
+}
+
 async fn connect_upstream(host: &str, port: u16) -> std::io::Result<UpstreamSender> {
-    let upstream_tcp = TcpStream::connect((host, port)).await?;
+    let upstream_tcp = TcpStream::connect((host, port)).await.map_err(|e| std::io::Error::new(e.kind(), NetworkFailure(e.to_string())))?;
     let connector = tokio_rustls::TlsConnector::from(upstream_tls_config());
     let server_name = rustls_pki_types::ServerName::try_from(host.to_string()).map_err(std::io::Error::other)?;
     let upstream_tls = connector.connect(server_name, upstream_tcp).await?;
@@ -462,8 +486,18 @@ async fn relay_one(
     // attempt opens a fresh tunnel that bypasses us and reaches the server
     // directly — the second try succeeds. learn_refused also reports it, so
     // the fleet learns the host centrally.
-    if is_bot_challenge(&resp_parts) && deps.mitm.learn_refused(&host, "bot_challenge") {
+    let challenged = is_bot_challenge(&resp_parts);
+    if challenged && deps.mitm.learn_refused(&host, "bot_challenge") {
         tracing::warn!(%host, "server issued a bot challenge that cannot be solved under SSL inspection — passing its traffic through uninspected for 24 hours; the next attempt reaches the server directly");
+    }
+    // Cloudflare happens to send `Connection: close` with its challenge
+    // today, which is what makes the browser's next attempt open a fresh
+    // (now bypassed) tunnel. Don't rely on it: a keep-alive challenge would
+    // leave the browser reusing this inspected socket, and every retry of the
+    // sign-in would be challenged again until the socket went idle.
+    let mut resp_parts = resp_parts;
+    if challenged {
+        resp_parts.headers.insert(hyper::header::CONNECTION, hyper::header::HeaderValue::from_static("close"));
     }
 
     let body = match crate::scan::screen_download(&deps, &host, &path, &parts, &resp_parts, resp_body).await {
@@ -478,6 +512,13 @@ async fn relay_one(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[tokio::test]
+    async fn an_unresolvable_host_is_a_network_failure_not_a_refusal() {
+        let e = connect_upstream("no-such-host.invalid", 443).await.err().expect("must not connect");
+        assert!(is_network_failure(&e), "DNS failure must not be learned as an inspection refusal: {e}");
+        assert!(!is_network_failure(&std::io::Error::other("received fatal alert: UnknownCA")));
+    }
 
     #[test]
     fn only_opening_a_page_counts() {
