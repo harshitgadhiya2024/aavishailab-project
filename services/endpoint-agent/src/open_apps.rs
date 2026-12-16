@@ -73,8 +73,14 @@ fn windows_names() -> Vec<String> {
             "-NoProfile",
             "-NonInteractive",
             "-Command",
-            "Get-Process | Where-Object { $_.MainWindowTitle } | \
-             ForEach-Object { if ($_.Description) { $_.Description } else { $_.ProcessName } }",
+            // The description names most apps ("Notepad"), but some ship
+            // just their file name there (Windows Terminal: "WindowsTerminal.exe");
+            // then the product name says it better, unless that is only
+            // "Microsoft® Windows® Operating System". This agent's own
+            // window is not something the person is working in.
+            "Get-Process | Where-Object { $_.MainWindowTitle -and $_.ProcessName -ne 'aavishield-agent' } | \
+             ForEach-Object { $d = $_.Description; \
+               if (-not $d -or $d -like '*.exe') { $d = if ($_.Product -and $_.Product -notlike '*Operating System*') { $_.Product } else { $_.ProcessName } }; $d }",
         ],
         PROBE_TIMEOUT,
     ) else {

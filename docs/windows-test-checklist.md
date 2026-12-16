@@ -478,6 +478,10 @@ Items a, b, c and f are Linux-only; d also affects Windows.
   showed "Windows 11 ServerStandard 24H2", because Server 2025 shares
   Windows 11's build number. **Expected:** "Windows Server 2025 Standard
   24H2 (26100.x)"; a Windows 11 PC still shows "Windows 11 Pro …".
+- [ ] **d. Open apps on a screenshot use readable names.** Windows Terminal
+  showed as "WindowsTerminal.exe" (its file description), and the
+  Aavishield window itself was listed. **Expected:** "Windows Terminal",
+  "Notepad", … and never Aavishield.
 
 ### Earlier fixes (2026-09-29 → 09-30)
 - [ ] Run the full Windows checklist in [platform-verification.md](platform-verification.md#windows--not-yet-tested):
