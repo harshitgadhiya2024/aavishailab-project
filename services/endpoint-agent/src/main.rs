@@ -251,7 +251,7 @@ fn main() {
     #[cfg(target_os = "linux")]
     if std::env::var_os("DISPLAY").is_some() {
         native_options.event_loop_builder = Some(Box::new(|builder| {
-            use eframe::egui_winit::winit::platform::x11::EventLoopBuilderExtX11;
+            use winit::platform::x11::EventLoopBuilderExtX11;
             builder.with_x11();
         }));
     }
