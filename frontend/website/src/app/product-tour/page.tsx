@@ -10,14 +10,14 @@ import { Reveal } from "@/components/motion/reveal";
 import { PageHero } from "@/components/page-hero";
 import { Section, SectionHead } from "@/components/section";
 import { CTA, trialHref } from "@/lib/content";
-import { JsonLd, SITE_URL, breadcrumbLd } from "@/lib/seo";
+import { breadcrumbLd, JsonLd, share, SITE_URL } from "@/lib/seo";
 import { type ShotKey, shots } from "@/lib/shots";
 
 export const metadata: Metadata = {
   title: "Endpoint Security Console: Product Tour",
   description: "Walk through the real Aavishield console: security overview, web gateway, application control, activity, reports and the employee portal.",
   alternates: { canonical: "/product-tour" },
-  openGraph: { url: "/product-tour" },
+  ...share({ url: "/product-tour" }),
 };
 
 type Stop = { shot: ShotKey; title: string; body: string; points: string[]; crop?: { x: number; y: number; scale: number } };

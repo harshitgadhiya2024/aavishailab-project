@@ -7,7 +7,7 @@ import { Enter, HeadlineRise } from "@/components/motion/enter";
 import { Reveal } from "@/components/motion/reveal";
 import { Section, SectionHead } from "@/components/section";
 import { SolutionIcon } from "@/components/solution-icon";
-import { COMPANY, JsonLd, breadcrumbLd, faqLd } from "@/lib/seo";
+import { breadcrumbLd, COMPANY, faqLd, JsonLd, share } from "@/lib/seo";
 import { shots } from "@/lib/shots";
 import { solutionsList } from "@/lib/solutions";
 
@@ -15,7 +15,7 @@ export const metadata: Metadata = {
   title: "Book an Endpoint Security Demo",
   description: "See Aavishield on your own devices. Book a 30-minute demo of endpoint security, web filtering and app control with our team.",
   alternates: { canonical: "/contact" },
-  openGraph: { url: "/contact" },
+  ...share({ url: "/contact" }),
 };
 
 const expect = [

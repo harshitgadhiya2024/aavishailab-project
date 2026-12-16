@@ -1,4 +1,12 @@
+import type { Metadata } from "next";
 import { DocPage, Steps, Step, Callout, FeatureTable } from "@/components/DocPage";
+
+export const metadata: Metadata = {
+  title: "Organization Setup",
+  description: "Creating your account and filling in your company's profile — the first thing every admin does.",
+  alternates: { canonical: "/company/organization-setup" },
+  openGraph: { title: "Organization Setup | Aavishield Docs", description: "Creating your account and filling in your company's profile — the first thing every admin does.", url: "/company/organization-setup" },
+};
 
 export default function Page() {
   return (

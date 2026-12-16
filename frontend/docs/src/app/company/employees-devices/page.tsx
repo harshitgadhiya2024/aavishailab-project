@@ -1,4 +1,12 @@
+import type { Metadata } from "next";
 import { DocPage, Steps, Step, Callout, FeatureTable } from "@/components/DocPage";
+
+export const metadata: Metadata = {
+  title: "Employees & Devices",
+  description: "Adding the people you're protecting, and managing the devices their agents run on.",
+  alternates: { canonical: "/company/employees-devices" },
+  openGraph: { title: "Employees & Devices | Aavishield Docs", description: "Adding the people you're protecting, and managing the devices their agents run on.", url: "/company/employees-devices" },
+};
 
 export default function Page() {
   return (

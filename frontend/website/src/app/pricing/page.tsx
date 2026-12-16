@@ -11,7 +11,7 @@ import { CtaBand } from "@/components/cta-band";
 import { Reveal } from "@/components/motion/reveal";
 import { PageHero } from "@/components/page-hero";
 import { Section, SectionHead } from "@/components/section";
-import { DISAMBIGUATION, JsonLd, SITE_URL, breadcrumbLd, faqLd } from "@/lib/seo";
+import { breadcrumbLd, DISAMBIGUATION, faqLd, JsonLd, share, SITE_URL } from "@/lib/seo";
 import { shots } from "@/lib/shots";
 import { CTA, trialHref } from "@/lib/content";
 
@@ -23,7 +23,7 @@ export async function generateMetadata(): Promise<Metadata> {
     title: "Endpoint Security Pricing in INR and USD",
     description: `Aavishield pricing per device per year: ${list}.${settings.pilotDays > 0 ? ` Free ${settings.pilotDays}-day pilot.` : ""}`,
     alternates: { canonical: "/pricing" },
-    openGraph: { url: "/pricing" },
+    ...share({ url: "/pricing" }),
   };
 }
 

@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import {
   Shield, ArrowRight, Building2, UserCheck, Rocket, Globe, Bug,
@@ -23,6 +24,11 @@ const FEATURE_ICONS = [
   { icon: Laptop, label: "Devices" },
   { icon: Inbox, label: "Access Requests" },
 ];
+
+export const metadata: Metadata = {
+  title: { absolute: "Aavishield Documentation: Setup and Admin Guide" },
+  alternates: { canonical: "/" },
+};
 
 export default function HomePage() {
   return (

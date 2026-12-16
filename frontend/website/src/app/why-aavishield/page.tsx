@@ -11,14 +11,14 @@ import { PageHero } from "@/components/page-hero";
 import { ScrollText } from "@/components/scroll-text";
 import { Section, SectionHead } from "@/components/section";
 import { CTA, trialHref } from "@/lib/content";
-import { JsonLd, breadcrumbLd, faqLd } from "@/lib/seo";
+import { breadcrumbLd, faqLd, JsonLd, share } from "@/lib/seo";
 import { shots } from "@/lib/shots";
 
 export const metadata: Metadata = {
   title: "Why One Endpoint Security Agent Beats Four",
   description: "Why companies choose Aavishield over office firewalls, VPN-based cloud proxies and separate point tools for web filtering, app control and device checks.",
   alternates: { canonical: "/why-aavishield" },
-  openGraph: { url: "/why-aavishield" },
+  ...share({ url: "/why-aavishield" }),
 };
 
 type V = "yes" | "no" | "part";

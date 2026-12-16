@@ -408,7 +408,7 @@ If your company uses a VPN that is on the default list, add an alert-only rule f
   {
     slug: "endpoint-security-for-small-business-in-india",
     title: "Endpoint security for small businesses in India: options and costs",
-    seoTitle: "Small Business Endpoint Security in India: Costs",
+    seoTitle: "Small Business Endpoint Security India: Costs",
     description:
       "What a 10 to 50 laptop company in India needs from endpoint security, the main types of tool, and how to budget per device in rupees, with GST.",
     answer:
@@ -488,7 +488,7 @@ Aavishield is not an EDR or an MDM. It does not do incident investigation, remot
   {
     slug: "check-disk-encryption-and-firewall-on-company-laptops",
     title: "How do you check disk encryption and the firewall on every company laptop?",
-    seoTitle: "Check Encryption and Firewall on Company Laptops",
+    seoTitle: "Check Encryption & Firewall on Company Laptops",
     description:
       "Commands to check BitLocker, FileVault, LUKS and the firewall on Windows, macOS and Linux, and how to track every company laptop from one place.",
     answer:

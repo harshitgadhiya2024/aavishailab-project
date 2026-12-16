@@ -10,7 +10,7 @@ import { ModuleIcon } from "@/components/icons";
 import { Section, SectionHead } from "@/components/section";
 import { SolutionIcon } from "@/components/solution-icon";
 import { CTA, getModule, type ModuleSlug, trialHref } from "@/lib/content";
-import { JsonLd, breadcrumbLd, faqLd } from "@/lib/seo";
+import { breadcrumbLd, faqLd, JsonLd, share } from "@/lib/seo";
 import { shots } from "@/lib/shots";
 import { getIndustry, getSolution, industries } from "@/lib/solutions";
 
@@ -28,7 +28,7 @@ export async function generateMetadata(props: PageProps<"/industries/[slug]">): 
     title: ind.seoTitle,
     description: ind.description,
     alternates: { canonical: path },
-    openGraph: { url: path, title: `${ind.seoTitle} | Aavishield`, description: ind.description },
+    ...share({ url: path, title: `${ind.seoTitle} | Aavishield`, description: ind.description, image: `${path}/opengraph-image` }),
   };
 }
 

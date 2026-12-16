@@ -1,4 +1,12 @@
+import type { Metadata } from "next";
 import { DocPage, Callout, FeatureTable } from "@/components/DocPage";
+
+export const metadata: Metadata = {
+  title: "What is Aavishield",
+  description: "A Zero Trust security platform that protects every company device — web traffic, file downloads, and installed applications — from one console.",
+  alternates: { canonical: "/getting-started/overview" },
+  openGraph: { title: "What is Aavishield | Aavishield Docs", description: "A Zero Trust security platform that protects every company device — web traffic, file downloads, and installed applications — from one console.", url: "/getting-started/overview" },
+};
 
 export default function Page() {
   return (

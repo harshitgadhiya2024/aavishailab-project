@@ -23,7 +23,7 @@ import { moduleShots } from "@/lib/module-shots";
 import { shots } from "@/lib/shots";
 import { solutionsList } from "@/lib/solutions";
 import { CTA, getModule, moduleExtras, modules, type ModuleSlug, trialHref } from "@/lib/content";
-import { JsonLd, SITE_URL, breadcrumbLd, faqLd } from "@/lib/seo";
+import { breadcrumbLd, faqLd, JsonLd, share, SITE_URL } from "@/lib/seo";
 
 export function generateStaticParams() {
   return modules.map((m) => ({ slug: m.slug }));
@@ -47,10 +47,15 @@ const READING: Record<ModuleSlug, { href: string; title: string; kind: string }[
     { href: "/blog/personal-vpns-bypass-web-filtering", title: "Why personal VPNs quietly break your web filtering", kind: "Blog" },
   ],
   "malware-scanning": [{ href: "/knowledge-hub/malware-scanning", title: "How downloads are scanned for malware", kind: "Guide" }],
-  "device-posture": [{ href: "/knowledge-hub/device-posture", title: "Device posture checks", kind: "Guide" }],
+  "device-posture": [
+    { href: "/knowledge-hub/device-posture", title: "Device posture checks", kind: "Guide" },
+    { href: "/learn/what-is-device-posture", title: "What is device posture?", kind: "Explainer" },
+    { href: "/learn/check-disk-encryption-and-firewall-on-company-laptops", title: "How do you check disk encryption and the firewall on every company laptop?", kind: "Explainer" },
+  ],
   "activity-monitoring": [
     { href: "/knowledge-hub/activity-monitoring", title: "Activity monitoring and screenshots", kind: "Guide" },
     { href: "/knowledge-hub/telling-employees", title: "Telling employees about Aavishield", kind: "Guide" },
+    { href: "/learn/monitor-employee-laptops-legally-in-india", title: "How do you monitor employee laptops legally in India?", kind: "Explainer" },
   ],
 };
 
@@ -64,8 +69,7 @@ export async function generateMetadata(props: PageProps<"/platform/[slug]">): Pr
     description: x.description,
     keywords: x.keywords,
     alternates: { canonical: path },
-    openGraph: { url: path, title: `${x.seoTitle} | Aavishield`, description: x.description, type: "article" },
-    twitter: { title: `${x.seoTitle} | Aavishield`, description: x.description },
+    ...share({ url: path, title: `${x.seoTitle} | Aavishield`, description: x.description, image: `${path}/opengraph-image` }),
   };
 }
 

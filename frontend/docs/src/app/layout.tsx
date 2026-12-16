@@ -14,9 +14,13 @@ const inter = localFont({
 // Sora SemiBold is only the logo's wordmark, as on aavishield.com.
 const sora = Sora({ variable: "--font-sora", subsets: ["latin"], weight: ["600"], display: "swap" });
 
+// Each page sets its own title and canonical; the template adds the site name.
 export const metadata: Metadata = {
-  title: "Aavishield Documentation",
+  metadataBase: new URL("https://docs.aavishield.com"),
+  title: { default: "Aavishield Documentation", template: "%s | Aavishield Docs" },
   description: "Complete setup and usage guide for the Aavishield Zero Trust Security Platform — company admins and employees.",
+  openGraph: { siteName: "Aavishield Docs", type: "website", locale: "en_US" },
+  twitter: { card: "summary" },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

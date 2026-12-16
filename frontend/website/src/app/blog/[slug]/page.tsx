@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { fitTitle } from "@/lib/seo";
+import { fitTitle, share } from "@/lib/seo";
 import { notFound } from "next/navigation";
 import { ArticleView } from "@/components/cms/article-view";
 import { getPost, listPosts } from "@/lib/cms";
@@ -21,15 +21,15 @@ export async function generateMetadata(props: PageProps<"/blog/[slug]">): Promis
     description,
     keywords: post.tags ?? undefined,
     alternates: { canonical: path },
-    openGraph: {
+    ...share({
       url: path,
       type: "article",
       title: post.seo_title || post.title,
       description,
+      image: post.cover_image || undefined,
       publishedTime: post.published_at ?? undefined,
       modifiedTime: post.updated_at,
-      ...(post.cover_image ? { images: [post.cover_image] } : {}),
-    },
+    }),
   };
 }
 

@@ -6,11 +6,11 @@ import { Breadcrumbs } from "./blocks";
 import { Enter, HeadlineRise } from "./motion/enter";
 import { Reveal, Stagger, StaggerItem } from "./motion/reveal";
 import { LEGAL_EMAIL, LEGAL_UPDATED, getLegal, legalPages } from "@/lib/legal";
-import { JsonLd, breadcrumbLd } from "@/lib/seo";
+import { breadcrumbLd, JsonLd, share } from "@/lib/seo";
 
 export function legalMetadata(slug: string): Metadata {
   const p = getLegal(slug)!;
-  return { title: p.title, description: p.description, alternates: { canonical: `/${slug}` }, openGraph: { url: `/${slug}` } };
+  return { title: p.title, description: p.description, alternates: { canonical: `/${slug}` }, ...share({ url: `/${slug}` }) };
 }
 
 export function LegalDoc({ slug }: { slug: string }) {

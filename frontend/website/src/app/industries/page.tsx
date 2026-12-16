@@ -12,7 +12,7 @@ import { PageHero } from "@/components/page-hero";
 import { Section, SectionHead } from "@/components/section";
 import { SolutionIcon } from "@/components/solution-icon";
 import { CTA, trialHref } from "@/lib/content";
-import { JsonLd, breadcrumbLd } from "@/lib/seo";
+import { breadcrumbLd, JsonLd, share } from "@/lib/seo";
 import { shots } from "@/lib/shots";
 import { industries, solutionsList } from "@/lib/solutions";
 
@@ -20,7 +20,7 @@ export const metadata: Metadata = {
   title: "Endpoint Security by Industry",
   description: "How Aavishield protects the laptops of software companies, financial services, healthcare, BPO and customer support teams, and growing startups.",
   alternates: { canonical: "/industries" },
-  openGraph: { url: "/industries" },
+  ...share({ url: "/industries" }),
 };
 
 const common = [

@@ -7,7 +7,7 @@ import { CtaBand } from "@/components/cta-band";
 import { Reveal } from "@/components/motion/reveal";
 import { ScrollText } from "@/components/scroll-text";
 import { Section, SectionHead } from "@/components/section";
-import { COMPANY, JsonLd, LAB_ID, SITE_URL, breadcrumbLd } from "@/lib/seo";
+import { breadcrumbLd, COMPANY, JsonLd, LAB_ID, share, SITE_URL } from "@/lib/seo";
 import { shots } from "@/lib/shots";
 
 export const metadata: Metadata = {
@@ -15,7 +15,7 @@ export const metadata: Metadata = {
   title: { absolute: "About Aavish AI Lab, Makers of Aavishield" },
   description: "Aavishield is built by Aavish AI Lab to make endpoint security simple enough for every company to switch on: one agent, one console, every laptop.",
   alternates: { canonical: "/company" },
-  openGraph: { url: "/company" },
+  ...share({ url: "/company" }),
 };
 
 const beliefs = [

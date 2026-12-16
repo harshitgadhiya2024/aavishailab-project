@@ -11,7 +11,7 @@ import { formatDate } from "@/lib/cms";
 import { CTA, trialHref } from "@/lib/content";
 import { getLearnPage, learnPages } from "@/lib/learn";
 import { outline, parseMarkdown } from "@/lib/markdown";
-import { AUTHOR_NAME, JsonLd, SITE_URL, authorLd, breadcrumbLd, faqLd } from "@/lib/seo";
+import { AUTHOR_NAME, authorLd, breadcrumbLd, faqLd, JsonLd, share, SITE_URL } from "@/lib/seo";
 
 export function generateStaticParams() {
   return learnPages.map((p) => ({ slug: p.slug }));
@@ -28,8 +28,7 @@ export async function generateMetadata(props: PageProps<"/learn/[slug]">): Promi
     description: p.description,
     keywords: p.keywords,
     alternates: { canonical: path },
-    openGraph: { url: path, type: "article", title: `${p.seoTitle} | Aavishield`, description: p.description },
-    twitter: { title: `${p.seoTitle} | Aavishield`, description: p.description },
+    ...share({ url: path, type: "article", title: `${p.seoTitle} | Aavishield`, description: p.description, image: `${path}/opengraph-image`, publishedTime: p.published, modifiedTime: p.updated }),
   };
 }
 
@@ -39,7 +38,11 @@ export default async function LearnPage(props: PageProps<"/learn/[slug]">) {
   const path = `/learn/${p.slug}`;
   const blocks = parseMarkdown(p.body);
   const toc = outline(blocks);
-  const others = learnPages.filter((o) => o.slug !== p.slug).slice(0, 3);
+  // The three explainers after this one, wrapping around the list. Taking the
+  // first three for every page meant only those three were ever linked and
+  // each new explainer got no links from the others.
+  const at = learnPages.findIndex((o) => o.slug === p.slug);
+  const others = [1, 2, 3].map((k) => learnPages[(at + k) % learnPages.length]).filter((o) => o.slug !== p.slug);
   const updated = p.updated !== p.published ? p.updated : null;
 
   return (

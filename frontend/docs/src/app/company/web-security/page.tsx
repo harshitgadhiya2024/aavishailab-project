@@ -1,4 +1,12 @@
+import type { Metadata } from "next";
 import { DocPage, Callout, FeatureTable } from "@/components/DocPage";
+
+export const metadata: Metadata = {
+  title: "Web Security (SWG)",
+  description: "Domain and category-based web filtering, URL categories, and HTTPS inspection.",
+  alternates: { canonical: "/company/web-security" },
+  openGraph: { title: "Web Security (SWG) | Aavishield Docs", description: "Domain and category-based web filtering, URL categories, and HTTPS inspection.", url: "/company/web-security" },
+};
 
 export default function Page() {
   return (

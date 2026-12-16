@@ -317,7 +317,7 @@ export const solutionsList: Solution[] = [
       { q: "Which VPNs are recognised?", a: "A maintained catalogue including NordVPN, ExpressVPN, Proton VPN, Surfshark, Windscribe, Hola, TunnelBear and many more, plus known proxy extensions." },
       { q: "What does the employee see?", a: "The VPN app does not run, or the download or site is blocked. The attempt is logged for admins." },
     ],
-    seoTitle: "Block Personal VPNs, Proxies and Anonymizers",
+    seoTitle: "Stop VPN and Proxy Bypass of Web Filters",
     description: "Stop employees bypassing web policy with personal VPNs, proxy sites and browser extensions. On by default on every device with Aavishield VPN control.",
     keywords: ["block VPN on work laptop", "VPN bypass prevention", "block proxy sites", "block VPN extension", "anonymizer blocking"],
   },

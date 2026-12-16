@@ -6,7 +6,7 @@ import { FaqHero } from "@/components/landing/hero-widgets";
 import { PageHero } from "@/components/page-hero";
 import { Section, SectionHead } from "@/components/section";
 import { learnPages } from "@/lib/learn";
-import { JsonLd, SITE_URL, breadcrumbLd, FEED_ALTERNATE } from "@/lib/seo";
+import { breadcrumbLd, FEED_ALTERNATE, JsonLd, share, SITE_URL } from "@/lib/seo";
 
 const description =
   "Plain answers to common endpoint security questions: what endpoint security is, shadow IT, secure web gateways, MDM, and how to block personal VPNs.";
@@ -15,7 +15,7 @@ export const metadata: Metadata = {
   title: "Learn Endpoint Security: Plain Answers",
   description,
   alternates: { canonical: "/learn", types: FEED_ALTERNATE },
-  openGraph: { url: "/learn", title: "Learn Endpoint Security: Plain Answers | Aavishield", description },
+  ...share({ url: "/learn", title: "Learn Endpoint Security: Plain Answers | Aavishield", description }),
 };
 
 export default function LearnIndex() {

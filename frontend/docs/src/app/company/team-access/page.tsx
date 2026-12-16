@@ -1,4 +1,12 @@
+import type { Metadata } from "next";
 import { DocPage, Steps, Step, Callout, FeatureTable } from "@/components/DocPage";
+
+export const metadata: Metadata = {
+  title: "Team & Access (RBAC)",
+  description: "Giving other people dashboard access, and controlling exactly what each of them can do.",
+  alternates: { canonical: "/company/team-access" },
+  openGraph: { title: "Team & Access (RBAC) | Aavishield Docs", description: "Giving other people dashboard access, and controlling exactly what each of them can do.", url: "/company/team-access" },
+};
 
 export default function Page() {
   return (

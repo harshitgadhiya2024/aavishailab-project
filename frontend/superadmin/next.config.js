@@ -5,6 +5,10 @@ const securityHeaders = [
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
   { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), interest-cohort=()" },
+  // The console is not for search: its sign-in and sign-up pages were being
+  // indexed and quoted in Google's AI answers. A header (not robots.txt) so
+  // crawlers can fetch the page and see it.
+  { key: "X-Robots-Tag", value: "noindex, nofollow" },
 ];
 
 /** @type {import('next').NextConfig} */
@@ -16,6 +20,11 @@ const nextConfig = {
   },
   async headers() {
     return [{ source: '/:path*', headers: securityHeaders }]
+  },
+  // The root used redirect() in a static page, which Next 14 prerendered as a
+  // 307 with no Location header (crawlers report a redirect error).
+  async redirects() {
+    return [{ source: '/', destination: '/dashboard', permanent: false }]
   },
 }
 
