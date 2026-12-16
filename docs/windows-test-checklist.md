@@ -482,6 +482,20 @@ Items a, b, c and f are Linux-only; d also affects Windows.
   showed as "WindowsTerminal.exe" (its file description), and the
   Aavishield window itself was listed. **Expected:** "Windows Terminal",
   "Notepad", … and never Aavishield.
+- [ ] **e. The tray menu shows the real status.** Its status line was set
+  once, when the icon was created (before the agent had connected), so a
+  protected PC's tray said "Not connected" (all platforms). **Expected:**
+  "Protected" in the tray menu once the window says Protected; it follows
+  later changes too.
+- [ ] **f. Opening Aavishield again brings the hidden window back.** After
+  "Run in background", launching the app from the Start menu did nothing
+  (Windows had no equivalent of the Mac/Linux signal). **Expected:** the
+  window comes back within a second, and no second agent stays running.
+- [ ] **g. A hidden window costs almost no CPU.** On a PC without a GPU the
+  window is drawn in software, and it was redrawn twice a second even when
+  hidden: about a quarter of a CPU core all day. **Expected:** in Task
+  Manager the agent sits near 0–4% with the window hidden; the tray's
+  "Open" still brings it back at once.
 
 ### Earlier fixes (2026-09-29 → 09-30)
 - [ ] Run the full Windows checklist in [platform-verification.md](platform-verification.md#windows--not-yet-tested):

@@ -42,6 +42,10 @@ pub struct ShowSignal {
 #[derive(Default)]
 struct ShowSignalInner {
     pending: AtomicBool,
+    /// The window's context, once it exists: a request wakes the frame loop
+    /// straight away, so a hidden window can repaint rarely (see gui.rs)
+    /// and still come back the moment it is asked for.
+    ctx: std::sync::OnceLock<eframe::egui::Context>,
 }
 
 impl ShowSignal {
@@ -49,6 +53,15 @@ impl ShowSignal {
         self.inner.pending.store(true, Ordering::SeqCst);
         #[cfg(target_os = "macos")]
         crate::mac_window::show();
+        if let Some(ctx) = self.inner.ctx.get() {
+            ctx.request_repaint();
+        }
+    }
+
+    /// Gives the signal the window's context to wake. Called once, when the
+    /// window is created.
+    pub fn attach(&self, ctx: eframe::egui::Context) {
+        let _ = self.inner.ctx.set(ctx);
     }
 
     /// True (once) if a show was requested since the last call.
@@ -61,6 +74,20 @@ impl ShowSignal {
 pub struct Tray {
     _icon: TrayIcon,
     pub show: ShowSignal,
+    status_item: MenuItem,
+    status_text: std::cell::Cell<&'static str>,
+}
+
+impl Tray {
+    /// Keeps the menu's status line in step with the connection. It was
+    /// written once, when the icon was built — usually before the agent had
+    /// connected — so a protected PC's tray said "Not connected".
+    pub fn show_status(&self, text: &'static str) {
+        if self.status_text.get() != text {
+            self.status_item.set_text(text);
+            self.status_text.set(text);
+        }
+    }
 }
 
 /// Builds and shows the tray icon. Returns None on any failure — a missing
@@ -84,7 +111,8 @@ pub fn build(ui_state: UiState) -> Option<Tray> {
     let open_item = MenuItem::new("Open Aavishield", true, None);
     // Disabled, text-only — the same "read the status, don't act on it"
     // item Python's tray shows via `enabled=False`.
-    let status_item = MenuItem::new(crate::gui::tray_status_text(ui_state.snapshot().state), false, None);
+    let status_text = crate::gui::tray_status_text(ui_state.snapshot().state);
+    let status_item = MenuItem::new(status_text, false, None);
     menu.append(&open_item).ok()?;
     menu.append(&status_item).ok()?;
 
@@ -111,5 +139,5 @@ pub fn build(ui_state: UiState) -> Option<Tray> {
         }
     }));
 
-    Some(Tray { _icon: tray, show })
+    Some(Tray { _icon: tray, show, status_item, status_text: std::cell::Cell::new(status_text) })
 }

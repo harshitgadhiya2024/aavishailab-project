@@ -208,6 +208,11 @@ fn main() {
     if let Some(t) = &tray {
         forward_sigusr1_to(t.show.clone());
     }
+    // Windows' equivalent: a named event the second launch sets.
+    #[cfg(windows)]
+    if let Some(t) = &tray {
+        aavishield_agent::single_instance::listen_for_show(t.show.clone());
+    }
 
     // Resizable, with the old fixed size kept as the size it opens at. The
     // minimum is what the layout can shrink to before it starts clipping
@@ -347,6 +352,9 @@ fn open_window(
             let Some((handles, tray)) = parts.borrow_mut().take() else {
                 return Err("the window was already started".into());
             };
+            if let Some(t) = &tray {
+                t.show.attach(_cc.egui_ctx.clone());
+            }
             Ok(Box::new(aavishield_agent::gui::ConnectorApp::new(
                 handles.ui,
                 handles.client_slot,

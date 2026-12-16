@@ -151,7 +151,14 @@ impl eframe::App for ConnectorApp {
         // disconnect changes something) — repaint on a timer rather than
         // only on user input, so those updates actually show up without
         // needing a click first.
-        ctx.request_repaint_after(std::time::Duration::from_millis(500));
+        //
+        // Hidden, nothing is drawn for anyone, but a frame is not free: on a
+        // PC without a GPU it is rendered in software (WARP), and twice a
+        // second kept a quarter of a core busy all day. A hidden window only
+        // needs the tray's status line kept current; a request to show it
+        // wakes the loop at once (ShowSignal::request).
+        let hidden = self.running_in_background.load(Ordering::SeqCst);
+        ctx.request_repaint_after(std::time::Duration::from_millis(if hidden { 5000 } else { 500 }));
 
         // Hiding, not exiting: the agent thread runs independently of this
         // window's lifetime (see background.rs) — the only thing "closing"
@@ -189,12 +196,16 @@ impl eframe::App for ConnectorApp {
         // saving them.
         if let Some(tray) = &self.tray {
             if tray.show.take() {
+                self.running_in_background.store(false, Ordering::SeqCst);
                 ctx.send_viewport_cmd(egui::ViewportCommand::Visible(true));
                 ctx.send_viewport_cmd(egui::ViewportCommand::Focus);
             }
         }
 
         let snap = self.ui_state.snapshot();
+        if let Some(tray) = &self.tray {
+            tray.show_status(tray_status_text(snap.state));
+        }
 
         if self.brand.as_ref().is_none_or(|b| b.pixels_per_point != ctx.pixels_per_point()) {
             self.brand = BrandTextures::load(&ctx);
