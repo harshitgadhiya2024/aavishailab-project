@@ -208,6 +208,9 @@ func connectStores() (*gorm.DB, *redis.Client, error) {
 	if err := database.SeedApplications(db); err != nil {
 		return nil, nil, fmt.Errorf("failed to seed applications: %w", err)
 	}
+	if err := database.BackfillBundleProcessNames(db); err != nil {
+		log.Printf("Warning: could not backfill app process names: %v", err)
+	}
 
 	// Starter blog posts and knowledge hub articles for the marketing site.
 	// Insert-only: edits made in the superadmin panel are never overwritten.

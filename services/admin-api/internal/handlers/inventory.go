@@ -13,6 +13,7 @@ import (
 	"github.com/google/uuid"
 	"gorm.io/gorm"
 
+	"github.com/aavishield/admin-api/internal/database"
 	"github.com/aavishield/admin-api/internal/middleware"
 	"github.com/aavishield/admin-api/internal/models"
 )
@@ -710,9 +711,7 @@ func (h *InventoryHandler) ensureCatalogEntry(orgID uuid.UUID, row models.Instal
 		Description: "Added automatically from " + row.Name + " seen on an employee device",
 		Source:      "inventory",
 	}
-	if base := executableName(row.InstallPath); base != "" {
-		app.ProcessNames = []string{base}
-	}
+	app.ProcessNames = processNamesFor(row.InstallPath)
 	if isBundleIdentifier(row.Identifier) {
 		app.BundleIDs = []string{row.Identifier}
 	}
@@ -739,6 +738,19 @@ func executableName(installPath string) string {
 		p = p[i+1:]
 	}
 	return strings.ToLower(p)
+}
+
+// processNamesFor is what the agent matches a running executable's file name
+// against. A macOS bundle path gives no executable of its own, so its name
+// stands in, on every platform: "VLC.app" becomes vlc (VLC's binary on Linux,
+// and its executable inside the bundle on macOS) and vlc.exe. Before this an
+// app added from a Mac's inventory carried only macOS identifiers, so blocking
+// it did nothing on Windows or Linux devices — found with VLC on Ubuntu.
+func processNamesFor(installPath string) []string {
+	if base := executableName(installPath); base != "" {
+		return []string{base}
+	}
+	return database.BundleProcessNames(installPath)
 }
 
 // isBundleIdentifier recognises reverse-DNS identifiers (com.microsoft.VSCode)

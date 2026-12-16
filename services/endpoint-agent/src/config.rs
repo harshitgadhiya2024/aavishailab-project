@@ -188,22 +188,16 @@ pub async fn discard_enroll_drops() {
 /// scope note below no longer true for macOS (see `ca_trust.rs`, which
 /// does now perform the install this originally deferred).
 ///
-/// macOS reads a per-user marker (`ca_trust.rs` installs into the user's
-/// own login keychain, not the System one — that scope covers this user's
-/// own browsers/curl/etc, which is exactly what this proxy needs to
-/// protect, without requiring root). Windows/Linux still read the
-/// root-owned marker from the original design, because their own
-/// installers (`_install_ca_linux`/`_install_ca_windows` — see this
-/// function's git history for the fuller original scope note) genuinely
-/// do need a privileged step nothing here performs yet; until one does,
-/// this correctly stays false and MITM interception stays off (fail-open
-/// — see mitm.rs).
+/// macOS and Linux read a per-user marker: `ca_trust.rs` trusts the CA in
+/// this user's own login keychain / NSS databases, which covers exactly
+/// the browsers this proxy serves, without root. Windows asks the
+/// machine certificate store directly.
 pub fn mitm_ca_trusted() -> bool {
     // Windows asks the certificate store itself; see ca_trust.rs.
     #[cfg(target_os = "windows")]
     return crate::ca_trust::windows_trusted();
     #[allow(unreachable_code)]
-    let marker = if cfg!(target_os = "macos") {
+    let marker = if cfg!(any(target_os = "macos", target_os = "linux")) {
         state_dir().join("ca-trusted")
     } else if cfg!(target_os = "windows") {
         PathBuf::from(r"C:\ProgramData\Aavishield\ca-trusted")
