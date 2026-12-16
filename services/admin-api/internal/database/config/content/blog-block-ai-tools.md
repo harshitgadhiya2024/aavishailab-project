@@ -10,7 +10,7 @@ cover: /images/blog/ai-tools-hero.jpg
 thumbnail: /images/blog/ai-tools-thumb.jpg
 seo_title: How to Block AI Tools on Company Laptops
 seo_description: A practical policy for AI chatbots at work: which tools to approve, how to block the rest on company laptops, and how to handle requests for exceptions.
-published: 2026-12-16
+published: 2026-12-02
 ---
 Every team is now using AI chatbots, whether IT approved them or not. People paste in customer emails, source code and spreadsheets to get a quick summary. Most of the time nothing goes wrong. The problem is that you cannot see when it does.
 

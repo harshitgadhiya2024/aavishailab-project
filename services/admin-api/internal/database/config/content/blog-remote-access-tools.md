@@ -10,7 +10,7 @@ cover: /images/blog/remote-access-hero.jpg
 thumbnail: /images/blog/remote-access-thumb.jpg
 seo_title: How to Block AnyDesk and Remote Access Apps at Work
 seo_description: Why remote access tools like AnyDesk are a risk on company laptops, and how to allow one approved tool while blocking the rest.
-published: 2026-12-16
+published: 2026-11-25
 ---
 A caller says they are from the bank, or from "Microsoft support", and asks the employee to install a small app so they can "fix the problem". Two minutes later a stranger is controlling a company laptop.
 

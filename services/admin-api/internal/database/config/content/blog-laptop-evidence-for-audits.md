@@ -10,7 +10,7 @@ cover: /images/blog/audit-evidence-hero.jpg
 thumbnail: /images/blog/audit-evidence-thumb.jpg
 seo_title: Laptop Security Evidence for Audits and Questionnaires
 seo_description: The laptop questions auditors and customer security questionnaires ask most, and how a small IT team can keep the evidence ready.
-published: 2026-12-16
+published: 2026-11-18
 ---
 The first big customer sends a security questionnaire. Or a partner asks for proof of controls before signing. Suddenly someone has to answer "Are all endpoints encrypted?" with evidence, not a yes.
 
