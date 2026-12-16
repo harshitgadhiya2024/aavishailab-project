@@ -410,7 +410,7 @@ Items a, b, c and f are Linux-only; d also affects Windows.
 - [ ] **f. Devices page shows the distribution.** Linux used to report the
   kernel (`7.0.0-1013-oracle`); it now reports e.g. "Ubuntu 24.04.5 LTS".
 
-### 16. Linux QA pass 2 (Linux 2.9.14; item a also affects macOS and Windows)
+### 16. Linux QA pass 2 (Linux 2.9.14; items a and g also affect macOS and Windows; g also needs the admin-api deploy)
 
 - [ ] **a. A site blocked while its tab is open stops loading.** A browser keeps
   one connection per site open for minutes. That connection never asked the
