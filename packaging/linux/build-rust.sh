@@ -37,7 +37,7 @@ echo "    admin:  $ADMIN_URL"
 echo "    portal: $PORTAL_URL"
 
 rm -rf "$BUILD_DIR"
-mkdir -p "$ROOT_DIR$INSTALL_PREFIX" "$ROOT_DIR/DEBIAN" "$ROOT_DIR/usr/lib/systemd/user" "$OUT_DIR"
+mkdir -p "$ROOT_DIR$INSTALL_PREFIX" "$ROOT_DIR/DEBIAN" "$ROOT_DIR/usr/lib/systemd/user" "$ROOT_DIR/usr/lib/systemd/system" "$OUT_DIR"
 
 # ─── 1. Build the agent ───────────────────────────────────────────────────────
 # AAVISHIELD_VERSION stamps into the binary via build.rs (see its own doc
@@ -84,6 +84,36 @@ UNIT
 # the front (single_instance.rs) — it never starts a second agent.
 # StartupWMClass matches the window's app id set in main.rs, so the open
 # window groups under this icon in the dock/taskbar.
+# Auto-update: the agent runs as the signed-in person and can't install a
+# .deb, so a root timer does (see src/linux_update.rs). Hourly, spread over
+# 15 minutes so a fleet doesn't download together.
+cat > "$ROOT_DIR/usr/lib/systemd/system/aavishield-updater.service" <<UNIT
+[Unit]
+Description=Aavishield agent update check
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=$INSTALL_PREFIX/aavishield-agent --system-update
+UNIT
+cat > "$ROOT_DIR/usr/lib/systemd/system/aavishield-updater.timer" <<'UNIT'
+[Unit]
+Description=Hourly Aavishield agent update check
+
+[Timer]
+# Not Persistent: that fires a never-run timer the moment it is enabled,
+# which is inside the very dpkg run that installed it, while apt holds its
+# lock. The first check is 10 minutes after the timer starts instead.
+OnActiveSec=10min
+OnBootSec=5min
+OnUnitActiveSec=1h
+RandomizedDelaySec=15min
+
+[Install]
+WantedBy=timers.target
+UNIT
+
 for size in 48 128 256 512; do
     install -Dm644 "$REPO_ROOT/packaging/icons/aavishield-$size.png" \
         "$ROOT_DIR/usr/share/icons/hicolor/${size}x${size}/apps/aavishield-agent.png"
@@ -193,6 +223,18 @@ if [[ -n "${SUDO_USER:-}" ]]; then
 fi
 
 systemctl --global enable aavishield-agent.service 2>/dev/null || true
+systemctl daemon-reload 2>/dev/null || true
+systemctl enable --now aavishield-updater.timer 2>/dev/null || true
+
+# On an upgrade ($2 is the version being replaced), every signed-in person's
+# agent is still the old program in memory: restart it into the new one.
+if [[ -n "${2:-}" ]]; then
+    for uid in $(loginctl list-users --no-legend 2>/dev/null | awk '{print $1}'); do
+        user=$(id -nu "$uid" 2>/dev/null) || continue
+        runuser -u "$user" -- env XDG_RUNTIME_DIR="/run/user/$uid" DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/$uid/bus" \
+            sh -c 'systemctl --user daemon-reload; systemctl --user try-restart aavishield-agent.service' 2>/dev/null || true
+    done
+fi
 gtk-update-icon-cache -q -t /usr/share/icons/hicolor 2>/dev/null || true
 update-desktop-database -q /usr/share/applications 2>/dev/null || true
 echo "Aavishield Rust connector installed. Start it with: systemctl --user start aavishield-agent"
@@ -204,6 +246,9 @@ cat > "$ROOT_DIR/DEBIAN/prerm" <<'PRERM'
 #!/bin/bash
 set -e
 systemctl --global disable aavishield-agent.service 2>/dev/null || true
+if [[ "${1:-}" == "remove" ]]; then
+    systemctl disable --now aavishield-updater.timer 2>/dev/null || true
+fi
 
 # On removal (not on upgrade): the agent runs as each signed-in person's
 # own --user service, so dpkg removing the files never stopped it. It

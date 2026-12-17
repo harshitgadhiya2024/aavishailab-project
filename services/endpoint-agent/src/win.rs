@@ -264,3 +264,61 @@ pub fn launch_in_session(session: u32, exe: &str, args: &str) -> Result<u32, Str
     drop(Owned(info.hProcess));
     Ok(info.dwProcessId)
 }
+
+/// The names an executable gives itself in its version resource —
+/// OriginalFilename and InternalName — which stay the same when the file is
+/// renamed. Lowercased; empty for a file without a version resource.
+pub fn version_names(path: &str) -> Vec<String> {
+    use windows_sys::Win32::Storage::FileSystem::{GetFileVersionInfoSizeW, GetFileVersionInfoW, VerQueryValueW};
+    let wpath = wide(path);
+    let mut handle = 0u32;
+    // SAFETY: `wpath` is NUL-terminated.
+    let size = unsafe { GetFileVersionInfoSizeW(wpath.as_ptr(), &mut handle) };
+    if size == 0 || size > 16 * 1024 * 1024 {
+        return Vec::new();
+    }
+    let mut data = vec![0u8; size as usize];
+    // SAFETY: `data` is `size` bytes long.
+    if unsafe { GetFileVersionInfoW(wpath.as_ptr(), 0, size, data.as_mut_ptr().cast()) } == 0 {
+        return Vec::new();
+    }
+    // Every language/code page the file declares.
+    let mut langs: Vec<(u16, u16)> = Vec::new();
+    let mut ptr: *mut core::ffi::c_void = std::ptr::null_mut();
+    let mut len = 0u32;
+    let key = wide(r"\VarFileInfo\Translation");
+    // SAFETY: `data` holds the version block just read; the out-pointer
+    // points into it.
+    if unsafe { VerQueryValueW(data.as_ptr().cast(), key.as_ptr(), &mut ptr, &mut len) } != 0 && !ptr.is_null() {
+        let count = len as usize / 4;
+        // SAFETY: VerQueryValueW says `len` bytes of (u16, u16) pairs are there.
+        let pairs = unsafe { std::slice::from_raw_parts(ptr as *const u16, count * 2) };
+        langs.extend(pairs.chunks(2).map(|c| (c[0], c[1])));
+    }
+    // Common fallbacks for files whose translation table is missing.
+    langs.extend([(0x0409, 0x04B0), (0x0409, 0x04E4), (0x0000, 0x04B0)]);
+
+    let mut names = Vec::new();
+    for (lang, cp) in langs {
+        for field in ["OriginalFilename", "InternalName"] {
+            let key = wide(&format!(r"\StringFileInfo\{lang:04x}{cp:04x}\{field}"));
+            let mut ptr: *mut core::ffi::c_void = std::ptr::null_mut();
+            let mut len = 0u32;
+            // SAFETY: as above.
+            if unsafe { VerQueryValueW(data.as_ptr().cast(), key.as_ptr(), &mut ptr, &mut len) } == 0 || ptr.is_null() || len == 0 {
+                continue;
+            }
+            // SAFETY: `len` UTF-16 units, NUL included.
+            let units = unsafe { std::slice::from_raw_parts(ptr as *const u16, len as usize) };
+            let end = units.iter().position(|&c| c == 0).unwrap_or(units.len());
+            let name = String::from_utf16_lossy(&units[..end]).trim().to_lowercase();
+            if !name.is_empty() && !names.contains(&name) {
+                names.push(name);
+            }
+        }
+        if !names.is_empty() {
+            break;
+        }
+    }
+    names
+}

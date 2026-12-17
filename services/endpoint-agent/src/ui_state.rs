@@ -84,15 +84,58 @@ impl Default for Inner {
 }
 
 #[derive(Clone)]
-pub struct UiState(Arc<Mutex<Inner>>);
+pub struct UiState {
+    inner: Arc<Mutex<Inner>>,
+    /// The window's context, once it exists: every change asks it to redraw,
+    /// so the window shows a change at once without redrawing on a timer
+    /// (a frame is drawn in software on a PC without a GPU, and costs real
+    /// CPU there).
+    repaint: Arc<std::sync::OnceLock<eframe::egui::Context>>,
+}
+
+/// A write to the state. Asks the window to redraw when it is done.
+struct Edit<'a> {
+    guard: std::sync::MutexGuard<'a, Inner>,
+    repaint: &'a std::sync::OnceLock<eframe::egui::Context>,
+}
+
+impl std::ops::Deref for Edit<'_> {
+    type Target = Inner;
+    fn deref(&self) -> &Inner {
+        &self.guard
+    }
+}
+
+impl std::ops::DerefMut for Edit<'_> {
+    fn deref_mut(&mut self) -> &mut Inner {
+        &mut self.guard
+    }
+}
+
+impl Drop for Edit<'_> {
+    fn drop(&mut self) {
+        if let Some(ctx) = self.repaint.get() {
+            ctx.request_repaint();
+        }
+    }
+}
 
 impl UiState {
     pub fn new() -> Self {
-        UiState(Arc::new(Mutex::new(Inner::default())))
+        UiState { inner: Arc::new(Mutex::new(Inner::default())), repaint: Arc::new(std::sync::OnceLock::new()) }
+    }
+
+    /// Redraw the window whenever the state changes from now on.
+    pub fn attach(&self, ctx: eframe::egui::Context) {
+        let _ = self.repaint.set(ctx);
+    }
+
+    fn edit(&self) -> Edit<'_> {
+        Edit { guard: self.inner.lock().unwrap(), repaint: &self.repaint }
     }
 
     pub fn snapshot(&self) -> Snapshot {
-        let s = self.0.lock().unwrap();
+        let s = self.inner.lock().unwrap();
         let uptime = match (s.state, s.connected_at) {
             (ConnState::Connected | ConnState::Paused, Some(t)) => format_uptime(t.elapsed()),
             _ => String::new(),
@@ -111,13 +154,13 @@ impl UiState {
     }
 
     pub fn set_connecting(&self) {
-        let mut s = self.0.lock().unwrap();
+        let mut s = self.edit();
         s.state = ConnState::Connecting;
         s.message.clear();
     }
 
     pub fn set_connected(&self, org_name: impl Into<String>, employee_name: impl Into<String>) {
-        let mut s = self.0.lock().unwrap();
+        let mut s = self.edit();
         s.state = ConnState::Connected;
         s.org_name = org_name.into();
         s.employee_name = employee_name.into();
@@ -125,7 +168,7 @@ impl UiState {
     }
 
     pub fn set_disconnected(&self) {
-        let mut s = self.0.lock().unwrap();
+        let mut s = self.edit();
         s.state = ConnState::Disconnected;
         s.connected_at = None;
     }
@@ -134,7 +177,7 @@ impl UiState {
     /// Connected and Paused — a device that is Disconnected, Connecting,
     /// Blocked or Revoked has nothing for a schedule to act on yet.
     pub fn apply_mode(&self, mode: &str, reason: &str) {
-        let mut s = self.0.lock().unwrap();
+        let mut s = self.edit();
         if !matches!(s.state, ConnState::Connected | ConnState::Paused) {
             return;
         }
@@ -143,20 +186,20 @@ impl UiState {
     }
 
     pub fn set_blocked(&self, message: impl Into<String>) {
-        let mut s = self.0.lock().unwrap();
+        let mut s = self.edit();
         s.state = ConnState::Blocked;
         s.message = message.into();
     }
 
     pub fn set_revoked(&self, message: impl Into<String>) {
-        let mut s = self.0.lock().unwrap();
+        let mut s = self.edit();
         s.state = ConnState::Revoked;
         s.message = message.into();
         s.connected_at = None;
     }
 
     pub fn set_https_ready(&self, ready: Option<bool>) {
-        self.0.lock().unwrap().https_ready = ready;
+        self.edit().https_ready = ready;
     }
 
     /// Anything other than an explicit "personal" is company — see the
@@ -164,12 +207,12 @@ impl UiState {
     /// a missing or unrecognised value must never be what hands somebody a
     /// Disconnect button on company hardware.
     pub fn set_ownership(&self, ownership: &str) {
-        self.0.lock().unwrap().ownership =
+        self.edit().ownership =
             if ownership == "personal" { "personal".to_string() } else { "company".to_string() };
     }
 
     pub fn set_uninstall_allowed(&self, allowed: bool) {
-        self.0.lock().unwrap().uninstall_allowed = allowed;
+        self.edit().uninstall_allowed = allowed;
     }
 }
 

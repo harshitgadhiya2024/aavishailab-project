@@ -172,6 +172,12 @@ fn main() {
         _ => {}
     }
 
+    // Linux: the hourly root updater (aavishield-updater.timer).
+    #[cfg(target_os = "linux")]
+    if std::env::args().nth(1).as_deref() == Some("--system-update") {
+        return aavishield_agent::linux_update::run();
+    }
+
     init_logging();
 
     // Opening the app from Spotlight/Launchpad/the Dock while a

@@ -506,6 +506,27 @@ Items a, b, c and f are Linux-only; d also affects Windows.
   it blocked. Writing some other PID (Notepad, winlogon) into
   `%USERPROFILE%\.aavishield\stop-requests` stops nothing; the service log
   says "refused a request".
+- [ ] **i. The open window costs almost no CPU either.** It was redrawn twice a
+  second; on a PC without a GPU that was about a quarter of a core. It now
+  redraws when something changes. **Expected:** with the window open and
+  untouched, Task Manager shows the agent near 0–2%. Status changes
+  (Protected → Not connected when the network drops) still show at once.
+- [ ] **j. The uninstall and disconnect dialogs match the dark window.** They
+  followed the Windows theme and opened light. **Expected:** a dark card over
+  a dimmed window, both fields dark, Enter in the password field submits, a
+  wrong password shows a red message box, Cancel closes it.
+- [ ] **k. A renamed copy of a blocked app is still blocked.** Copy a blocked
+  app's .exe to another name (e.g. `vlc.exe` → `player2.exe`) and run it.
+  **Expected:** it closes like the original. Recognised by the name inside
+  the file (OriginalFilename), and by its contents once the original has been
+  blocked once.
+- [ ] **l. Windows' own curl works through inspection.** `curl.exe
+  https://www.wikipedia.org/` failed with `CRYPT_E_NO_REVOCATION_CHECK` (the
+  inspected certificate named no CRL). **Expected:** 200 without
+  `--ssl-no-revoke`; a blocked site gives 403. (Server-side, already live.)
+- [ ] **m. OpenVPN is blocked like the other VPNs, and blocking Tor no longer
+  closes Firefox.** **Expected:** `openvpn.exe` / OpenVPN GUI close; with Tor
+  blocked, an ordinary Firefox stays open. (Catalog, already live.)
 
 ### Earlier fixes (2026-09-29 → 09-30)
 - [ ] Run the full Windows checklist in [platform-verification.md](platform-verification.md#windows--not-yet-tested):
