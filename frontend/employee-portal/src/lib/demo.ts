@@ -33,6 +33,7 @@ export function resolveDemo(config: { method?: string; url?: string }): unknown 
       version: "1.4.2",
       packages: {
         macos: { filename: "Aavishield-1.4.2.pkg", url: "#", version: "1.4.2", size: 48_230_016, sha256: "a3f1c9" },
+        "macos-intel": { filename: "Aavishield-1.4.2-intel.pkg", url: "#", version: "1.4.2", size: 49_020_928, sha256: "d4a7e1" },
         windows: { filename: "Aavishield-1.4.2.msi", url: "#", version: "1.4.2", size: 52_428_800, sha256: "b7e204" },
         linux: { filename: "aavishield_1.4.2_amd64.deb", url: "#", version: "1.4.2", size: 41_943_040, sha256: "c11d88" },
       },

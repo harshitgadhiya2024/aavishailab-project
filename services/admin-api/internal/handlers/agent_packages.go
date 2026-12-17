@@ -96,6 +96,37 @@ func platformForOS(osType string) string {
 	return ""
 }
 
+// Intel Macs get their own build and version line ("macos-intel"): the
+// "macos" package is Apple Silicon only, and an arm64 binary cannot run on
+// an Intel Mac at all. Apple Silicon stays "macos" so nothing already
+// published or installed changes.
+const macosIntel = "macos-intel"
+
+// releasePlatform is the manifest key for one device: platformForOS, except
+// that a Mac whose agent reports an x86_64 build (heartbeat "arch", kept in
+// metadata as agent_arch) is on the Intel line.
+func releasePlatform(osType, arch string) string {
+	p := platformForOS(osType)
+	if p == "macos" && isIntelArch(arch) {
+		return macosIntel
+	}
+	return p
+}
+
+func isIntelArch(arch string) bool {
+	switch strings.ToLower(strings.TrimSpace(arch)) {
+	case "x86_64", "amd64", "intel", "x64":
+		return true
+	}
+	return false
+}
+
+// deviceArch reads the architecture a device's agent reported.
+func deviceArch(meta map[string]any) string {
+	a, _ := meta["agent_arch"].(string)
+	return a
+}
+
 type artifactInfo struct {
 	URL    string `json:"url"`
 	SHA256 string `json:"sha256"`
@@ -206,7 +237,7 @@ func publishPackageFile(c *gin.Context, fileHeader *multipart.FileHeader, platfo
 	return nil
 }
 
-var validPlatforms = map[string]bool{"macos": true, "windows": true, "linux": true}
+var validPlatforms = map[string]bool{"macos": true, macosIntel: true, "windows": true, "linux": true}
 
 // UploadAgentPackage handles POST /internal/admin/agent-packages — how the
 // CI workflow publishes a package this server cannot build itself (pkgbuild
@@ -214,7 +245,7 @@ var validPlatforms = map[string]bool{"macos": true, "windows": true, "linux": tr
 // token, not the employee or per-device agent auth used elsewhere in this
 // file, since the caller here is a CI runner with neither identity.
 //
-// multipart form fields: platform=macos|windows|linux, version=1.4.0, file=<binary>
+// multipart form fields: platform=macos|macos-intel|windows|linux, version=1.4.0, file=<binary>
 func UploadAgentPackage(c *gin.Context) {
 	expected := os.Getenv("AGENT_PACKAGE_UPLOAD_TOKEN")
 	if expected == "" {
@@ -229,7 +260,7 @@ func UploadAgentPackage(c *gin.Context) {
 
 	platform := c.PostForm("platform")
 	if !validPlatforms[platform] {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "platform must be macos, windows, or linux"})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "platform must be macos, macos-intel, windows, or linux"})
 		return
 	}
 	version := c.PostForm("version")
@@ -280,10 +311,20 @@ func (h *AgentHandler) AgentVersion(c *gin.Context) {
 		return
 	}
 
-	var osType string
-	h.db.Model(&models.Device{}).Select("os_type").Where("id = ?", deviceID).Scan(&osType)
+	var dev struct {
+		OSType string
+		Arch   string
+	}
+	h.db.Model(&models.Device{}).Select("os_type, metadata->>'agent_arch' AS arch").Where("id = ?", deviceID).Scan(&dev)
+	// An Intel Mac agent also names its line in the request, so even its
+	// very first check (before a heartbeat has recorded its arch) is
+	// answered from the Intel release.
+	arch := dev.Arch
+	if c.Query("platform") == macosIntel {
+		arch = "x86_64"
+	}
 	version := manifest.Version
-	only := platformForOS(osType)
+	only := releasePlatform(dev.OSType, arch)
 	if only != "" {
 		version = manifest.versionFor(only)
 	}

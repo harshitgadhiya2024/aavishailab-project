@@ -24,10 +24,14 @@ type WorkflowRun = {
 };
 
 const PLATFORM_META: Record<string, { label: string; icon: React.ElementType; ext: string }> = {
-  macos: { label: "macOS", icon: Apple, ext: ".pkg" },
+  macos: { label: "macOS Apple Silicon", icon: Apple, ext: ".pkg" },
+  "macos-intel": { label: "macOS Intel", icon: Apple, ext: "-intel.pkg" },
   windows: { label: "Windows", icon: Monitor, ext: ".msi" },
   linux: { label: "Linux", icon: Terminal, ext: ".deb" },
 };
+
+// Apple Silicon and Intel Macs are separate builds on separate release lines.
+const PLATFORMS = ["macos", "macos-intel", "windows", "linux"] as const;
 
 function formatBytes(n: number): string {
   if (!n) return "—";
@@ -175,7 +179,7 @@ export default function AgentVersionsPage() {
                 {totalDevices > 0 && <span className="text-sm text-muted-foreground font-normal"> / {totalDevices}</span>}
               </p>
               <p className="text-xs text-subtle mt-1">
-                {(["macos", "windows", "linux"] as const)
+                {(PLATFORMS)
                   .filter((p) => versions[p])
                   .map((p) => `${PLATFORM_META[p].label} v${versions[p]}`)
                   .join(" · ") || "—"}
@@ -227,8 +231,8 @@ export default function AgentVersionsPage() {
       )}
 
       {/* Published packages per platform */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-        {(["macos", "windows", "linux"] as const).map((platform) => {
+      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
+        {(PLATFORMS).map((platform) => {
           const meta = PLATFORM_META[platform];
           const Icon = meta.icon;
           const artifact = artifacts[platform];
@@ -468,8 +472,8 @@ function TriggerBuildModal({ versions, onClose, onDone }: { versions: Record<str
         <div className="space-y-3">
           <div>
             <label className="text-xs font-medium text-muted-foreground mb-1 block">Platform</label>
-            <div className="grid grid-cols-3 gap-2">
-              {(["macos", "windows", "linux"] as const).map((p) => {
+            <div className="grid grid-cols-2 gap-2">
+              {(PLATFORMS).map((p) => {
                 const Icon = PLATFORM_META[p].icon;
                 return (
                   <button
@@ -492,7 +496,10 @@ function TriggerBuildModal({ versions, onClose, onDone }: { versions: Record<str
               })}
             </div>
             {platform === "macos" && (
-              <p className="text-xs text-amber-700 mt-2">Every Mac auto-updates to a new macOS release within about an hour.</p>
+              <p className="text-xs text-amber-700 mt-2">Every Apple Silicon Mac auto-updates to a new release within about an hour.</p>
+            )}
+            {platform === "macos-intel" && (
+              <p className="text-xs text-amber-700 mt-2">Every Intel Mac auto-updates to a new release within about an hour.</p>
             )}
           </div>
           <div>

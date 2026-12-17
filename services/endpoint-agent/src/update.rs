@@ -94,7 +94,10 @@ pub async fn check_once(client: &AgentClient) -> Result<bool, String> {
         return Ok(false);
     }
 
-    let resp = client.get("/internal/agent/version").await.map_err(|e| e.to_string())?;
+    // An Intel Mac names its own release line: the "macos" package is
+    // Apple Silicon only and could never run here.
+    let path = if platform_key() == "macos-intel" { "/internal/agent/version?platform=macos-intel" } else { "/internal/agent/version" };
+    let resp = client.get(path).await.map_err(|e| e.to_string())?;
     if resp.status() == reqwest::StatusCode::NO_CONTENT {
         return Ok(false); // no packages published yet
     }
@@ -286,7 +289,9 @@ mod mac {
 }
 
 fn platform_key() -> &'static str {
-    if cfg!(target_os = "macos") {
+    if cfg!(all(target_os = "macos", target_arch = "x86_64")) {
+        "macos-intel"
+    } else if cfg!(target_os = "macos") {
         "macos"
     } else if cfg!(target_os = "windows") {
         "windows"

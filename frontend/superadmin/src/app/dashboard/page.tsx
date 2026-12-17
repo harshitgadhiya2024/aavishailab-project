@@ -157,9 +157,9 @@ export default function CommandCenter() {
               {fl.latest_versions && Object.keys(fl.latest_versions).length > 0 ? (
                 <span className="text-subtle">
                   latest{" "}
-                  {(["macos", "windows", "linux"] as const)
+                  {(["macos", "macos-intel", "windows", "linux"] as const)
                     .filter((p) => fl.latest_versions[p])
-                    .map((p) => `${{ macos: "macOS", windows: "Windows", linux: "Linux" }[p]} ${fl.latest_versions[p]}`)
+                    .map((p) => `${{ macos: "macOS", "macos-intel": "macOS Intel", windows: "Windows", linux: "Linux" }[p]} ${fl.latest_versions[p]}`)
                     .join(" · ")}
                 </span>
               ) : (

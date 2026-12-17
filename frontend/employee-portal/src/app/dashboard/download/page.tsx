@@ -17,7 +17,15 @@ import { cn } from "@/lib/utils";
 
 type OSType = "macos" | "windows" | "linux";
 type Package = { filename: string; url: string; version: string; size: number; sha256: string };
-type Installers = { version: string; packages: Record<OSType, Package | null> };
+// "macos" is the Apple Silicon package; Intel Macs have their own.
+type PackageKey = OSType | "macos-intel";
+type Installers = { version: string; packages: Partial<Record<PackageKey, Package | null>> };
+type MacKind = "apple" | "intel";
+
+const MAC_KINDS: Record<MacKind, { label: string; hint: string; pkg: PackageKey }> = {
+  apple: { label: "Apple silicon", hint: "M1, M2, M3, M4 or newer", pkg: "macos" },
+  intel: { label: "Intel processor", hint: "Most Macs from before 2021", pkg: "macos-intel" },
+};
 type Step = {
   title: string;
   detail: string;
@@ -99,6 +107,33 @@ function detectOS(): OSType | null {
   return null;
 }
 
+// Best-effort guess at which kind of Mac this is, used only to pre-select
+// an answer: the person still confirms it. Chromium browsers report the CPU
+// architecture; Safari and Firefox report nothing usable (their user agent
+// says "Intel" on every Mac), so there the question is simply asked.
+async function detectMacKind(): Promise<MacKind | null> {
+  try {
+    const uad = (navigator as any).userAgentData;
+    if (uad?.getHighEntropyValues) {
+      const { architecture } = await uad.getHighEntropyValues(["architecture"]);
+      if (architecture === "arm") return "apple";
+      if (architecture === "x86") return "intel";
+    }
+  } catch {
+    // fall through to the renderer check
+  }
+  try {
+    const gl = document.createElement("canvas").getContext("webgl") as WebGLRenderingContext | null;
+    const ext = gl?.getExtension("WEBGL_debug_renderer_info");
+    const renderer = ext && gl ? String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL)) : "";
+    if (/Apple M\d/i.test(renderer)) return "apple";
+    if (/Intel|AMD|Radeon/i.test(renderer)) return "intel";
+  } catch {
+    // no WebGL: ask
+  }
+  return null;
+}
+
 function formatSize(bytes: number) {
   return bytes >= 1048576 ? `${(bytes / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`;
 }
@@ -116,12 +151,20 @@ export default function DownloadPage() {
   const [detected, setDetected] = useState<OSType | null>(null);
   const [selected, setSelected] = useState<OSType>("macos");
   const [startedAt, setStartedAt] = useState<number | null>(null);
+  const [macKind, setMacKind] = useState<MacKind | null>(null);
+  const [macDetected, setMacDetected] = useState<MacKind | null>(null);
 
   // Detect on the client only, so server and client render the same markup.
   useEffect(() => {
     const os = detectOS();
     setDetected(os);
     if (os) setSelected(os);
+    if (os === "macos") {
+      detectMacKind().then((kind) => {
+        setMacDetected(kind);
+        setMacKind((current) => current ?? kind);
+      });
+    }
   }, []);
 
   const { data, isLoading, isError, refetch } = useQuery({
@@ -139,7 +182,12 @@ export default function DownloadPage() {
   });
 
   const platform = PLATFORMS[selected];
-  const pkg = data?.packages?.[selected] ?? null;
+  // On a Mac the download depends on which kind it is, so nothing is
+  // offered until that is answered.
+  const needsMacKind = selected === "macos" && !macKind;
+  const pkgKey: PackageKey = selected === "macos" ? MAC_KINDS[macKind ?? "apple"].pkg : selected;
+  const pkg = needsMacKind ? null : data?.packages?.[pkgKey] ?? null;
+  const downloadLabel = selected === "macos" && macKind ? `Mac (${MAC_KINDS[macKind].label})` : platform.label;
 
   const devices: any[] = useMemo(() => {
     const all: any[] = Array.isArray(devicesData?.data) ? devicesData.data : [];
@@ -203,6 +251,10 @@ export default function DownloadPage() {
         </div>
       ) : (
         <>
+          {selected === "macos" && (
+            <MacKindPicker value={macKind} detected={macDetected} onChange={setMacKind} />
+          )}
+
           {/* Download */}
           <section className="rounded-xl border border-border bg-card p-6">
             <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
@@ -211,7 +263,7 @@ export default function DownloadPage() {
                   <platform.icon className="h-7 w-7" />
                 </div>
                 <div className="min-w-0">
-                  <h2 className="text-lg font-semibold text-foreground">Aavishield for {platform.label}</h2>
+                  <h2 className="text-lg font-semibold text-foreground">Aavishield for {downloadLabel}</h2>
                   <p className="text-sm text-muted-foreground">{platform.supports}</p>
                   {pkg && (
                     <p className="mt-0.5 text-xs text-subtle">
@@ -228,17 +280,22 @@ export default function DownloadPage() {
                   onClick={() => setStartedAt(Date.now())}
                   className="inline-flex items-center justify-center gap-2 rounded-lg bg-primary px-6 py-3 font-mono text-[12px] font-medium uppercase tracking-[0.06em] text-primary-foreground transition-colors hover:bg-brand-600"
                 >
-                  <Download className="h-5 w-5" /> Download for {platform.label}
+                  <Download className="h-5 w-5" /> Download for {downloadLabel}
                 </a>
               ) : null}
             </div>
 
             {pkg ? (
               <Checksum sha256={pkg.sha256} />
+            ) : needsMacKind ? (
+              <div className="mt-5 flex items-start gap-3 rounded-lg bg-muted p-4 text-sm text-body">
+                <Apple className="mt-0.5 h-4 w-4 flex-shrink-0 text-subtle" />
+                Choose which kind of Mac you have above, and the right installer appears here.
+              </div>
             ) : (
               <div className="mt-5 flex items-start gap-3 rounded-lg bg-muted p-4 text-sm text-body">
                 <AlertTriangle className="mt-0.5 h-4 w-4 flex-shrink-0 text-warning" />
-                The {platform.label} installer isn&apos;t available right now. Please check back later or ask your IT administrator.
+                The installer for {downloadLabel} isn&apos;t available right now. Please check back later or ask your IT administrator.
               </div>
             )}
           </section>
@@ -349,5 +406,60 @@ function Checksum({ sha256 }: { sha256: string }) {
         </div>
       )}
     </div>
+  );
+}
+
+
+function MacKindPicker({ value, detected, onChange }: {
+  value: MacKind | null;
+  detected: MacKind | null;
+  onChange: (kind: MacKind) => void;
+}) {
+  return (
+    <section className="rounded-xl border border-border bg-card p-6">
+      <h2 className="text-base font-semibold text-foreground">Which Mac do you have?</h2>
+      <p className="mt-1 text-sm text-muted-foreground">
+        Apple silicon and Intel Macs need different installers. The wrong one won&apos;t install.
+      </p>
+      <div role="radiogroup" aria-label="Which Mac do you have?" className="mt-4 grid gap-2 sm:grid-cols-2">
+        {(Object.keys(MAC_KINDS) as MacKind[]).map((kind) => {
+          const k = MAC_KINDS[kind];
+          const active = value === kind;
+          return (
+            <button
+              key={kind}
+              type="button"
+              role="radio"
+              aria-checked={active}
+              onClick={() => onChange(kind)}
+              className={cn(
+                "flex items-start gap-3 rounded-lg border px-4 py-3 text-left transition-colors",
+                active ? "border-brand-500 bg-brand-500/10 ring-1 ring-brand-500/30" : "border-border hover:bg-muted",
+              )}
+            >
+              <span className={cn(
+                "mt-0.5 flex h-4 w-4 flex-shrink-0 items-center justify-center rounded-full border",
+                active ? "border-brand-500 bg-brand-500" : "border-border",
+              )}>
+                {active && <span className="h-1.5 w-1.5 rounded-full bg-white" />}
+              </span>
+              <span className="min-w-0">
+                <span className="flex items-center gap-2 text-sm font-medium text-foreground">
+                  {k.label}
+                  {detected === kind && (
+                    <span className="rounded-[4px] bg-muted px-1.5 py-0.5 text-[10px] font-semibold text-muted-foreground">Detected</span>
+                  )}
+                </span>
+                <span className="block text-xs text-muted-foreground">{k.hint}</span>
+              </span>
+            </button>
+          );
+        })}
+      </div>
+      <p className="mt-3 text-xs text-subtle">
+        Not sure? Open the Apple menu and choose About This Mac. It says &ldquo;Chip: Apple M&hellip;&rdquo; on Apple silicon,
+        or &ldquo;Processor: &hellip; Intel&rdquo; on an Intel Mac.
+      </p>
+    </section>
   );
 }

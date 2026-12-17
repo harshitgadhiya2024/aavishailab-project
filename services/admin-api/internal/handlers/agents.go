@@ -370,14 +370,17 @@ func (h *AgentHandler) Heartbeat(c *gin.Context) {
 	}
 
 	var req struct {
-		Status     string                 `json:"status"`
-		IPAddress  string                 `json:"ip_address"`
-		MACAddress string                 `json:"mac_address"`
-		ProxyPort  int                    `json:"proxy_port"`
-		OSType     string                 `json:"os_type"`
-		OSVersion  string                 `json:"os_version"`
-		AgentVer   string                 `json:"agent_version"`
-		Posture    *postureclient.Signals `json:"posture"`
+		Status     string `json:"status"`
+		IPAddress  string `json:"ip_address"`
+		MACAddress string `json:"mac_address"`
+		ProxyPort  int    `json:"proxy_port"`
+		OSType     string `json:"os_type"`
+		OSVersion  string `json:"os_version"`
+		AgentVer   string `json:"agent_version"`
+		// The agent build's CPU architecture ("aarch64" / "x86_64"): Intel
+		// and Apple Silicon Macs are on separate release lines.
+		Arch    string                 `json:"arch"`
+		Posture *postureclient.Signals `json:"posture"`
 		// Which OS permissions the agent holds. A pointer so a missing key
 		// (an older agent that never sends it) is distinguishable from one
 		// that sends everything false — the former must not overwrite a
@@ -424,6 +427,9 @@ func (h *AgentHandler) Heartbeat(c *gin.Context) {
 	// must never fail because the enrichment service is briefly unavailable).
 	var postureResult *postureclient.PostureResult
 	meta := map[string]any{}
+	if req.Arch != "" {
+		meta["agent_arch"] = req.Arch
+	}
 
 	// Per-device capability state, so the dashboard can show which employee's
 	// machine has a feature stuck on a missing OS permission. Only recorded
@@ -1599,7 +1605,7 @@ func (h *AgentHandler) GetDevice(c *gin.Context) {
 		"device":           device,
 		"recent_events":    recentEvents,
 		"events_available": eventsAvailable,
-		"enforcement":   deviceEnforcement(h.db, org, &device.ID, teamIDForDevice(h.db, &device), time.Now()),
+		"enforcement":      deviceEnforcement(h.db, org, &device.ID, teamIDForDevice(h.db, &device), time.Now()),
 	})
 }
 

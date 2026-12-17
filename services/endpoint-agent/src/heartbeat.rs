@@ -23,6 +23,10 @@ struct HeartbeatRequest {
     os_type: &'static str,
     os_version: String,
     agent_version: &'static str,
+    /// This build's CPU architecture ("aarch64" / "x86_64"). Intel and
+    /// Apple Silicon Macs are separate builds on separate release lines,
+    /// so the server needs it to tell which one a Mac is due.
+    arch: &'static str,
     posture: crate::posture::Signals,
     /// Which OS permissions the agent actually holds right now, so the
     /// company can see per device which features are live and which are
@@ -94,6 +98,7 @@ pub async fn send(deps: &Deps) {
         os_type: os_type_str(),
         os_version: posture.os_version.clone(),
         agent_version: crate::config::AGENT_VERSION,
+        arch: std::env::consts::ARCH,
         posture,
         capabilities: Capabilities::collect(),
     };

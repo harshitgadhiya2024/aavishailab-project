@@ -39,6 +39,10 @@ var packageFilenamePatterns = []struct {
 	// Releases up to 2.9.5 were named aavishield-agent-rust-<version>; that
 	// "rust-" is accepted so they still parse (and roll back to), and is
 	// never part of the version (it used to show up as "vrust-2.9.5").
+	// Intel Mac packages carry an -intel suffix; matched first, since the
+	// Apple Silicon pattern below would otherwise read "-intel" as part of
+	// the version.
+	{macosIntel, regexp.MustCompile(`^aavishield-agent-(.+)-intel\.pkg$`)},
 	{"macos", regexp.MustCompile(`^aavishield-agent-(?:rust-)?(.+)\.pkg$`)},
 	{"windows", regexp.MustCompile(`^aavishield-agent-(?:rust-)?(.+)\.msi$`)},
 	{"linux", regexp.MustCompile(`^aavishield-agent-(?:rust-)?(.+)-(?:amd64|arm64)\.deb$`)},
@@ -127,11 +131,12 @@ func (h *AgentPackageAdminHandler) Manifest(c *gin.Context) {
 		type deviceVersion struct {
 			OSType       string
 			AgentVersion string
+			Arch         string
 		}
 		var devs []deviceVersion
-		h.db.Table("devices").Select("os_type, agent_version").Scan(&devs)
+		h.db.Table("devices").Select("os_type, agent_version, metadata->>'agent_arch' AS arch").Scan(&devs)
 		for _, d := range devs {
-			if v := manifest.versionFor(platformForOS(d.OSType)); v != "" && d.AgentVersion == v {
+			if v := manifest.versionFor(releasePlatform(d.OSType, d.Arch)); v != "" && d.AgentVersion == v {
 				upToDate++
 			}
 		}
@@ -219,7 +224,7 @@ func (h *AgentPackageAdminHandler) History(c *gin.Context) {
 func (h *AgentPackageAdminHandler) Upload(c *gin.Context) {
 	platform := c.PostForm("platform")
 	if !validPlatforms[platform] {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "platform must be macos, windows, or linux"})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "platform must be macos, macos-intel, windows, or linux"})
 		return
 	}
 	version := c.PostForm("version")
