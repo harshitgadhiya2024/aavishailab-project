@@ -444,14 +444,12 @@ fn stop_application(pid: i32, exe_path: &str) -> Stopped {
     let processes = list_processes();
     let family = app_family(pid, exe_path, &processes);
 
-    let mut terminated = terminate(pid);
+    let terminated = terminate(pid);
     // Windows: an application started "as administrator", or one running
     // as a service (AnyDesk installs itself as one), can't be killed by the
     // agent, which runs as the signed-in person. The SYSTEM service can.
     #[cfg(target_os = "windows")]
-    if !terminated && is_alive(pid) {
-        terminated = ask_service_to_stop(pid);
-    }
+    let terminated = terminated || (is_alive(pid) && ask_service_to_stop(pid));
     let mut stopped_main = terminated && is_primary_executable(exe_path);
     let mut related = Vec::new();
     for member in family.into_iter().filter(|p| *p != pid) {

@@ -438,7 +438,7 @@ struct ElevatedStopper {
 
 impl ElevatedStopper {
     async fn tick(&mut self) {
-        if self.profiles_read.map_or(true, |t| t.elapsed() > Duration::from_secs(15)) {
+        if self.profiles_read.is_none_or(|t| t.elapsed() > Duration::from_secs(15)) {
             self.profiles = enrolled_profiles();
             self.profiles_read = Some(Instant::now());
         }
