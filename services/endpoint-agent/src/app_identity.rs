@@ -5,7 +5,11 @@
 //! `/tmp/x`, got past that. Two things survive a rename:
 //!
 //! - **Windows:** the name a program gives itself in its version resource
-//!   (OriginalFilename / InternalName), read from the file itself.
+//!   (OriginalFilename / InternalName / ProductName), read from the file
+//!   itself. ProductName matters: AnyDesk ships with the other two empty. It
+//!   counts only when it is exactly the app's catalog name or one of its
+//!   process names, so "Microsoft® Windows® Operating System" and the like
+//!   never match anything.
 //! - **Every platform:** the file's contents. The SHA-256 of a blocked
 //!   application's executable is learned when it is first stopped by name,
 //!   and on Linux and macOS also read from where the app is installed. A
@@ -78,10 +82,14 @@ fn by_embedded_name(matchers: &[Matcher], exe_path: &str) -> Option<Matcher> {
     if names.is_empty() {
         return None;
     }
-    matchers
-        .iter()
-        .find(|m| m.process_names.iter().any(|p| names.iter().any(|n| same_program(n, p))))
-        .cloned()
+    matchers.iter().find(|m| names_match(m, &names)).cloned()
+}
+
+/// Whether any name a file gives itself is this app's catalog name or one of
+/// its process names.
+#[cfg_attr(not(target_os = "windows"), allow(dead_code))]
+fn names_match(m: &Matcher, names: &[String]) -> bool {
+    names.iter().any(|n| same_program(n, &m.name) || m.process_names.iter().any(|p| same_program(n, p)))
 }
 
 #[cfg(not(target_os = "windows"))]
@@ -477,6 +485,18 @@ mod tests {
         assert!(same_program("AnyDesk", "anydesk.exe"));
         assert!(!same_program("ping.exe", "anydesk.exe"));
         assert!(!same_program("", ""));
+    }
+
+    #[test]
+    fn test_product_name_identifies_an_app_without_an_original_filename() {
+        // AnyDesk.exe: OriginalFilename and InternalName empty, ProductName "AnyDesk".
+        let anydesk = matcher("app-anydesk", &["anydesk.exe", "AnyDesk"]);
+        assert!(names_match(&anydesk, &["anydesk".to_string()]));
+        let mut by_display_name = matcher("app-x", &["x.exe"]);
+        by_display_name.name = "Hola VPN".into();
+        assert!(names_match(&by_display_name, &["hola vpn".to_string()]));
+        assert!(!names_match(&anydesk, &["microsoft® windows® operating system".to_string()]));
+        assert!(!names_match(&anydesk, &["anydesk helper".to_string()]), "only an exact name counts");
     }
 
     #[test]

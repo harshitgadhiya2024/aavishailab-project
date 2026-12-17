@@ -534,6 +534,15 @@ Items a, b, c and f are Linux-only; d also affects Windows.
   macOS, where renaming an app means re-signing it (which changes the file);
   on Windows check nothing regressed: item k still passes, and an unrelated
   program (e.g. a copy of `notepad.exe`) is never closed.
+- [ ] **p. A renamed app whose file carries only a product name is caught.**
+  Some vendors (AnyDesk) leave the original-filename and internal-name
+  fields empty. Copy a never-run `AnyDesk.exe` to `notes.exe` and start it.
+  **Expected:** it closes; the agent log names the app.
+- [ ] **q. A renamed blocked app started as administrator is stopped by the
+  service.** Start the renamed copy from item p with "Run as administrator".
+  **Expected:** it closes; the service log says "stopped a blocked
+  application ... stopped=true". A copy of `notepad.exe` run the same way
+  stays open.
 
 ### Earlier fixes (2026-09-29 → 09-30)
 - [ ] Run the full Windows checklist in [platform-verification.md](platform-verification.md#windows--not-yet-tested):
