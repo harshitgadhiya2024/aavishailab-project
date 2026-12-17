@@ -300,7 +300,8 @@ pub fn version_names(path: &str) -> Vec<String> {
 
     let mut names = Vec::new();
     for (lang, cp) in langs {
-        for field in ["OriginalFilename", "InternalName"] {
+        // ProductName too: some vendors (AnyDesk) leave the other two empty.
+        for field in ["OriginalFilename", "InternalName", "ProductName"] {
             let key = wide(&format!(r"\StringFileInfo\{lang:04x}{cp:04x}\{field}"));
             let mut ptr: *mut core::ffi::c_void = std::ptr::null_mut();
             let mut len = 0u32;

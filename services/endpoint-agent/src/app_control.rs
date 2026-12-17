@@ -512,9 +512,13 @@ pub fn parse_rules(body: &[u8]) -> Option<Vec<Matcher>> {
 }
 
 /// Whether a running executable is one the organisation blocks (not merely
-/// alerts on).
+/// alerts on) — by its name and path, or, for a renamed copy, by what the
+/// file says it is (see app_identity). Either way only an app on the block
+/// list can come out true, so a stop request can never make the service kill
+/// anything else.
 pub fn is_blocked(matchers: &[Matcher], exe_path: &str) -> bool {
     matchers.iter().any(|m| m.blocks() && matches(m, exe_path))
+        || crate::app_identity::identify(matchers, exe_path).is_some_and(|m| m.blocks())
 }
 
 /// What `stop_application` did.
