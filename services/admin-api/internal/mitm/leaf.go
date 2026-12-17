@@ -30,6 +30,16 @@ import (
 // key itself never leaves admin-api; that's the key whose compromise would
 // actually matter, and it's unaffected by this trade-off.
 func IssueLeafCert(ca *CA, hostname string) (certPEM, keyPEM []byte, err error) {
+	return IssueLeafCertWithCRL(ca, hostname, "")
+}
+
+// IssueLeafCertWithCRL is IssueLeafCert with a CRL distribution point. Windows'
+// own TLS (schannel: curl.exe, git, PowerShell modules) checks a leaf's
+// revocation, and a leaf that names no CRL at all fails that check outright
+// (CRYPT_E_NO_REVOCATION_CHECK) — every such tool failed through the gateway
+// unless told to skip the check. With a CRL to fetch (see RevocationList),
+// the check passes.
+func IssueLeafCertWithCRL(ca *CA, hostname, crlURL string) (certPEM, keyPEM []byte, err error) {
 	// "www.example.com." (a fully qualified name with the root dot) is the
 	// same site, but a certificate naming it with the dot is refused by
 	// Windows' TLS (schannel: "the target principal name is incorrect").
@@ -60,6 +70,9 @@ func IssueLeafCert(ca *CA, hostname string) (certPEM, keyPEM []byte, err error) 
 		KeyUsage:     x509.KeyUsageDigitalSignature | x509.KeyUsageKeyEncipherment,
 		ExtKeyUsage:  []x509.ExtKeyUsage{x509.ExtKeyUsageServerAuth},
 		DNSNames:     []string{hostname},
+	}
+	if crlURL != "" {
+		template.CRLDistributionPoints = []string{crlURL}
 	}
 	if ip := net.ParseIP(hostname); ip != nil {
 		template.DNSNames = nil
