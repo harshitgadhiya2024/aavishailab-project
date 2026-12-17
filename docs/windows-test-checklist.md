@@ -496,6 +496,16 @@ Items a, b, c and f are Linux-only; d also affects Windows.
   hidden: about a quarter of a CPU core all day. **Expected:** in Task
   Manager the agent sits near 0–4% with the window hidden; the tray's
   "Open" still brings it back at once.
+- [ ] **h. A blocked app started "as administrator" is stopped too.** The
+  agent runs as the signed-in person and could not kill an elevated
+  process, or AnyDesk running as a service: it was only reported as
+  "detected". The agent now asks the SYSTEM service, which checks the
+  request against the block list it fetches from the server itself.
+  **Expected:** right-click a blocked app (AnyDesk, Tor) → Run as
+  administrator: it closes within about 4 seconds and the dashboard shows
+  it blocked. Writing some other PID (Notepad, winlogon) into
+  `%USERPROFILE%\.aavishield\stop-requests` stops nothing; the service log
+  says "refused a request".
 
 ### Earlier fixes (2026-09-29 → 09-30)
 - [ ] Run the full Windows checklist in [platform-verification.md](platform-verification.md#windows--not-yet-tested):

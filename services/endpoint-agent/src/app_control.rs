@@ -444,7 +444,14 @@ fn stop_application(pid: i32, exe_path: &str) -> Stopped {
     let processes = list_processes();
     let family = app_family(pid, exe_path, &processes);
 
-    let terminated = terminate(pid);
+    let mut terminated = terminate(pid);
+    // Windows: an application started "as administrator", or one running
+    // as a service (AnyDesk installs itself as one), can't be killed by the
+    // agent, which runs as the signed-in person. The SYSTEM service can.
+    #[cfg(target_os = "windows")]
+    if !terminated && is_alive(pid) {
+        terminated = ask_service_to_stop(pid);
+    }
     let mut stopped_main = terminated && is_primary_executable(exe_path);
     let mut related = Vec::new();
     for member in family.into_iter().filter(|p| *p != pid) {
@@ -456,6 +463,53 @@ fn stop_application(pid: i32, exe_path: &str) -> Stopped {
         }
     }
     Stopped { terminated, related, stopped_main }
+}
+
+/// Where the agent asks the Windows service to stop a blocked application
+/// it could not stop itself. The service checks every request against the
+/// organisation's block list, fetched by itself from the server, so this file
+/// can never be used to make SYSTEM kill anything that isn't blocked anyway.
+pub const STOP_REQUESTS_FILE: &str = "stop-requests";
+
+/// How long the agent waits for the service to stop an application.
+#[cfg(target_os = "windows")]
+const SERVICE_STOP_WAIT: Duration = Duration::from_secs(4);
+
+/// Asks the SYSTEM service to stop `pid`, then waits for it to go. Whether it
+/// went.
+#[cfg(target_os = "windows")]
+fn ask_service_to_stop(pid: i32) -> bool {
+    use std::io::Write;
+    let path = crate::config::state_dir().join(STOP_REQUESTS_FILE);
+    let written = std::fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(&path)
+        .and_then(|mut f| writeln!(f, "{pid}"));
+    if let Err(e) = written {
+        tracing::warn!(error = %e, pid, "could not ask the service to stop an application this user can't stop");
+        return false;
+    }
+    let deadline = Instant::now() + SERVICE_STOP_WAIT;
+    while Instant::now() < deadline {
+        std::thread::sleep(Duration::from_millis(100));
+        if !is_alive(pid) {
+            return true;
+        }
+    }
+    false
+}
+
+/// The organisation's application rules, as the server sends them to an
+/// agent. For the Windows service, which reads the same endpoint.
+pub fn parse_rules(body: &[u8]) -> Option<Vec<Matcher>> {
+    serde_json::from_slice::<AppControlResponse>(body).ok().map(|r| r.applications)
+}
+
+/// Whether a running executable is one the organisation blocks (not merely
+/// alerts on).
+pub fn is_blocked(matchers: &[Matcher], exe_path: &str) -> bool {
+    matchers.iter().any(|m| m.blocks() && matches(m, exe_path))
 }
 
 /// What `stop_application` did.
