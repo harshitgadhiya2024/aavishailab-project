@@ -157,8 +157,22 @@ impl eframe::App for ConnectorApp {
         // second kept a quarter of a core busy all day. A hidden window only
         // needs the tray's status line kept current; a request to show it
         // wakes the loop at once (ShowSignal::request).
+        //
+        // Visible, a frame cost about a quarter of a core there too. So the
+        // window is redrawn when something changes — every write to
+        // ui_state asks for a frame — and otherwise only twice a minute, for
+        // the connected-for time. Linux keeps the short timer: GTK's tray
+        // only delivers clicks while this loop pumps its events.
+        self.ui_state.attach(ctx.clone());
         let hidden = self.running_in_background.load(Ordering::SeqCst);
-        ctx.request_repaint_after(std::time::Duration::from_millis(if hidden { 5000 } else { 500 }));
+        let idle_ms = if cfg!(target_os = "linux") {
+            if hidden { 5000 } else { 500 }
+        } else {
+            30_000
+        };
+        // Waiting on the uninstall answer, which arrives on a channel.
+        let idle_ms = if self.uninstall.pending.is_some() { 200 } else { idle_ms };
+        ctx.request_repaint_after(std::time::Duration::from_millis(idle_ms));
 
         // Hiding, not exiting: the agent thread runs independently of this
         // window's lifetime (see background.rs) — the only thing "closing"
@@ -467,26 +481,23 @@ impl ConnectorApp {
     }
 
     fn render_disconnect_confirm(&mut self, ui: &mut egui::Ui, ctx: &egui::Context) {
-        egui::Window::new("Disconnect this device?")
-            .collapsible(false)
-            .resizable(false)
-            .anchor(egui::Align2::CENTER_CENTER, egui::vec2(0.0, 0.0))
-            .show(ctx, |ui| {
-                ui.set_width(300.0);
-                ui.label("Protection stops and your company is notified.");
-                ui.add_space(10.0);
-                ui.horizontal(|ui| {
-                    if ui.button("Cancel").clicked() {
-                        self.confirm_disconnect = false;
-                    }
-                    let btn = egui::Button::new(egui::RichText::new("Disconnect").color(egui::Color32::WHITE)).fill(DANGER);
-                    if ui.add(btn).clicked() {
-                        self.send(Command::Disconnect);
-                        self.confirm_disconnect = false;
-                    }
-                });
+        let _ = ui; // drawn via ctx directly, above everything else
+        dim_behind_dialog(ctx);
+        dialog_window("disconnect-confirm").show(ctx, |ui| {
+            dialog_style(ui);
+            dialog_heading(ui, "Disconnect this device?");
+            ui.label(egui::RichText::new("Protection stops and your company is notified.").size(12.5).color(BODY_FG));
+            ui.add_space(18.0);
+            ui.horizontal(|ui| {
+                if ui.add(secondary_button("Cancel")).clicked() {
+                    self.confirm_disconnect = false;
+                }
+                if ui.add(danger_button("Disconnect")).clicked() {
+                    self.send(Command::Disconnect);
+                    self.confirm_disconnect = false;
+                }
             });
-        let _ = ui; // the confirm dialog is drawn via ctx directly, above
+        });
     }
 
     /// Company administrator credentials, verified server-side before
@@ -496,45 +507,64 @@ impl ConnectorApp {
     /// company (enforced by `AuthorizeUninstall` on the server, not by
     /// anything client-side).
     fn render_uninstall_dialog(&mut self, ui: &mut egui::Ui, ctx: &egui::Context) {
-        let _ = ui; // drawn via ctx directly below, same as render_disconnect_confirm
+        let _ = ui; // drawn via ctx directly, same as render_disconnect_confirm
         let pending = self.uninstall.pending.is_some();
-        egui::Window::new("Remove the connector")
-            .collapsible(false)
-            .resizable(false)
-            .anchor(egui::Align2::CENTER_CENTER, egui::vec2(0.0, 0.0))
-            .show(ctx, |ui| {
-                ui.set_width(300.0);
-                ui.label(egui::RichText::new("Requires a company administrator's credentials.").size(12.0).color(SUBTLE_FG));
-                ui.add_space(8.0);
+        dim_behind_dialog(ctx);
+        dialog_window("uninstall").show(ctx, |ui| {
+            dialog_style(ui);
+            dialog_heading(ui, "Remove the connector");
+            ui.label(
+                egui::RichText::new("Only a company administrator can remove Aavishield from this device.")
+                    .size(12.5)
+                    .color(SUBTLE_FG.gamma_multiply(1.6)),
+            );
+            ui.add_space(16.0);
 
-                ui.add_enabled_ui(!pending, |ui| {
-                    ui.label("Administrator email");
-                    ui.add_sized([280.0, 24.0], egui::TextEdit::singleline(&mut self.uninstall.email));
-                    ui.add_space(6.0);
-                    ui.label("Password");
-                    ui.add_sized([280.0, 24.0], egui::TextEdit::singleline(&mut self.uninstall.password).password(true));
-                });
-
-                if let Some(err) = &self.uninstall.error {
-                    ui.add_space(8.0);
-                    ui.label(egui::RichText::new(err).size(12.0).color(DANGER));
-                }
-
+            ui.add_enabled_ui(!pending, |ui| {
+                field_label(ui, "Administrator email");
+                ui.add_sized(
+                    [ui.available_width(), 32.0],
+                    egui::TextEdit::singleline(&mut self.uninstall.email).hint_text("admin@company.com").margin(egui::Margin::symmetric(10, 7)),
+                );
                 ui.add_space(10.0);
-                ui.horizontal(|ui| {
-                    if ui.add_enabled(!pending, egui::Button::new("Cancel")).clicked() {
-                        self.uninstall.showing = false;
-                        self.uninstall.password.clear();
-                        self.uninstall.error = None;
-                    }
-                    let label = if pending { "Removing…" } else { "Remove" };
-                    let ready = !pending && !self.uninstall.email.trim().is_empty() && !self.uninstall.password.is_empty();
-                    let btn = egui::Button::new(egui::RichText::new(label).color(egui::Color32::WHITE)).fill(DANGER);
-                    if ui.add_enabled(ready, btn).clicked() {
-                        self.send_uninstall();
-                    }
-                });
+                field_label(ui, "Password");
+                let resp = ui.add_sized(
+                    [ui.available_width(), 32.0],
+                    egui::TextEdit::singleline(&mut self.uninstall.password).password(true).margin(egui::Margin::symmetric(10, 7)),
+                );
+                let ready = !self.uninstall.email.trim().is_empty() && !self.uninstall.password.is_empty();
+                if ready && resp.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter)) {
+                    self.send_uninstall();
+                }
             });
+
+            if let Some(err) = &self.uninstall.error {
+                ui.add_space(12.0);
+                egui::Frame::new()
+                    .fill(DANGER.gamma_multiply(0.12))
+                    .stroke(egui::Stroke::new(1.0, DANGER.gamma_multiply(0.4)))
+                    .corner_radius(8)
+                    .inner_margin(egui::Margin::symmetric(10, 8))
+                    .show(ui, |ui| {
+                        ui.set_width(ui.available_width());
+                        ui.label(egui::RichText::new(err).size(12.0).color(DANGER));
+                    });
+            }
+
+            ui.add_space(18.0);
+            ui.horizontal(|ui| {
+                if ui.add_enabled(!pending, secondary_button("Cancel")).clicked() {
+                    self.uninstall.showing = false;
+                    self.uninstall.password.clear();
+                    self.uninstall.error = None;
+                }
+                let label = if pending { "Removing…" } else { "Remove" };
+                let ready = !pending && !self.uninstall.email.trim().is_empty() && !self.uninstall.password.is_empty();
+                if ui.add_enabled(ready, danger_button(label)).clicked() {
+                    self.send_uninstall();
+                }
+            });
+        });
     }
 
     /// Builds the response channel `Command::Uninstall` carries, sends the
@@ -576,4 +606,78 @@ pub fn tray_status_text(state: ConnState) -> &'static str {
         ConnState::Revoked => "Not protected — reconnect needed",
         ConnState::Disconnected => "Not connected",
     }
+}
+
+// ─── Dialogs ─────────────────────────────────────────────────────────────────
+//
+// Drawn in the window's own dark palette whatever the system theme is:
+// egui follows the OS, and a light dialog over this dark window looked like
+// a different app.
+
+/// Fits the 340 px window with room to spare.
+const DIALOG_WIDTH: f32 = 256.0;
+
+fn dialog_window(id: &str) -> egui::Window<'static> {
+    egui::Window::new(id.to_string())
+        .title_bar(false)
+        .collapsible(false)
+        .resizable(false)
+        .anchor(egui::Align2::CENTER_CENTER, egui::vec2(0.0, 0.0))
+        // Above the dimming layer, which is in Middle.
+        .order(egui::Order::Foreground)
+        .frame(
+            egui::Frame::new()
+                .fill(CARD_BG)
+                .stroke(egui::Stroke::new(1.0, egui::Color32::from_gray(0x2E)))
+                .corner_radius(14)
+                .inner_margin(egui::Margin::same(20))
+                .shadow(egui::Shadow { offset: [0, 8], blur: 28, spread: 0, color: egui::Color32::from_black_alpha(140) }),
+        )
+}
+
+/// Darkens the window behind a dialog, so it reads as on top.
+fn dim_behind_dialog(ctx: &egui::Context) {
+    let painter = ctx.layer_painter(egui::LayerId::new(egui::Order::Middle, egui::Id::new("dialog-dim")));
+    painter.rect_filled(ctx.content_rect(), 0.0, egui::Color32::from_black_alpha(150));
+}
+
+/// The dark palette for everything inside a dialog.
+fn dialog_style(ui: &mut egui::Ui) {
+    ui.set_width(DIALOG_WIDTH);
+    let v = ui.visuals_mut();
+    *v = egui::Visuals::dark();
+    v.extreme_bg_color = egui::Color32::from_gray(0x0B); // text field background
+    v.selection.bg_fill = BRAND.gamma_multiply(0.45);
+    v.selection.stroke = egui::Stroke::new(1.0, BRAND);
+    v.text_cursor.stroke = egui::Stroke::new(1.5, BRAND);
+    v.widgets.inactive.bg_stroke = egui::Stroke::new(1.0, egui::Color32::from_gray(0x33));
+    v.widgets.hovered.bg_stroke = egui::Stroke::new(1.0, egui::Color32::from_gray(0x55));
+    v.widgets.active.bg_stroke = egui::Stroke::new(1.0, BRAND);
+    for w in [&mut v.widgets.inactive, &mut v.widgets.hovered, &mut v.widgets.active, &mut v.widgets.noninteractive] {
+        w.corner_radius = egui::CornerRadius::same(8);
+    }
+    ui.spacing_mut().button_padding = egui::vec2(16.0, 8.0);
+}
+
+fn dialog_heading(ui: &mut egui::Ui, text: &str) {
+    ui.label(egui::RichText::new(text).size(17.0).strong().color(egui::Color32::WHITE));
+    ui.add_space(6.0);
+}
+
+fn field_label(ui: &mut egui::Ui, text: &str) {
+    ui.label(egui::RichText::new(text).size(11.5).color(BODY_FG));
+    ui.add_space(4.0);
+}
+
+fn secondary_button(text: &str) -> egui::Button<'static> {
+    egui::Button::new(egui::RichText::new(text.to_string()).size(13.0).color(BODY_FG))
+        .fill(egui::Color32::from_gray(0x24))
+        .stroke(egui::Stroke::new(1.0, egui::Color32::from_gray(0x33)))
+        .min_size(egui::vec2((DIALOG_WIDTH - 8.0) / 2.0, 34.0))
+}
+
+fn danger_button(text: &str) -> egui::Button<'static> {
+    egui::Button::new(egui::RichText::new(text.to_string()).size(13.0).strong().color(egui::Color32::WHITE))
+        .fill(egui::Color32::from_rgb(0xDC, 0x26, 0x26))
+        .min_size(egui::vec2((DIALOG_WIDTH - 8.0) / 2.0, 34.0))
 }

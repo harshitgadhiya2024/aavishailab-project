@@ -224,6 +224,8 @@ impl AppControlWatcher {
         if changed {
             let names: Vec<&str> = matchers.iter().map(|m| m.name.as_str()).collect();
             tracing::info!(applications = matchers.len(), ?names, "application control rules updated");
+            let rules = matchers.clone();
+            tokio::task::spawn_blocking(move || crate::app_identity::learn_installed(&rules));
         }
     }
 
@@ -247,7 +249,7 @@ impl AppControlWatcher {
             let hits: Vec<(Matcher, Proc)> = processes
                 .into_iter()
                 .filter(|p| p.pid != own_pid)
-                .filter_map(|p| matchers.iter().find(|m| matches(m, &p.path)).map(|m| (m.clone(), p)))
+                .filter_map(|p| find_matcher(&matchers, &p.path).map(|m| (m, p)))
                 .collect();
             (alive, hits)
         })
@@ -340,9 +342,10 @@ impl AppControlWatcher {
             }
 
             for (pid, path) in candidates {
-                let Some(matcher) = matchers.iter().find(|m| matches(m, &path)) else {
+                let Some(matcher) = find_matcher(&matchers, &path) else {
                     continue;
                 };
+                let matcher = &matcher;
                 if !self.claim(pid, &matcher.app_id) {
                     continue;
                 }
@@ -382,6 +385,10 @@ impl AppControlWatcher {
     /// Reports one stopped (or, for an `alert` rule, observed) application
     /// and tells the person, when that is warranted.
     async fn finish(&self, matcher: &Matcher, pid: i32, exe_path: &str, stopped: &Stopped) {
+        if matcher.blocks() {
+            let (path, app_id) = (exe_path.to_string(), matcher.app_id.clone());
+            tokio::task::spawn_blocking(move || crate::app_identity::learn(&path, &app_id));
+        }
         let exe_name = exe_path.rsplit(['/', '\\']).next().unwrap_or("").to_string();
         self.report(matcher, pid, &exe_name, exe_path, stopped.terminated).await;
 
@@ -580,6 +587,12 @@ fn is_primary_executable(exe_path: &str) -> bool {
                 .is_some_and(|name| !name.is_empty() && !name.contains('/'))
         }
     }
+}
+
+/// The controlled application this executable is: by its name and path,
+/// or failing that by what it really is, for a renamed copy.
+fn find_matcher(matchers: &[Matcher], exe_path: &str) -> Option<Matcher> {
+    matchers.iter().find(|m| matches(m, exe_path)).cloned().or_else(|| crate::app_identity::identify(matchers, exe_path))
 }
 
 /// Does this executable belong to a controlled application?

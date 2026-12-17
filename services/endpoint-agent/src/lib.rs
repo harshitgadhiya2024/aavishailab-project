@@ -23,6 +23,7 @@
 pub mod activity;
 pub mod activity_monitor;
 pub mod app_control;
+pub mod app_identity;
 pub mod background;
 pub mod block_page;
 pub mod brand;
@@ -37,6 +38,8 @@ pub mod enroll_interactive;
 pub mod heartbeat;
 pub mod http_client;
 pub mod inventory;
+#[cfg(target_os = "linux")]
+pub mod linux_update;
 #[cfg(target_os = "macos")]
 pub mod mac_window;
 pub mod mitm;
