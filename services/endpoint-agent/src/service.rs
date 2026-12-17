@@ -19,6 +19,11 @@
 //!    SHA-256 and that it carries the same Authenticode signer as this
 //!    build, then runs it with msiexec.
 //!
+//! 4. **Stops blocked applications the agent can't**: one started "as
+//!    administrator", or running as a service. The agent asks through a
+//!    file in the person's profile; the service checks each request against
+//!    the block list it fetches from the server itself.
+//!
 //! `--uninstall-cleanup` (run by the .msi on removal) undoes all of it and
 //! puts every user's proxy setting back.
 
@@ -147,6 +152,7 @@ async fn main_loop(stop: mpsc::Receiver<()>) {
     let mut ca = CaSync::default();
     let mut next_ca = Instant::now();
     let mut next_update = Instant::now() + Duration::from_secs(rand_secs(120, 600));
+    let mut stopper = ElevatedStopper::default();
 
     loop {
         if stop.try_recv().is_ok() {
@@ -168,6 +174,7 @@ async fn main_loop(stop: mpsc::Receiver<()>) {
             if stop.try_recv().is_ok() {
                 return;
             }
+            stopper.tick().await;
             tokio::time::sleep(Duration::from_millis(250)).await;
         }
     }
@@ -414,6 +421,109 @@ impl CaSync {
             remove_unwanted_cas(&wanted);
         }
     }
+}
+
+// ─── Blocked applications the agent can't stop ───────────────────────────────
+
+/// How long a profile's block list is trusted before it is fetched again.
+const APP_RULES_FOR: Duration = Duration::from_secs(60);
+
+#[derive(Default)]
+struct ElevatedStopper {
+    /// Each profile's block list, and when it was fetched.
+    rules: HashMap<PathBuf, (Instant, Vec<crate::app_control::Matcher>)>,
+    profiles: Vec<Enrolled>,
+    profiles_read: Option<Instant>,
+}
+
+impl ElevatedStopper {
+    async fn tick(&mut self) {
+        if self.profiles_read.is_none_or(|t| t.elapsed() > Duration::from_secs(15)) {
+            self.profiles = enrolled_profiles();
+            self.profiles_read = Some(Instant::now());
+        }
+        for i in 0..self.profiles.len() {
+            let Some(dir) = self.profiles[i].config_path.parent().map(Path::to_path_buf) else { continue };
+            let pids = take_requests(&dir);
+            if pids.is_empty() {
+                continue;
+            }
+            let fresh = self.rules.get(&dir).is_some_and(|(at, _)| at.elapsed() < APP_RULES_FOR);
+            if !fresh {
+                let p = &self.profiles[i];
+                match fetch_app_rules(&p.device_id, &p.agent_key).await {
+                    Some(rules) => {
+                        self.rules.insert(dir.clone(), (Instant::now(), rules));
+                    }
+                    None if self.rules.contains_key(&dir) => {}
+                    None => {
+                        tracing::warn!("could not read the block list to stop an application the agent could not");
+                        continue;
+                    }
+                }
+            }
+            let rules = &self.rules[&dir].1;
+            for pid in pids {
+                stop_if_blocked(pid, rules);
+            }
+        }
+    }
+}
+
+/// The PIDs the agent asked to have stopped, removing the request. The file
+/// is renamed before it is read, so a request written meanwhile goes into a
+/// new file and waits for the next tick instead of being lost.
+fn take_requests(agent_dir: &Path) -> Vec<u32> {
+    let file = agent_dir.join(crate::app_control::STOP_REQUESTS_FILE);
+    if std::fs::symlink_metadata(&file).map_or(true, |m| !m.is_file()) {
+        return Vec::new();
+    }
+    let taken = agent_dir.join(format!("{}.taken", crate::app_control::STOP_REQUESTS_FILE));
+    if std::fs::rename(&file, &taken).is_err() {
+        return Vec::new();
+    }
+    let text = std::fs::read(&taken).unwrap_or_default();
+    let _ = std::fs::remove_file(&taken);
+    parse_requests(&text)
+}
+
+fn parse_requests(text: &[u8]) -> Vec<u32> {
+    let mut pids: Vec<u32> = String::from_utf8_lossy(&text[..text.len().min(4096)])
+        .lines()
+        .filter_map(|l| l.trim().parse().ok())
+        .filter(|p| *p > 4)
+        .collect();
+    pids.sort_unstable();
+    pids.dedup();
+    pids.truncate(32);
+    pids
+}
+
+/// Never Windows itself: a block list that named one of its programs by
+/// mistake must not let SYSTEM take the PC down.
+fn is_windows_component(path: &str) -> bool {
+    let windir = std::env::var("SystemRoot").unwrap_or_else(|_| r"C:\Windows".into()).to_ascii_lowercase();
+    let path = path.to_ascii_lowercase();
+    path.starts_with(&format!("{}\\", windir.trim_end_matches('\\')))
+}
+
+fn stop_if_blocked(pid: u32, rules: &[crate::app_control::Matcher]) {
+    let Some(path) = win::image_path(pid) else { return };
+    if is_windows_component(&path) || !crate::app_control::is_blocked(rules, &path) {
+        tracing::warn!(pid, path = %path, "refused a request to stop an application that is not blocked");
+        return;
+    }
+    let pid_text = pid.to_string();
+    let _ = crate::procutil::run("taskkill", &["/PID", &pid_text, "/T", "/F"], Duration::from_secs(10));
+    tracing::info!(pid, path = %path, stopped = !win::is_alive(pid), "stopped a blocked application the agent could not");
+}
+
+async fn fetch_app_rules(device_id: &str, agent_key: &str) -> Option<Vec<crate::app_control::Matcher>> {
+    let resp = agent_get("/internal/agent/app-control", device_id, agent_key).await.ok()?;
+    if !resp.status().is_success() {
+        return None;
+    }
+    crate::app_control::parse_rules(&resp.bytes().await.ok()?)
 }
 
 /// `Ok(None)` when the server rejects the device's credentials. Not on a
@@ -715,6 +825,21 @@ fn reset_user_proxy(sid: &str, profile: &Path) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn test_stop_requests_are_pids_only_and_never_system() {
+        assert_eq!(parse_requests(b"1234\n  88\nabc\n4\n0\n1234\n"), vec![88, 1234]);
+        let many: String = (100..200).map(|p| format!("{p}\n")).collect();
+        assert_eq!(parse_requests(many.as_bytes()).len(), 32);
+    }
+
+    #[test]
+    fn test_windows_itself_is_never_stopped() {
+        std::env::set_var("SystemRoot", r"C:\Windows");
+        assert!(is_windows_component(r"C:\WINDOWS\System32\svchost.exe"));
+        assert!(!is_windows_component(r"C:\Program Files (x86)\AnyDesk\AnyDesk.exe"));
+        assert!(!is_windows_component(r"C:\WindowsApps\x.exe"));
+    }
 
     #[test]
     fn test_origin_ignores_path_case_and_trailing_slash() {
