@@ -308,7 +308,6 @@
       "description": "Anonymising browser that routes around network policy entirely.",
       "process_names": [
         "tor.exe",
-        "firefox.exe",
         "tor",
         "Tor Browser"
       ],
@@ -764,6 +763,54 @@
       ],
       "domains": [
         "openvpn.net"
+      ]
+    },
+    {
+      "slug": "openvpn",
+      "name": "OpenVPN",
+      "vendor": "OpenVPN",
+      "category": "vpn",
+      "risk_level": 80,
+      "description": "Open-source VPN client (openvpn, OpenVPN GUI, OpenVPN 3) \u2014 carries traffic past inspection and policy.",
+      "process_names": [
+        "openvpn",
+        "openvpn.exe",
+        "openvpn-gui.exe",
+        "openvpnserv.exe",
+        "openvpnserv2.exe",
+        "openvpn3",
+        "openvpn3-service-client",
+        "openvpn3-service-backendstart",
+        "openvpn3-service-netcfg"
+      ],
+      "bundle_ids": [],
+      "path_patterns": [
+        "\\OpenVPN\\bin\\",
+        "/openvpn3/"
+      ],
+      "domains": [
+        "openvpn.net"
+      ]
+    },
+    {
+      "slug": "tunnelblick",
+      "name": "Tunnelblick",
+      "vendor": "Tunnelblick",
+      "category": "vpn",
+      "risk_level": 80,
+      "description": "OpenVPN client for macOS \u2014 carries traffic past inspection and policy.",
+      "process_names": [
+        "Tunnelblick",
+        "tunnelblickd"
+      ],
+      "bundle_ids": [
+        "net.tunnelblick.tunnelblick"
+      ],
+      "path_patterns": [
+        "/Tunnelblick.app/"
+      ],
+      "domains": [
+        "tunnelblick.net"
       ]
     },
     {

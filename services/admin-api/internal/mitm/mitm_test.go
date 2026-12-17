@@ -6,6 +6,7 @@ import (
 	"encoding/pem"
 	"os"
 	"testing"
+	"time"
 
 	"github.com/google/uuid"
 )
@@ -145,5 +146,42 @@ func TestIssueLeafCert_DropsTheTrailingDot(t *testing.T) {
 	}
 	if _, _, err := IssueLeafCert(ca, "."); err == nil {
 		t.Fatal("a bare dot must be refused like an empty name")
+	}
+}
+
+// TestRevocationList_SignedByTheCA: Windows only accepts a CRL the CA itself
+// signed, and a leaf must say where that CRL is.
+func TestRevocationList_SignedByTheCA(t *testing.T) {
+	t.Setenv("CA_KEY_ENCRYPTION_KEY", "test-key-for-crl")
+	ca, _, err := generateOrgCA(uuid.New())
+	if err != nil {
+		t.Fatalf("generateOrgCA: %v", err)
+	}
+	der, err := RevocationList(ca)
+	if err != nil {
+		t.Fatalf("RevocationList: %v", err)
+	}
+	crl, err := x509.ParseRevocationList(der)
+	if err != nil {
+		t.Fatalf("parse: %v", err)
+	}
+	if err := crl.CheckSignatureFrom(ca.Cert); err != nil {
+		t.Fatalf("CRL not signed by the CA: %v", err)
+	}
+	if time.Until(crl.NextUpdate) < 6*24*time.Hour {
+		t.Fatalf("NextUpdate too soon: %v", crl.NextUpdate)
+	}
+
+	certPEM, _, err := IssueLeafCertWithCRL(ca, "example.com", "http://api.example.com/pki/crl/x.crl")
+	if err != nil {
+		t.Fatalf("IssueLeafCertWithCRL: %v", err)
+	}
+	block, _ := pem.Decode(certPEM)
+	leaf, err := x509.ParseCertificate(block.Bytes)
+	if err != nil {
+		t.Fatalf("parse leaf: %v", err)
+	}
+	if len(leaf.CRLDistributionPoints) != 1 || leaf.CRLDistributionPoints[0] != "http://api.example.com/pki/crl/x.crl" {
+		t.Fatalf("CRL distribution points = %v", leaf.CRLDistributionPoints)
 	}
 }

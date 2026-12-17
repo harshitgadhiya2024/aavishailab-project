@@ -95,6 +95,9 @@ func Setup(db *gorm.DB, rdb *redis.Client) *gin.Engine {
 	// never hit this; their signed URLs point straight at the bucket.
 	r.GET("/media/screenshot", handlers.ServeMedia)
 	r.GET("/agent/packages/:file", handlers.ServeAgentPackage)
+	// Public: the CRL that inspected leaf certificates point at (Windows
+	// checks it). Signed, so it needs no auth.
+	r.GET("/pki/crl/:file", agentH.ServeCRL)
 
 	// Publishes a newly built native package (called by the agent-packages CI
 	// workflow). Auth is its own bearer token, not portal/agent auth — see

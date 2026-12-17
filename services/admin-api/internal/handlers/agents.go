@@ -1230,7 +1230,7 @@ func (h *AgentHandler) SignCert(c *gin.Context) {
 		return
 	}
 
-	certPEM, keyPEM, err := mitm.IssueLeafCert(ca, req.Hostname)
+	certPEM, keyPEM, err := mitm.IssueLeafCertWithCRL(ca, req.Hostname, crlURL(c, orgID))
 	if err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
@@ -1241,6 +1241,34 @@ func (h *AgentHandler) SignCert(c *gin.Context) {
 		"key_pem":    string(keyPEM),
 		"expires_in": int(mitm.LeafCertValidity.Seconds()),
 	})
+}
+
+// crlURL is where an org's leaf certificates say their CRL is. Plain http,
+// as CRL locations are by convention: the client checking it would otherwise
+// have to check the revocation of the server it fetches the CRL from too.
+// The CRL is signed, so http can't be used to forge one.
+func crlURL(c *gin.Context, orgID uuid.UUID) string {
+	base := adminAPIURL(c)
+	if strings.HasPrefix(base, "https://") {
+		base = "http://" + strings.TrimPrefix(base, "https://")
+	}
+	return base + "/pki/crl/" + orgID.String() + ".crl"
+}
+
+// ServeCRL handles GET /pki/crl/<org id>.crl — public, see crlURL.
+func (h *AgentHandler) ServeCRL(c *gin.Context) {
+	orgID, err := uuid.Parse(strings.TrimSuffix(c.Param("file"), ".crl"))
+	if err != nil {
+		c.Status(http.StatusNotFound)
+		return
+	}
+	der, err := mitm.OrgCRL(h.db, orgID)
+	if err != nil {
+		c.Status(http.StatusNotFound)
+		return
+	}
+	c.Header("Cache-Control", "public, max-age=3600")
+	c.Data(http.StatusOK, "application/pkix-crl", der)
 }
 
 // ThreatLookup handles GET /internal/agent/threat-lookup?domain=example.com.
