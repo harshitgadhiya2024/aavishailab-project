@@ -489,7 +489,7 @@ impl ConnectorApp {
             ui.label(egui::RichText::new("Protection stops and your company is notified.").size(12.5).color(BODY_FG));
             ui.add_space(18.0);
             ui.horizontal(|ui| {
-                if ui.add(secondary_button("Cancel")).clicked() {
+                if ui.add(secondary_button("Cancel")).clicked() || ui.input(|i| i.key_pressed(egui::Key::Escape)) {
                     self.confirm_disconnect = false;
                 }
                 if ui.add(danger_button("Disconnect")).clicked() {
@@ -522,7 +522,7 @@ impl ConnectorApp {
 
             ui.add_enabled_ui(!pending, |ui| {
                 field_label(ui, "Administrator email");
-                ui.add_sized(
+                let email = ui.add_sized(
                     [ui.available_width(), 32.0],
                     egui::TextEdit::singleline(&mut self.uninstall.email).hint_text("admin@company.com").margin(egui::Margin::symmetric(10, 7)),
                 );
@@ -532,8 +532,14 @@ impl ConnectorApp {
                     [ui.available_width(), 32.0],
                     egui::TextEdit::singleline(&mut self.uninstall.password).password(true).margin(egui::Margin::symmetric(10, 7)),
                 );
+                let enter = ui.input(|i| i.key_pressed(egui::Key::Enter));
+                // Enter in the email field goes on to the password, as in
+                // any sign-in form, instead of doing nothing.
+                if email.lost_focus() && enter {
+                    resp.request_focus();
+                }
                 let ready = !self.uninstall.email.trim().is_empty() && !self.uninstall.password.is_empty();
-                if ready && resp.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter)) {
+                if ready && resp.lost_focus() && enter {
                     self.send_uninstall();
                 }
             });
@@ -553,7 +559,8 @@ impl ConnectorApp {
 
             ui.add_space(18.0);
             ui.horizontal(|ui| {
-                if ui.add_enabled(!pending, secondary_button("Cancel")).clicked() {
+                let escape = !pending && ui.input(|i| i.key_pressed(egui::Key::Escape));
+                if ui.add_enabled(!pending, secondary_button("Cancel")).clicked() || escape {
                     self.uninstall.showing = false;
                     self.uninstall.password.clear();
                     self.uninstall.error = None;

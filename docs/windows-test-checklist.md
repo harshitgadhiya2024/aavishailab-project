@@ -527,6 +527,13 @@ Items a, b, c and f are Linux-only; d also affects Windows.
 - [ ] **m. OpenVPN is blocked like the other VPNs, and blocking Tor no longer
   closes Firefox.** **Expected:** `openvpn.exe` / OpenVPN GUI close; with Tor
   blocked, an ordinary Firefox stays open. (Catalog, already live.)
+- [ ] **n. Keyboard in the uninstall dialog.** **Expected:** Enter in the
+  email field moves to the password field; Escape closes the dialog (and the
+  Disconnect confirmation) like Cancel. Found on macOS, same code on Windows.
+- [ ] **o. A renamed copy is caught by its machine code too.** Mainly for
+  macOS, where renaming an app means re-signing it (which changes the file);
+  on Windows check nothing regressed: item k still passes, and an unrelated
+  program (e.g. a copy of `notepad.exe`) is never closed.
 
 ### Earlier fixes (2026-09-29 → 09-30)
 - [ ] Run the full Windows checklist in [platform-verification.md](platform-verification.md#windows--not-yet-tested):
