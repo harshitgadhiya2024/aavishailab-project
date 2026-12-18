@@ -102,6 +102,47 @@ pub fn escape(s: &str) -> String {
     out
 }
 
+/// The page's stylesheet, in the Aavishield console style: off-white page on a
+/// faint grid, white card with hairline borders, orange (#FF7000) accent, mono
+/// uppercase labels with the square "pixel" marker, light heavy-tracked
+/// heading. Follows the OS dark mode with the console's dark palette.
+///
+/// Everything is inline and system fonts only: the page is served on the
+/// blocked site's own origin, so it must not fetch fonts or styles from
+/// anywhere (those requests could themselves be blocked, or leak).
+const STYLE: &str = r#"
+:root{--bg:#FAFAFA;--card:#FFFFFF;--sunken:#F4F4F5;--line:#E7E7E8;--ink:#0B0B0D;--body:#3F3F46;--muted:#71717A;--faint:#A1A1AA;--brand:#FF7000;--brand-dark:#E56400;--brand-ink:#E56400;--tint:#FFF1E5;--grid:rgba(11,11,13,.05);color-scheme:light dark}
+@media (prefers-color-scheme:dark){:root{--bg:#09090B;--card:#121215;--sunken:#0E0E11;--line:#262629;--ink:#F4F4F5;--body:#D4D4D8;--muted:#A1A1AA;--faint:#71717A;--brand-ink:#FF8B33;--tint:#3A2312;--grid:rgba(244,244,245,.045)}}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:32px 16px;background-color:var(--bg);background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:32px 32px;background-position:-1px -1px;font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--body);-webkit-font-smoothing:antialiased}
+.mono{font-family:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace}
+main{width:100%;max-width:520px;background:var(--card);border:1px solid var(--line);border-radius:8px;box-shadow:0 1px 2px rgba(0,0,0,.04),0 16px 40px -16px rgba(0,0,0,.16);overflow:hidden}
+.inner{padding:36px 36px 30px}
+.logo{display:block;max-height:40px;max-width:180px;margin:0 0 26px}
+.icon{width:44px;height:44px;border-radius:6px;background:var(--tint);display:flex;align-items:center;justify-content:center;margin:0 0 24px}
+.eyebrow{display:flex;align-items:center;gap:8px;margin:0 0 12px;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--brand-ink)}
+.eyebrow::before{content:"";width:6px;height:6px;background:var(--brand)}
+h1{margin:0 0 10px;font-size:30px;line-height:1.1;font-weight:500;letter-spacing:-.035em;color:var(--ink)}
+.lead{margin:0 0 26px;font-size:15px;line-height:1.6}
+dl{margin:0 0 24px;border:1px solid var(--line);border-radius:6px;background:var(--sunken)}
+.row{display:flex;gap:16px;padding:12px 14px;border-top:1px solid var(--line)}
+.row:first-child{border-top:0}
+dt{flex:0 0 84px;padding-top:2px;font-size:10.5px;font-weight:500;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+dd{margin:0;flex:1;min-width:0;font-size:14px;line-height:1.45;color:var(--ink);overflow-wrap:anywhere}
+.note{margin:0;font-size:14px;line-height:1.6}
+.contact{margin:12px 0 0;font-size:14px;color:var(--ink)}
+.actions{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:20px}
+.btn{display:inline-flex;align-items:center;padding:10px 16px;border-radius:6px;background:var(--brand);color:#fff;text-decoration:none;font-size:12px;font-weight:500;letter-spacing:.06em;text-transform:uppercase}
+.btn:hover{background:var(--brand-dark)}
+.addr{font-size:12px;color:var(--muted);overflow-wrap:anywhere}
+footer{padding:14px 36px;border-top:1px solid var(--line);font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--faint)}
+@media (max-width:480px){.inner{padding:28px 22px 24px}footer{padding:14px 22px}h1{font-size:25px}.row{flex-direction:column;gap:4px}dt{flex:none}}
+"#;
+
+/// The "no entry" mark shown when the company has no logo.
+const ICON: &str = r##"<div class="icon" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#FF7000" stroke-width="2.2" stroke-linecap="square"><circle cx="12" cy="12" r="9"/><path d="M5.7 5.7l12.6 12.6"/></svg></div>"##;
+
 /// Renders the block page.
 ///
 /// `category` is the kind of block ("Malware
@@ -120,16 +161,14 @@ pub fn render(branding: &Branding, domain: &str, reason: &str, category: &str) -
         format!("Blocked by {company}")
     };
 
-    let logo = if branding.logo_url.is_empty() {
-        String::new()
+    // The company's logo when it has one (sized so a large source image can't
+    // push the card off-screen), otherwise a neutral "no entry" mark.
+    let mark = if branding.logo_url.is_empty() {
+        ICON.to_string()
     } else {
-        // Sized rather than free-floating so a large source image can't push
-        // the card off-screen on a small display.
-        format!(
-            "<img src=\"{}\" alt=\"{}\" style=\"max-height:44px;max-width:180px;margin-bottom:20px\">",
-            escape(&branding.logo_url),
-            if company.is_empty() { "Company logo".to_string() } else { company.clone() }
-        )
+        let src = escape(&branding.logo_url);
+        let alt = if company.is_empty() { "Company logo".to_string() } else { company.clone() };
+        format!("<img class=\"logo\" src=\"{src}\" alt=\"{alt}\">")
     };
 
     let closing = if branding.message.is_empty() {
@@ -143,9 +182,12 @@ pub fn render(branding: &Branding, domain: &str, reason: &str, category: &str) -
     } else {
         let c = escape(&branding.support_contact);
         if branding.support_contact.contains('@') && !branding.support_contact.contains(' ') {
-            format!("<p style=\"margin:12px 0 0\"><a href=\"mailto:{c}\" style=\"color:#0048A0\">{c}</a></p>")
+            format!(
+                "<div class=\"actions\"><a class=\"btn mono\" href=\"mailto:{c}\">Contact IT</a>\
+<span class=\"addr mono\">{c}</span></div>"
+            )
         } else {
-            format!("<p style=\"margin:12px 0 0;color:#555\">{c}</p>")
+            format!("<p class=\"contact\">{c}</p>")
         }
     };
 
@@ -156,24 +198,7 @@ pub fn render(branding: &Branding, domain: &str, reason: &str, category: &str) -
     };
 
     format!(
-        "<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\">\
-<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>{heading}</title></head>\
-<body style=\"margin:0;font-family:system-ui,-apple-system,'Segoe UI',sans-serif;background:#f0f4fa;\
-display:flex;align-items:center;justify-content:center;min-height:100vh\">\
-<main style=\"background:#fff;border-radius:12px;padding:48px 40px;max-width:480px;width:90%;\
-box-shadow:0 4px 24px rgba(0,72,160,.12);text-align:center\">\
-{logo}\
-<h1 style=\"color:#0048A0;font-size:22px;margin:0 0 12px\">{heading}</h1>\
-<p style=\"color:#555;line-height:1.6;margin:0 0 20px\">This site is not permitted on this device.</p>\
-<div style=\"background:#f0f4fa;border-radius:8px;padding:14px 16px;margin:0 0 20px;\
-font-size:14px;color:#333;text-align:left\">\
-<div><strong>Site:</strong> {domain}</div>\
-<div style=\"margin-top:6px\"><strong>Reason:</strong> {reason}</div>\
-<div style=\"margin-top:6px\"><strong>Category:</strong> {category}</div>\
-</div>\
-<p style=\"color:#555;line-height:1.6;margin:0\">{closing}</p>{contact}\
-<p style=\"margin-top:28px;font-size:12px;color:#999\">{footer}</p>\
-</main></body></html>"
+        r#"<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>{heading}</title><style>{STYLE}</style></head><body><main><div class="inner">{mark}<p class="eyebrow mono">Site blocked</p><h1>{heading}</h1><p class="lead">This site is not permitted on this device.</p><dl><div class="row"><dt class="mono">Site</dt><dd class="mono">{domain}</dd></div><div class="row"><dt class="mono">Reason</dt><dd>{reason}</dd></div><div class="row"><dt class="mono">Category</dt><dd>{category}</dd></div></dl><p class="note">{closing}</p>{contact}</div><footer class="mono">{footer}</footer></main></body></html>"#
     )
 }
 
