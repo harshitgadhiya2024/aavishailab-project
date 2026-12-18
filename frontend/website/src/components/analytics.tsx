@@ -15,10 +15,10 @@ const GA_ID = (process.env.NEXT_PUBLIC_GA_ID || "G-G9JZS65BGC").trim();
 // Loaded only after the visitor accepts. GA itself stays here, not in GTM,
 // so a visit is never counted twice: do not add a GA4 tag inside GTM.
 const GTM_ID = (process.env.NEXT_PUBLIC_GTM_ID || "GTM-M53JHKKJ").trim();
-// Microsoft Clarity (heatmaps and session recordings). Off until a project ID
-// is set, and even then loaded only after the visitor accepts: unlike GA it
-// has no cookieless mode worth running without consent.
-const CLARITY_ID = (process.env.NEXT_PUBLIC_CLARITY_ID ?? "").trim();
+// Microsoft Clarity (heatmaps and session recordings), project "Aavishield".
+// Loaded only after the visitor accepts: unlike GA it has no cookieless mode
+// worth running without consent. `||` so an empty build arg keeps the default.
+const CLARITY_ID = (process.env.NEXT_PUBLIC_CLARITY_ID || "zeih8auxje").trim();
 // Meta (Facebook) pixel, for measuring Instagram/Facebook ad conversions.
 // Advertising cookies (_fbp/_fbc), so like Clarity and GTM it loads only after
 // the visitor accepts. Dataset "Aavishield Website" in Events Manager.
