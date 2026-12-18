@@ -7,7 +7,13 @@
 name: Agent — macOS (Intel) QA
 
 on:
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      platform:
+        description: "Release line to test"
+        type: choice
+        options: [macos-intel, macos]
+        default: macos-intel
 
 permissions:
   contents: read
@@ -18,11 +24,12 @@ concurrency:
 
 jobs:
   qa:
-    runs-on: macos-15-intel
+    runs-on: ${{ inputs.platform == 'macos' && 'macos-15' || 'macos-15-intel' }}
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - name: Install and test the Intel agent
         env:
           ENROLL_TOKENS: ${{ secrets.INTEL_QA_ENROLL_TOKENS }}
+          PLATFORM: ${{ inputs.platform }}
         run: bash packaging/macos/qa-intel.sh

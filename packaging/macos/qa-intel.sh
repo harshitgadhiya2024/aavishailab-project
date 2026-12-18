@@ -18,6 +18,9 @@
 set -uo pipefail
 
 API=https://api.aavishield.com
+# macos-intel (default) or macos: which release line to install and test.
+PLATFORM=${PLATFORM:-macos-intel}
+case "$PLATFORM" in macos-intel) WANT_ARCH=x86_64 ;; macos) WANT_ARCH=arm64 ;; *) echo "unknown PLATFORM $PLATFORM"; exit 1 ;; esac
 PROXY=127.0.0.1:6118
 APP=/Applications/Aavishield.app
 BIN=$APP/Contents/MacOS/aavishield-agent
@@ -143,13 +146,13 @@ install_and_enroll() {  # $1 = token, $2 = label
 group "Machine"
 sw_vers
 echo "uname -m: $(uname -m)"
-[ "$(uname -m)" = x86_64 ] && pass "runner is an Intel Mac (x86_64)" || fail "runner is not x86_64"
+[ "$(uname -m)" = "$WANT_ARCH" ] && pass "runner is $WANT_ARCH ($PLATFORM line)" || fail "runner is $(uname -m), wanted $WANT_ARCH"
 [ "$(sysctl -n sysctl.proc_translated 2>/dev/null || echo 0)" = 0 ] && pass "not running under Rosetta" || fail "running under Rosetta"
 endgroup
 
 # ─── Published package ────────────────────────────────────────────────────────
 group "Published package"
-PKG=$(curl -fsS "$API/agent/packages/manifest.json" | python3 -c 'import json,sys;print(json.load(sys.stdin)["artifacts"]["macos-intel"])')
+PKG=$(curl -fsS "$API/agent/packages/manifest.json" | python3 -c 'import json,sys;print(json.load(sys.stdin)["artifacts"][sys.argv[1]])' "$PLATFORM")
 echo "package: $PKG"
 if curl -fsSL -o "$WORK/agent.pkg" "$API/agent/packages/$PKG"; then pass "downloaded $PKG"; else fail "download $PKG"; exit 1; fi
 pkgutil --check-signature "$WORK/agent.pkg" | head -3
@@ -162,7 +165,7 @@ endgroup
 group "Install and enroll"
 install_and_enroll "${TOKENS[0]}" "install" || { printf '%s\n' "${RESULTS[@]}"; exit 1; }
 ARCHS=$(lipo -archs "$BIN")
-[ "$ARCHS" = x86_64 ] && pass "installed agent is Intel-only ($ARCHS)" || fail "installed agent archs: $ARCHS"
+[ "$ARCHS" = "$WANT_ARCH" ] && pass "installed agent is $WANT_ARCH only" || fail "installed agent archs: $ARCHS"
 echo "version: $(defaults read "$APP/Contents/Info" CFBundleShortVersionString)"
 DEVICE1=$(device_id)
 endgroup
