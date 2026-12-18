@@ -973,10 +973,16 @@ async fn notify_blocked(app_name: &str) {
 pub(crate) async fn notify(title: &str, body: &str) {
     let (title, body) = (title.to_string(), body.to_string());
     let _ = tokio::task::spawn_blocking(move || {
+        // Native first, so the banner carries Aavishield's name and icon;
+        // osascript only when there is no app bundle to post from (a dev
+        // build run straight from cargo). osascript's banners are sent by
+        // Script Editor, which is why they never showed the logo.
         #[cfg(target_os = "macos")]
         {
-            let script = format!("display notification \"{body}\" with title \"{title}\"");
-            let _ = std::process::Command::new("osascript").args(["-e", &script]).output();
+            if !mac_notify(&title, &body) {
+                let script = format!("display notification \"{body}\" with title \"{title}\"");
+                let _ = std::process::Command::new("osascript").args(["-e", &script]).output();
+            }
         }
         #[cfg(target_os = "linux")]
         {
@@ -1005,6 +1011,35 @@ pub(crate) async fn notify(title: &str, body: &str) {
         }
     })
     .await;
+}
+
+/// Posts a banner from the app the agent runs inside (Aavishield.app, bundle
+/// id com.aavishield.agent), so macOS shows it like any other app's: the
+/// Aavishield icon and name, then the bold title and the body. Returns false
+/// when the process has no bundle identity to post under, so the caller can
+/// fall back.
+///
+/// NSUserNotificationCenter is deprecated in favour of UNUserNotificationCenter
+/// but still delivers on current macOS and, unlike its replacement, needs no
+/// permission prompt or completion-handler plumbing. Revisit if Apple drops it.
+#[cfg(target_os = "macos")]
+#[allow(deprecated)]
+fn mac_notify(title: &str, body: &str) -> bool {
+    use objc2_foundation::{NSBundle, NSString, NSUserNotification, NSUserNotificationCenter};
+    // This runs on a spawn_blocking thread, which has no autorelease pool of
+    // its own; without one every notification would leak its objects.
+    objc2::rc::autoreleasepool(|_| {
+        // Without a bundle identifier the default centre has nothing to
+        // attribute the banner to (and may hand back nil).
+        if NSBundle::mainBundle().bundleIdentifier().is_none() {
+            return false;
+        }
+        let note = NSUserNotification::new();
+        note.setTitle(Some(&NSString::from_str(title)));
+        note.setInformativeText(Some(&NSString::from_str(body)));
+        NSUserNotificationCenter::defaultUserNotificationCenter().deliverNotification(&note);
+        true
+    })
 }
 
 #[cfg(target_os = "windows")]
