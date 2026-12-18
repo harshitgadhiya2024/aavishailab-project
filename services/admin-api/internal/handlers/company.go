@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"net/http"
+	"regexp"
 	"strings"
 	"time"
 
@@ -143,10 +144,20 @@ func (h *CompanyHandler) Update(c *gin.Context) {
 	// Registration numbers are quoted case-insensitively everywhere but stored
 	// uppercase, which is how GSTIN and PAN are actually issued.
 	if req.GSTNumber != nil {
-		updates["gst_number"] = strings.ToUpper(strings.TrimSpace(*req.GSTNumber))
+		gst := strings.ToUpper(strings.TrimSpace(*req.GSTNumber))
+		if gst != "" && !gstinPattern.MatchString(gst) {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "GSTIN should be 15 characters, like 24AABCA1234A1Z5"})
+			return
+		}
+		updates["gst_number"] = gst
 	}
 	if req.PANNumber != nil {
-		updates["pan_number"] = strings.ToUpper(strings.TrimSpace(*req.PANNumber))
+		pan := strings.ToUpper(strings.TrimSpace(*req.PANNumber))
+		if pan != "" && !panPattern.MatchString(pan) {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "PAN should be 10 characters, like AABCA1234A"})
+			return
+		}
+		updates["pan_number"] = pan
 	}
 
 	if req.Timezone != nil {
@@ -196,10 +207,7 @@ func (h *CompanyHandler) UpdateNotifications(c *gin.Context) {
 		req.DigestThreshold = 500
 	}
 
-	if org.Settings == nil {
-		org.Settings = map[string]any{}
-	}
-	org.Settings["notification_prefs"] = map[string]any{
+	if err := models.MergeOrgSettings(h.db, org.ID, map[string]any{"notification_prefs": map[string]any{
 		"security_alerts":   req.SecurityAlerts,
 		"incident_digest":   req.IncidentDigest,
 		"digest_threshold":  req.DigestThreshold,
@@ -207,8 +215,7 @@ func (h *CompanyHandler) UpdateNotifications(c *gin.Context) {
 		"inactivity_alerts": req.InactivityAlerts,
 		"access_requests":   req.AccessRequests,
 		"device_enrolment":  req.DeviceEnrolment,
-	}
-	if err := h.db.Model(&org).Update("settings", org.Settings).Error; err != nil {
+	}}); err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to save preferences"})
 		return
 	}
@@ -285,25 +292,26 @@ func (h *CompanyHandler) UpdateBlockPage(c *gin.Context) {
 
 	// Bounded because this renders on a page an employee sees; a runaway
 	// paste should not produce an unreadable block screen.
-	message := strings.TrimSpace(req.Message)
-	if len(message) > 300 {
-		message = message[:300]
-	}
-	contact := strings.TrimSpace(req.Contact)
-	if len(contact) > 120 {
-		contact = contact[:120]
-	}
+	// Counted in characters, as the dashboard counts them: a byte limit cut
+	// Hindi or Gujarati text to a third of what the form allowed, and could
+	// split a character in half.
+	message := truncateRunes(strings.TrimSpace(req.Message), 300)
+	contact := truncateRunes(strings.TrimSpace(req.Contact), 120)
 
-	if org.Settings == nil {
-		org.Settings = map[string]any{}
-	}
-	org.Settings["block_page_message"] = message
-	org.Settings["block_page_contact"] = contact
-
-	if err := h.db.Model(&org).Update("settings", org.Settings).Error; err != nil {
+	if err := models.MergeOrgSettings(h.db, org.ID, map[string]any{
+		"block_page_message": message,
+		"block_page_contact": contact,
+	}); err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to save the block page"})
 		return
 	}
 
 	c.JSON(http.StatusOK, gin.H{"message": message, "contact": contact})
 }
+
+// The shapes GSTIN and PAN are issued in: a typo here would otherwise sit
+// unnoticed in the profile until someone needs the number.
+var (
+	gstinPattern = regexp.MustCompile(`^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$`)
+	panPattern   = regexp.MustCompile(`^[A-Z]{5}[0-9]{4}[A-Z]$`)
+)

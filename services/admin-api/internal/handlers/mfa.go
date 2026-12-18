@@ -156,7 +156,7 @@ func (h *MFAHandler) Enable(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
-	if !auth.VerifyTOTP(user.MFASecret, req.Code) {
+	if !auth.VerifyTOTP(mfaSecret(user.MFASecret), req.Code) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "That code didn't match. Check your authenticator app's clock and try the current code."})
 		return
 	}
@@ -443,11 +443,7 @@ func (h *MFAHandler) SetOrgPolicy(c *gin.Context) {
 		}
 	}
 
-	if org.Settings == nil {
-		org.Settings = map[string]any{}
-	}
-	org.Settings["mfa_required"] = req.Required
-	if err := h.db.Model(&org).Update("settings", org.Settings).Error; err != nil {
+	if err := models.MergeOrgSettings(h.db, org.ID, map[string]any{"mfa_required": req.Required}); err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to save the setting"})
 		return
 	}

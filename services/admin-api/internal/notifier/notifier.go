@@ -125,8 +125,9 @@ func (n *Notifier) markSent(org *models.Organization, key string) {
 	if org.Settings == nil {
 		org.Settings = map[string]any{}
 	}
-	org.Settings[key] = time.Now().Format(time.RFC3339)
-	n.db.Model(org).Update("settings", org.Settings)
+	stamp := time.Now().Format(time.RFC3339)
+	org.Settings[key] = stamp
+	models.MergeOrgSettings(n.db, org.ID, map[string]any{key: stamp})
 }
 
 // checkIncidentDigest is the "several things happened — come and look" mail.

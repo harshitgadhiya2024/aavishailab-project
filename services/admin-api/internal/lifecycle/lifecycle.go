@@ -249,7 +249,7 @@ func (r *Runner) mark(org *models.Organization, key, value string) {
 		org.Settings = map[string]any{}
 	}
 	org.Settings[key] = value
-	r.db.Model(org).Update("settings", org.Settings)
+	models.MergeOrgSettings(r.db, org.ID, map[string]any{key: value})
 }
 
 func formatSlot(slot time.Time, zone string) string {

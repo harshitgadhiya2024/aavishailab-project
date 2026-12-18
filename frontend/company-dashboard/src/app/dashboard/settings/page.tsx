@@ -347,6 +347,10 @@ function WorkingHoursPanel({ canWrite }: { canWrite: boolean }) {
     return <div className="flex justify-center py-16"><Loader2 className="w-5 h-5 animate-spin text-muted-foreground" /></div>;
   }
 
+  // What the editor shows is what Save sends: with nothing saved yet that is
+  // the default week, which must be savable as it stands, untouched.
+  const value = draft ?? defaultSchedule(orgTimezone);
+
   return (
     <div className="space-y-6">
       <div>
@@ -383,7 +387,7 @@ function WorkingHoursPanel({ canWrite }: { canWrite: boolean }) {
 
       <div className="rounded-xl border border-border bg-card p-5">
         <ScheduleEditor
-          value={draft ?? defaultSchedule(orgTimezone)}
+          value={value}
           onChange={setDraft}
           timezones={timezones}
           disabled={!canWrite}
@@ -403,8 +407,8 @@ function WorkingHoursPanel({ canWrite }: { canWrite: boolean }) {
           )}
         </div>
         <button
-          onClick={() => draft && saveMut.mutate(draft)}
-          disabled={!canWrite || !draft || draft.windows.length === 0 || saveMut.isPending}
+          onClick={() => saveMut.mutate(value)}
+          disabled={!canWrite || value.windows.length === 0 || saveMut.isPending}
           className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 font-mono text-[12px] font-medium uppercase tracking-[0.06em] text-primary-foreground hover:bg-brand-600 disabled:opacity-60"
         >
           {saveMut.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
@@ -449,7 +453,13 @@ function MonitoringPanel({ canWrite }: { canWrite: boolean }) {
       retention_days: v.retention_days,
       portal_hidden: v.portal_hidden,
     }),
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ["monitoring-settings"] }); toast.success("Monitoring settings saved"); },
+    onSuccess: (res: any) => {
+      // The server clamps (at least 20 s between screenshots, max ≥ min,
+      // retention ≥ 0): show what was actually saved, not what was typed.
+      if (res?.data?.settings) setDraft({ ...res.data.settings });
+      qc.invalidateQueries({ queryKey: ["monitoring-settings"] });
+      toast.success("Monitoring settings saved");
+    },
     onError: (e: any) => toast.error(e.response?.data?.error ?? "Could not save settings"),
   });
 
@@ -512,9 +522,9 @@ function MonitoringPanel({ canWrite }: { canWrite: boolean }) {
           </p>
           <div className="flex items-center gap-2">
             <NumberField label="Min (min)" value={draft.min_interval_seconds / 60}
-              onChange={v => set({ min_interval_seconds: Math.max(1, Math.round(v * 60)) })} />
+              onChange={v => set({ min_interval_seconds: Math.max(20, Math.round(v * 60)) })} />
             <NumberField label="Max (min)" value={draft.max_interval_seconds / 60}
-              onChange={v => set({ max_interval_seconds: Math.max(1, Math.round(v * 60)) })} />
+              onChange={v => set({ max_interval_seconds: Math.max(20, Math.round(v * 60)) })} />
           </div>
         </div>
 
@@ -586,15 +596,34 @@ function MonitoringPanel({ canWrite }: { canWrite: boolean }) {
   );
 }
 
+/**
+ * A number box that keeps what the person is typing. The value it edits is
+ * often converted (minutes shown, seconds stored), and re-rendering the
+ * converted number on every keystroke made the box unusable: clearing it
+ * produced 0.0166666…, and "1." lost its dot before the next digit arrived.
+ * So the text is the person's while the box has focus, and only parsed numbers
+ * are passed up; on blur it shows the value that will actually be saved.
+ */
 function NumberField({ label, value, onChange }: { label: string; value: number; onChange: (v: number) => void }) {
+  const show = (n: number) => String(Math.round(n * 100) / 100);
+  const [text, setText] = useState(show(value));
+  const [focused, setFocused] = useState(false);
+  useEffect(() => { if (!focused) setText(show(value)); }, [value, focused]);
   return (
     <label className="flex-1">
       <span className="block text-[11px] text-subtle mb-0.5">{label}</span>
       <input
         type="number"
         min={0}
-        value={value}
-        onChange={e => onChange(Number(e.target.value))}
+        step="any"
+        value={text}
+        onFocus={() => setFocused(true)}
+        onBlur={() => { setFocused(false); setText(show(value)); }}
+        onChange={e => {
+          setText(e.target.value);
+          const n = parseFloat(e.target.value);
+          if (Number.isFinite(n)) onChange(n);
+        }}
         className="w-full rounded-lg border border-border bg-background px-2.5 py-1.5 text-sm outline-none focus:border-brand-500"
       />
     </label>
@@ -825,7 +854,7 @@ export default function SettingsPage() {
             </Panel>
           )}
 
-          {(active === "notifications" || active === "org-security" || active === "working-hours" || active === "monitoring" || active === "data-residency") && !canWriteSettings && (
+          {(active === "notifications" || active === "org-security" || active === "working-hours" || active === "monitoring" || active === "block-page" || active === "data-residency") && !canWriteSettings && (
             <div className="bg-brand-500/10 border border-brand-500/30 rounded-xl p-4 flex items-start gap-3">
               <AlertTriangle className="w-4 h-4 text-brand-500 flex-shrink-0 mt-0.5" />
               <p className="text-sm text-muted-foreground">
