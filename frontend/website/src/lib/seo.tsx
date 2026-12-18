@@ -63,6 +63,12 @@ export const SOCIAL = [
   { name: "G2", href: "https://www.g2.com/products/aavishield/reviews" },
 ] as const;
 
+/** Every official profile: SOCIAL (shown in the footer) plus listings that only go in Organization `sameAs` and llms.txt. */
+export const PROFILES = [
+  ...SOCIAL,
+  { name: "Crunchbase", href: "https://www.crunchbase.com/organization/aavishield" },
+] as const;
+
 /** Renders a JSON-LD block. `<` is escaped so content can't close the script tag. */
 export function JsonLd({ data }: { data: Record<string, unknown> }) {
   return (
