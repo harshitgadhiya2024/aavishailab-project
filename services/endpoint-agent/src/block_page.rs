@@ -3,11 +3,12 @@
 //! Two things this module exists for, both of which the previous inline
 //! `format!` got wrong:
 //!
-//! 1. **It is the company's page, not ours.** The org's name, logo and its
-//!    own message come from the server (`/internal/agent/branding`) and are
-//!    cached here. A block page that says "Aavishield" to an employee who
-//!    has never heard of Aavishield reads like malware; one that carries
-//!    their employer's name reads like policy.
+//! 1. **It is the company's decision, shown by us.** The org's name, logo and
+//!    its own message come from the server (`/internal/agent/branding`) and
+//!    are cached here; the headline is "Blocked by <company>", so it reads
+//!    like policy rather than malware. The Aavishield logo heads the card and
+//!    the footer says "Protected by Aavishield", so the page is recognisably
+//!    ours on every platform.
 //!
 //! 2. **Everything interpolated is escaped.** `domain` and `reason` reach
 //!    this from the network and from server-supplied policy text. The
@@ -44,6 +45,14 @@ pub struct Branding {
     pub support_contact: String,
 }
 
+/// The company's name as last fetched, for places that have no `Deps` to
+/// hand, such as the app-control notification. Empty until the first fetch.
+static COMPANY_NAME: RwLock<String> = RwLock::new(String::new());
+
+pub fn company_name() -> String {
+    COMPANY_NAME.read().map(|n| n.clone()).unwrap_or_default()
+}
+
 pub struct BrandingCache {
     client: AgentClient,
     current: RwLock<Branding>,
@@ -65,6 +74,9 @@ impl BrandingCache {
         }
         match resp.json::<Branding>().await {
             Ok(branding) => {
+                if let Ok(mut name) = COMPANY_NAME.write() {
+                    *name = branding.company_name.trim().to_string();
+                }
                 if let Ok(mut slot) = self.current.write() {
                     *slot = branding;
                 }
@@ -118,9 +130,13 @@ html,body{margin:0}
 body{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:32px 16px;background:var(--bg);font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--body);-webkit-font-smoothing:antialiased}
 body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background-image:radial-gradient(var(--dot) 1px,transparent 1px);background-size:22px 22px;-webkit-mask-image:radial-gradient(ellipse 70% 60% at 50% 45%,#000 30%,transparent 75%);mask-image:radial-gradient(ellipse 70% 60% at 50% 45%,#000 30%,transparent 75%)}
 .mono{font-family:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace}
-main{width:100%;max-width:520px;background:var(--card);border:1px solid var(--line);border-radius:8px;box-shadow:0 1px 2px rgba(0,0,0,.04),0 16px 40px -16px rgba(0,0,0,.16);overflow:hidden}
-.inner{padding:36px 36px 30px}
-.logo{display:block;max-height:40px;max-width:180px;margin:0 0 26px}
+main{width:100%;max-width:520px;background:var(--card);border:1px solid var(--line);border-top:3px solid var(--brand);border-radius:8px;box-shadow:0 1px 2px rgba(0,0,0,.04),0 16px 40px -16px rgba(0,0,0,.16);overflow:hidden}
+.top{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:16px 36px;border-bottom:1px solid var(--line)}
+.brand{display:block;height:24px;width:auto}
+.brand .word{fill:var(--ink)}
+.product{font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);white-space:nowrap}
+.logo{display:block;max-height:28px;max-width:140px}
+.inner{padding:30px 36px 30px}
 .icon{width:44px;height:44px;border-radius:6px;background:var(--tint);display:flex;align-items:center;justify-content:center;margin:0 0 24px}
 .eyebrow{display:flex;align-items:center;gap:8px;margin:0 0 12px;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--brand-ink)}
 .eyebrow::before{content:"";width:6px;height:6px;background:var(--brand)}
@@ -140,11 +156,22 @@ dd{margin:0;flex:1;min-width:0;font-size:14px;line-height:1.45;color:var(--ink);
 .btn{flex:none;display:inline-flex;align-items:center;gap:8px;padding:10px 14px;border-radius:6px;background:var(--brand);color:#fff;text-decoration:none;font-size:12px;font-weight:500;letter-spacing:.06em;text-transform:uppercase;white-space:nowrap}
 .btn:hover{background:var(--brand-dark)}
 .btn:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
-footer{padding:14px 36px;border-top:1px solid var(--line);font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--faint)}
-@media (max-width:480px){.inner{padding:28px 22px 24px}footer{padding:14px 22px}h1{font-size:25px}.row{flex-direction:column;gap:4px}dt{flex:none}.help{flex-wrap:wrap}.btn{width:100%;justify-content:center}}
+footer{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:14px 36px;border-top:1px solid var(--line);background:var(--sunken);font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--faint)}
+.by{display:inline-flex;align-items:center;gap:7px;color:var(--muted)}
+.by svg{height:14px;width:auto}
+@media (max-width:480px){.top{padding:14px 22px}.inner{padding:24px 22px 24px}footer{padding:14px 22px}h1{font-size:25px}.row{flex-direction:column;gap:4px}dt{flex:none}.help{flex-wrap:wrap}.btn{width:100%;justify-content:center}}
 "#;
 
-/// The "no entry" mark shown when the company has no logo.
+/// The Aavishield logo (mark + word), as the website draws it. Inline because
+/// this page may not fetch anything; the word's colour comes from the page
+/// (`.brand .word`) so it reads in light and dark mode.
+/// Regenerate with scripts/brand/make-lockup-svg.py.
+const LOCKUP_SVG: &str = include_str!("../assets/logo-lockup.svg");
+
+/// The orange shield mark on its own, for the "Protected by" footer line.
+const MARK_SVG: &str = r##"<svg viewBox="446 445 181 190" aria-hidden="true"><path fill="#FF7000" d="M588.666,552.478c2.711-3.8,5.051-7.745,6.998-11.808.407-.849.804-1.707,1.185-2.566,5.464-12.309,8.234-25.816,8.234-40.148v-30.421l-7.391.002h-.008c-6.677,0-13.871-1.925-16.61-16.175l-1.151-5.996h-86.475l-.963,6.268c-1.478,9.623-6.4,14.406-16.459,15.992l-6.239.984v37.629c0,11.684,2.264,22.657,6.731,32.614,2.43,5.419,5.45,10.499,9.004,15.157l-38.859,79.965,11.238.495c1.684.073,3.355.111,5.024.111,26.882-.002,51.776-9.639,74.141-28.69,22.504,19.084,47.642,28.741,74.866,28.741,1.176,0,2.359-.019,3.544-.054l11.199-.342-38.01-81.759ZM470.107,619.551l26.226-53.969,29.937,30.07c-17.419,14.531-35.926,22.431-56.163,23.9ZM547.81,595.601l25.162-25.605-6.64-14.33-29.311,29.835-37.341-37.507c-3.925-4.521-7.182-9.63-9.676-15.189-3.607-8.042-5.436-16.98-5.436-26.565v-25.439c10.64-3.274,17.805-10.293,21.082-20.654h62.429c3.795,11.81,11.463,19.194,22.224,21.44v16.369c0,12.253-2.343,23.742-6.966,34.157-.323.728-.657,1.452-1,2.17-.352.735-.727,1.464-1.111,2.19l-23.033-49.545h-41.873l-19.561,43.772c1.848,4.633,5.348,9.299,8.989,13.496l19.959-42.488h23.058l17.216,37.031.022-.01,12.079,26.068.009-.009,25.441,54.723c-20.113-1.681-38.479-9.583-55.721-23.91Z"/></svg>"##;
+
+/// The "no entry" mark above the heading.
 const ICON: &str = r##"<div class="icon" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#FF7000" stroke-width="2.2" stroke-linecap="square"><circle cx="12" cy="12" r="9"/><path d="M5.7 5.7l12.6 12.6"/></svg></div>"##;
 
 /// Envelope shown in the IT support panel.
@@ -168,6 +195,26 @@ fn mailto_encode(s: &str) -> String {
     out
 }
 
+/// A category as a person reads it. Policies send slugs ("social_media",
+/// "domain"); a name a person wrote ("Malware Protection") is kept as is.
+fn category_label(category: &str) -> String {
+    let c = category.trim();
+    match c {
+        "" => "Company policy".to_string(),
+        "domain" => "Blocked website".to_string(),
+        "url_category" => "Website category".to_string(),
+        _ if c.contains('_') || c.chars().all(|ch| ch.is_ascii_lowercase() || ch == '-') => {
+            let words = c.replace(['_', '-'], " ");
+            let mut chars = words.chars();
+            match chars.next() {
+                Some(first) => first.to_uppercase().collect::<String>() + chars.as_str(),
+                None => String::new(),
+            }
+        }
+        _ => c.to_string(),
+    }
+}
+
 /// Renders the block page.
 ///
 /// `category` is the kind of block ("Malware
@@ -180,7 +227,7 @@ pub fn render(branding: &Branding, domain: &str, reason: &str, category: &str) -
     let subject = mailto_encode(&format!("Access request: {domain}"));
     let domain = escape(domain);
     let reason = escape(reason);
-    let category = escape(category);
+    let category = escape(&category_label(category));
 
     let heading = if company.is_empty() {
         "Access blocked".to_string()
@@ -188,15 +235,18 @@ pub fn render(branding: &Branding, domain: &str, reason: &str, category: &str) -
         format!("Blocked by {company}")
     };
 
-    // The company's logo when it has one (sized so a large source image can't
-    // push the card off-screen), otherwise a neutral "no entry" mark.
-    let mark = if branding.logo_url.is_empty() {
-        ICON.to_string()
+    // Header: the Aavishield logo, and on the right the company's own logo
+    // when it has one (sized so a large source image can't push the card
+    // off-screen), otherwise what this page is.
+    let right = if branding.logo_url.is_empty() {
+        "<span class=\"product mono\">Secure web gateway</span>".to_string()
     } else {
         let src = escape(&branding.logo_url);
         let alt = if company.is_empty() { "Company logo".to_string() } else { company.clone() };
         format!("<img class=\"logo\" src=\"{src}\" alt=\"{alt}\">")
     };
+    let brand = LOCKUP_SVG.replacen("<svg ", "<svg class=\"brand\" ", 1);
+    let top = format!("<header class=\"top\">{brand}{right}</header>");
 
     let closing = if branding.message.is_empty() {
         "If you believe this is a mistake, contact your IT administrator.".to_string()
@@ -222,14 +272,15 @@ pub fn render(branding: &Branding, domain: &str, reason: &str, category: &str) -
         }
     };
 
-    let footer = if company.is_empty() {
+    let policy = if company.is_empty() {
         "Your organization's security policy".to_string()
     } else {
         format!("{company} security policy")
     };
+    let footer = format!("<span>{policy}</span><span class=\"by\">Protected by {MARK_SVG}Aavishield</span>");
 
     format!(
-        r#"<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>{heading}</title><style>{STYLE}</style></head><body><main><div class="inner">{mark}<p class="eyebrow mono">Site blocked</p><h1>{heading}</h1><p class="lead">This site is not permitted on this device.</p><dl><div class="row"><dt class="mono">Site</dt><dd class="mono">{domain}</dd></div><div class="row"><dt class="mono">Reason</dt><dd>{reason}</dd></div><div class="row"><dt class="mono">Category</dt><dd>{category}</dd></div></dl><p class="note">{closing}</p>{contact}</div><footer class="mono">{footer}</footer></main></body></html>"#
+        r#"<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>{heading}</title><style>{STYLE}</style></head><body><main>{top}<div class="inner">{ICON}<p class="eyebrow mono">Site blocked</p><h1>{heading}</h1><p class="lead">This site is not permitted on this device.</p><dl><div class="row"><dt class="mono">Site</dt><dd class="mono">{domain}</dd></div><div class="row"><dt class="mono">Reason</dt><dd>{reason}</dd></div><div class="row"><dt class="mono">Category</dt><dd>{category}</dd></div></dl><p class="note">{closing}</p>{contact}</div><footer class="mono">{footer}</footer></main></body></html>"#
     )
 }
 
@@ -247,11 +298,34 @@ mod tests {
     }
 
     #[test]
-    fn test_renders_the_company_name_not_the_vendor_name() {
+    fn test_headline_is_the_company_and_the_page_carries_our_logo() {
         let html = render(&branded(), "chatgpt.com", "Not approved", "AI tools");
-        assert!(html.contains("Blocked by Acme Corp"));
+        assert!(html.contains("<title>Blocked by Acme Corp</title>"));
+        assert!(html.contains("<h1>Blocked by Acme Corp</h1>"));
         assert!(html.contains("Acme Corp security policy"));
-        assert!(!html.contains("Aavishield"));
+        assert!(html.contains("Protected by"));
+        assert!(html.contains("<svg class=\"brand\""));
+        // The company's own logo sits beside ours.
+        assert!(html.contains("src=\"https://cdn.example.com/acme.png\""));
+    }
+
+    #[test]
+    fn test_category_slugs_read_as_words() {
+        assert_eq!(category_label("social_media"), "Social media");
+        assert_eq!(category_label("gambling"), "Gambling");
+        assert_eq!(category_label("domain"), "Blocked website");
+        assert_eq!(category_label("url_category"), "Website category");
+        assert_eq!(category_label("Malware Protection"), "Malware Protection");
+        assert_eq!(category_label(""), "Company policy");
+    }
+
+    /// The page may not fetch anything: our logo is inline, never a URL.
+    #[test]
+    fn test_our_logo_is_inline() {
+        let html = render(&Branding::default(), "chatgpt.com", "Not approved", "AI tools");
+        assert!(html.contains("aria-label=\"Aavishield\""));
+        assert!(!html.contains("aavishield.com/"));
+        assert!(html.contains("Secure web gateway"));
     }
 
     #[test]

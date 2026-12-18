@@ -955,12 +955,38 @@ fn polite_stop(pid: i32) {
 /// below uses a tool the OS already ships, for the same reason the rest of
 /// this crate does.
 async fn notify_blocked(app_name: &str) {
-    let safe: String = app_name.chars().filter(|c| !matches!(c, '"' | '\\' | '\'' | '\n' | '\r')).take(80).collect();
-    notify(
-        "Blocked by your company",
-        &format!("{safe} is not allowed on this device. Contact your IT administrator if you need access."),
+    let (title, body) = blocked_text(app_name, &crate::block_page::company_name());
+    notify(&title, &body).await;
+}
+
+/// The words of the "app blocked" notification. The company comes first,
+/// as on the block page: the decision is theirs; the banner itself carries
+/// the Aavishield name and logo.
+fn blocked_text(app_name: &str, company: &str) -> (String, String) {
+    let clean = |s: &str, max: usize| -> String {
+        s.chars().filter(|c| !matches!(c, '"' | '\\' | '\'' | '\n' | '\r')).take(max).collect::<String>().trim().to_string()
+    };
+    let app = clean(app_name, 80);
+    let company = clean(company, 60);
+    let who = if company.is_empty() { "Your company".to_string() } else { company };
+    (
+        format!("{app} was blocked"),
+        format!("{who} does not allow {app} on this device. Contact your IT administrator if you need it."),
     )
-    .await;
+}
+
+/// The Aavishield mark as a PNG file, for notifications that take an image
+/// path (Linux, Windows). Written once next to the agent's state; None when
+/// it cannot be written, and the notification goes out without it.
+#[cfg(any(target_os = "linux", target_os = "windows"))]
+fn notify_icon_path() -> Option<std::path::PathBuf> {
+    let path = crate::config::state_dir().join("notify-icon.png");
+    let current = std::fs::metadata(&path).map(|m| m.len() == crate::brand::MARK_PNG.len() as u64).unwrap_or(false);
+    if !current {
+        std::fs::create_dir_all(path.parent()?).ok()?;
+        std::fs::write(&path, crate::brand::MARK_PNG).ok()?;
+    }
+    Some(path)
 }
 
 /// Shows a desktop notification, best-effort and fire-and-forget — a laptop
@@ -986,7 +1012,12 @@ pub(crate) async fn notify(title: &str, body: &str) {
         }
         #[cfg(target_os = "linux")]
         {
-            let _ = std::process::Command::new("notify-send").args([title.as_str(), body.as_str()]).output();
+            // -a names the sender "Aavishield"; -i shows the mark. The packaged
+            // hicolor icon is the fallback when the file cannot be written.
+            let icon = notify_icon_path().map(|p| p.to_string_lossy().into_owned()).unwrap_or_else(|| "aavishield-agent".to_string());
+            let _ = std::process::Command::new("notify-send")
+                .args(["-a", "Aavishield", "-i", icon.as_str(), title.as_str(), body.as_str()])
+                .output();
         }
         // The text travels in environment variables, never inside the
         // script: a downloaded file's name is attacker-chosen, and pasting
@@ -996,17 +1027,32 @@ pub(crate) async fn notify(title: &str, body: &str) {
         #[cfg(target_os = "windows")]
         {
             register_toast_app_id();
+            // ToastGeneric: the title, the body, the Aavishield mark as the
+            // toast's logo, and "Aavishield" as the attribution line. The XML
+            // is fixed; text and the image path are set through the DOM, so
+            // nothing from outside is ever parsed as XML or PowerShell.
+            // `.Item(n)`, not `[n]`: PowerShell's indexer on a WinRT
+            // XmlNodeList returns $null past the first element, which is why
+            // toasts used to arrive with an empty body.
+            let icon = notify_icon_path().map(|p| p.to_string_lossy().into_owned()).unwrap_or_default();
             let script = format!(
                 "[Windows.UI.Notifications.ToastNotificationManager, Windows.UI.Notifications, ContentType=WindowsRuntime] > $null; \
-                 $t=[Windows.UI.Notifications.ToastNotificationManager]::GetTemplateContent(2); \
-                 $x=$t.GetElementsByTagName('text'); $x[0].AppendChild($t.CreateTextNode($env:AAVISHIELD_TOAST_TITLE)) > $null; \
-                 $x[1].AppendChild($t.CreateTextNode($env:AAVISHIELD_TOAST_BODY)) > $null; \
-                 [Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier('{TOAST_APP_ID}').Show([Windows.UI.Notifications.ToastNotification]::new($t))"
+                 [Windows.Data.Xml.Dom.XmlDocument, Windows.Data.Xml.Dom.XmlDocument, ContentType=WindowsRuntime] > $null; \
+                 $d=New-Object Windows.Data.Xml.Dom.XmlDocument; \
+                 $d.LoadXml('<toast><visual><binding template=''ToastGeneric''><text></text><text></text><text placement=''attribution''>Aavishield</text></binding></visual></toast>'); \
+                 $x=$d.GetElementsByTagName('text'); $x.Item(0).AppendChild($d.CreateTextNode($env:AAVISHIELD_TOAST_TITLE)) > $null; \
+                 $x.Item(1).AppendChild($d.CreateTextNode($env:AAVISHIELD_TOAST_BODY)) > $null; \
+                 if ($env:AAVISHIELD_TOAST_ICON -and (Test-Path -LiteralPath $env:AAVISHIELD_TOAST_ICON)) {{ \
+                   $i=$d.CreateElement('image'); $i.SetAttribute('placement','appLogoOverride'); \
+                   $i.SetAttribute('src',([System.Uri]$env:AAVISHIELD_TOAST_ICON).AbsoluteUri); \
+                   $d.GetElementsByTagName('binding').Item(0).AppendChild($i) > $null }}; \
+                 [Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier('{TOAST_APP_ID}').Show([Windows.UI.Notifications.ToastNotification]::new($d))"
             );
             let _ = crate::procutil::command("powershell")
                 .args(["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", &script])
                 .env("AAVISHIELD_TOAST_TITLE", &title)
                 .env("AAVISHIELD_TOAST_BODY", &body)
+                .env("AAVISHIELD_TOAST_ICON", &icon)
                 .output();
         }
     })
@@ -1061,6 +1107,29 @@ fn register_toast_app_id() {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn test_blocked_notification_names_the_app_and_the_company() {
+        let (title, body) = blocked_text("AnyDesk", "Acme Corp");
+        assert_eq!(title, "AnyDesk was blocked");
+        assert_eq!(body, "Acme Corp does not allow AnyDesk on this device. Contact your IT administrator if you need it.");
+    }
+
+    #[test]
+    fn test_blocked_notification_before_branding_arrives() {
+        let (_, body) = blocked_text("AnyDesk", "  ");
+        assert!(body.starts_with("Your company does not allow AnyDesk"));
+    }
+
+    /// The text reaches an AppleScript literal on macOS: quotes, backslashes
+    /// and newlines never get through, from the app name or the company.
+    #[test]
+    fn test_blocked_notification_strips_script_breaking_characters() {
+        let (title, body) = blocked_text("Evil\"App\\\n", "Ac'me\r");
+        for t in [&title, &body] {
+            assert!(!t.contains(['"', '\\', '\'', '\n', '\r']), "{t}");
+        }
+    }
 
     fn matcher(process_names: &[&str], path_patterns: &[&str], bundle_ids: &[&str]) -> Matcher {
         Matcher {

@@ -658,7 +658,8 @@ function BlockPagePanel({ canWrite }: { canWrite: boolean }) {
       <div className="space-y-4">
         <p className="text-sm text-muted-foreground">
           The page is headed <strong className="text-foreground">Blocked by {companyName}</strong> and
-          carries your logo, both taken from your company profile. These two fields are the rest of it.
+          shows your logo beside the Aavishield logo, both taken from your company profile. It looks the
+          same for http and https sites. These two fields are the rest of it.
         </p>
 
         <div>
