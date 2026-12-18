@@ -24,9 +24,10 @@ import (
 // reaches the browser.
 
 var agentWorkflowFiles = map[string]string{
-	"macos":   "agent-macos.yml",
-	"windows": "agent-windows.yml",
-	"linux":   "agent-linux.yml",
+	"macos":    "agent-macos.yml",
+	macosIntel: "agent-macos-intel.yml",
+	"windows":  "agent-windows.yml",
+	"linux":    "agent-linux.yml",
 }
 
 type CITriggerHandler struct {
@@ -103,7 +104,7 @@ func (h *CITriggerHandler) TriggerBuild(c *gin.Context) {
 	}
 	workflow, ok := agentWorkflowFiles[in.Platform]
 	if !ok {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "platform must be macos, windows or linux"})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "platform must be macos, macos-intel, windows or linux"})
 		return
 	}
 	ref := strings.TrimSpace(in.Ref)

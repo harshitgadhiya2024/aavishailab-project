@@ -196,11 +196,12 @@ func (h *SuperadminOverviewHandler) fleet(now time.Time) gin.H {
 		Status       string
 		AgentVersion string
 		OSType       string
+		Arch         string
 		LastSeenAt   *time.Time
 	}
 	var devices []row
 	h.db.Model(&models.Device{}).Where("status <> ?", "revoked").
-		Select("status, agent_version, os_type, last_seen_at").Scan(&devices)
+		Select("status, agent_version, os_type, metadata->>'agent_arch' AS arch, last_seen_at").Scan(&devices)
 
 	manifest, _ := readManifest()
 	latest := manifest.Version
@@ -225,7 +226,7 @@ func (h *SuperadminOverviewHandler) fleet(now time.Time) gin.H {
 		}
 		versions[v]++
 		// Measured against the release for the device's own platform.
-		if want := latestFor[platformForOS(d.OSType)]; want != "" && d.AgentVersion != want {
+		if want := latestFor[releasePlatform(d.OSType, d.Arch)]; want != "" && d.AgentVersion != want {
 			outdated++
 		}
 		byOS[normalizeOS(d.OSType)]++

@@ -7,7 +7,7 @@
 # of agent-macos.yml / agent-windows.yml / agent-linux.yml, only after that
 # workflow's build succeeded.
 #
-#   packaging/ci/publish-release.sh <macos|windows|linux> <version> <run id>
+#   packaging/ci/publish-release.sh <macos|macos-intel|windows|linux> <version> <run id>
 #
 # Needs R2_ENDPOINT_URL, R2_BUCKET, R2_ROOT, the AWS_* credentials,
 # AAVISHIELD_ADMIN_URL and AGENT_PACKAGE_UPLOAD_TOKEN.
@@ -19,10 +19,10 @@ RUN_ID="${3:?run id is required}"
 : "${R2_ENDPOINT_URL:?}" "${R2_BUCKET:?}" "${R2_ROOT:?}" "${AAVISHIELD_ADMIN_URL:?}" "${AGENT_PACKAGE_UPLOAD_TOKEN:?}"
 
 case "$PLATFORM" in
-    macos) EXT=pkg ;;
+    macos|macos-intel) EXT=pkg ;;
     windows) EXT=msi ;;
     linux) EXT=deb ;;
-    *) echo "::error::platform '$PLATFORM' must be macos, windows or linux"; exit 1 ;;
+    *) echo "::error::platform '$PLATFORM' must be macos, macos-intel, windows or linux"; exit 1 ;;
 esac
 
 r2() { aws --endpoint-url "$R2_ENDPOINT_URL" "$@"; }

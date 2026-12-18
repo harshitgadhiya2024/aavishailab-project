@@ -156,7 +156,7 @@ func (h *PortalHandler) overviewDevices(emp *models.Employee, now time.Time) []o
 		od.Stale = dv.LastSeenAt == nil || now.Sub(*dv.LastSeenAt) > staleAfter
 		// Compared with the release for this device's own platform: a Windows
 		// release must never tell a Mac it is out of date.
-		if latest := manifest.versionFor(platformForOS(dv.OSType)); latest != "" && dv.AgentVersion != "" && versionLess(dv.AgentVersion, latest) {
+		if latest := manifest.versionFor(releasePlatform(dv.OSType, deviceArch(dv.Metadata))); latest != "" && dv.AgentVersion != "" && versionLess(dv.AgentVersion, latest) {
 			od.LatestVersion, od.UpdateAvailable = latest, true
 		}
 		if list, ok := dv.Metadata["posture_failed"].([]any); ok {

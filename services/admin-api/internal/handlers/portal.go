@@ -464,7 +464,7 @@ func (h *PortalHandler) Installers(c *gin.Context) {
 	}
 	version := ""
 	pkgs := gin.H{}
-	for _, osType := range []string{"macos", "windows", "linux"} {
+	for _, osType := range []string{"macos", macosIntel, "windows", "linux"} {
 		p := nativePackageJSON(c, osType)
 		pkgs[osType] = p
 		if p != nil && version == "" {

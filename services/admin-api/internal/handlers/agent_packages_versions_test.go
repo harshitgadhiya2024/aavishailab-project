@@ -65,6 +65,7 @@ func TestPackageFilenamesParseWithAndWithoutRustPrefix(t *testing.T) {
 	cases := []struct{ name, platform, version string }{
 		{"aavishield-agent-2.9.6.pkg", "macos", "2.9.6"},
 		{"aavishield-agent-rust-2.9.5.pkg", "macos", "2.9.5"},
+		{"aavishield-agent-2.9.16-intel.pkg", "macos-intel", "2.9.16"},
 		{"aavishield-agent-2.9.6.msi", "windows", "2.9.6"},
 		{"aavishield-agent-2.9.6-amd64.deb", "linux", "2.9.6"},
 		{"aavishield-agent-rust-2.9.5-amd64.deb", "linux", "2.9.5"},
@@ -74,5 +75,28 @@ func TestPackageFilenamesParseWithAndWithoutRustPrefix(t *testing.T) {
 		if !ok || p != c.platform || v != c.version {
 			t.Errorf("%s -> (%q, %q, %v), want (%q, %q)", c.name, p, v, ok, c.platform, c.version)
 		}
+	}
+}
+
+func TestIntelMacsAreOnTheirOwnReleaseLine(t *testing.T) {
+	cases := []struct{ os, arch, want string }{
+		{"darwin", "aarch64", "macos"},
+		{"darwin", "", "macos"}, // agents before the arch field: all Apple Silicon
+		{"darwin", "x86_64", "macos-intel"},
+		{"macos", "X86_64", "macos-intel"},
+		{"windows", "x86_64", "windows"},
+		{"linux", "x86_64", "linux"},
+	}
+	for _, c := range cases {
+		if got := releasePlatform(c.os, c.arch); got != c.want {
+			t.Errorf("releasePlatform(%q, %q) = %q, want %q", c.os, c.arch, got, c.want)
+		}
+	}
+
+	var m packageManifest
+	m.setPlatform("macos", "2.9.16", "aavishield-agent-2.9.16.pkg")
+	m.setPlatform("macos-intel", "2.9.1", "aavishield-agent-2.9.1-intel.pkg")
+	if m.versionFor("macos") != "2.9.16" || m.versionFor("macos-intel") != "2.9.1" {
+		t.Errorf("versions mixed up: %+v", m.Versions)
 	}
 }

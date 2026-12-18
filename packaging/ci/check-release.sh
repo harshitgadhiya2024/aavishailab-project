@@ -5,7 +5,7 @@
 # than this platform's latest release. Called by the resolve job of
 # agent-macos.yml / agent-windows.yml / agent-linux.yml.
 #
-#   packaging/ci/check-release.sh <macos|windows|linux> <version>
+#   packaging/ci/check-release.sh <macos|macos-intel|windows|linux> <version>
 #
 # R2 layout (under $R2_ROOT):
 #   releases/<platform>/<version>/manifest.json   a published release
@@ -21,8 +21,8 @@ VERSION="${2:?version is required}"
 : "${R2_ENDPOINT_URL:?}" "${R2_BUCKET:?}" "${R2_ROOT:?}"
 
 case "$PLATFORM" in
-    macos|windows|linux) ;;
-    *) echo "::error::platform '$PLATFORM' must be macos, windows or linux"; exit 1 ;;
+    macos|macos-intel|windows|linux) ;;
+    *) echo "::error::platform '$PLATFORM' must be macos, macos-intel, windows or linux"; exit 1 ;;
 esac
 if ! [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
     echo "::error::version '$VERSION' is not MAJOR.MINOR.PATCH"
@@ -47,12 +47,17 @@ semver_dirs() {
         | grep -E '^[0-9]+\.[0-9]+\.[0-9]+$' || true
 }
 
-if published "$R2_ROOT/releases/$PLATFORM/$VERSION/manifest.json" || published "$R2_ROOT/releases/$VERSION/manifest.json"; then
+# Intel Macs got their own line long after the shared releases/<version>/
+# ones, which never contained an Intel build, so only its own folder counts.
+LEGACY="$R2_ROOT/releases/"
+[[ "$PLATFORM" == "macos-intel" ]] && LEGACY=""
+
+if published "$R2_ROOT/releases/$PLATFORM/$VERSION/manifest.json" || { [[ -n "$LEGACY" ]] && published "$R2_ROOT/releases/$VERSION/manifest.json"; }; then
     echo "::error::$PLATFORM $VERSION is already published — bump the version"
     exit 1
 fi
 
-latest=$( { semver_dirs "$R2_ROOT/releases/"; semver_dirs "$R2_ROOT/releases/$PLATFORM/"; } | sort -V | tail -1)
+latest=$( { [[ -n "$LEGACY" ]] && semver_dirs "$LEGACY"; semver_dirs "$R2_ROOT/releases/$PLATFORM/"; } | sort -V | tail -1)
 if [[ -n "$latest" ]] && [[ "$(printf '%s\n%s\n' "$latest" "$VERSION" | sort -V | tail -1)" != "$VERSION" ]]; then
     echo "::error::$VERSION is older than the latest $PLATFORM release $latest"
     exit 1

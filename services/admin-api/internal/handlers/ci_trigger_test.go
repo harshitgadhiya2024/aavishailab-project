@@ -181,8 +181,8 @@ func TestBuildStatusParsesRuns(t *testing.T) {
 	if err := json.Unmarshal(w.Body.Bytes(), &resp); err != nil {
 		t.Fatal(err)
 	}
-	if !resp.Configured || len(resp.Runs) != 3 {
-		t.Fatalf("expected the run from each of the three platform workflows: %+v", resp)
+	if !resp.Configured || len(resp.Runs) != len(agentWorkflowFiles) {
+		t.Fatalf("expected the run from each platform workflow: %+v", resp)
 	}
 	if resp.Runs[0].Platform == "" || resp.Runs[0].Conclusion != "success" || resp.Runs[0].ID != 123 {
 		t.Errorf("run parsed incorrectly: %+v", resp.Runs[0])

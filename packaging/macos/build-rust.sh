@@ -38,19 +38,28 @@ APP_NAME="Aavishield.app"
 ADMIN_URL="${AAVISHIELD_ADMIN_URL:-https://api.aavishield.com}"
 PORTAL_URL="${AAVISHIELD_PORTAL_URL:-https://employee.aavishield.com}"
 
-# Apple Silicon only, same known gap build.sh's own comments document for
-# the Python build (and the same one agent-macos.yml's build job carries
-# for the exact same reason: cross-compiling universal2 from this toolchain
-# needs Apple's SDK for the other slice, which this environment can't fetch
-# from an unofficial source). A universal2 build is a separate piece of
-# work — `rustup target add x86_64-apple-darwin` plus `lipo` to merge the
-# two slices — not attempted here.
-if [[ "$(uname -m)" != "arm64" ]]; then
-    echo "!! This produces an arm64-only binary; building on $(uname -m) would produce the wrong slice." >&2
-    exit 1
-fi
+# One architecture per package: Apple Silicon (arm64) and Intel (x86_64) are
+# separate builds with separate release lines (agent-macos.yml /
+# agent-macos-intel.yml), not one universal2 binary. MAC_ARCH picks which;
+# it defaults to this machine's own architecture, so the Intel workflow
+# (on an Intel runner) needs no setting. The Intel package carries an
+# -intel suffix so the two never share a filename.
+MAC_ARCH="${MAC_ARCH:-$(uname -m)}"
+case "$MAC_ARCH" in
+    arm64)
+        RUST_TARGET="aarch64-apple-darwin"
+        PKG_SUFFIX=""
+        MAC_KIND="Apple Silicon"
+        ;;
+    x86_64)
+        RUST_TARGET="x86_64-apple-darwin"
+        PKG_SUFFIX="-intel"
+        MAC_KIND="Intel"
+        ;;
+    *) echo "!! MAC_ARCH must be arm64 or x86_64, not $MAC_ARCH" >&2; exit 1 ;;
+esac
 
-echo "==> Building Aavishield Rust connector $VERSION for macOS (arm64)"
+echo "==> Building Aavishield Rust connector $VERSION for macOS ($MAC_KIND, $MAC_ARCH)"
 echo "    admin:  $ADMIN_URL"
 echo "    portal: $PORTAL_URL"
 
@@ -64,9 +73,13 @@ mkdir -p "$ROOT_DIR$INSTALL_PREFIX" "$ROOT_DIR/Library/LaunchAgents" "$OUT_DIR"
 # and loop forever redownloading itself, since the fallback never equals
 # whatever version the manifest actually advertises.
 echo "==> cargo build --release"
-(cd "$AGENT_DIR" && AAVISHIELD_VERSION="$VERSION" cargo build --release --target aarch64-apple-darwin)
-AGENT_BUILD_BIN="$AGENT_DIR/target/aarch64-apple-darwin/release/aavishield-agent"
+rustup target add "$RUST_TARGET" >/dev/null 2>&1 || true
+(cd "$AGENT_DIR" && AAVISHIELD_VERSION="$VERSION" cargo build --release --target "$RUST_TARGET")
+AGENT_BUILD_BIN="$AGENT_DIR/target/$RUST_TARGET/release/aavishield-agent"
 [[ -x "$AGENT_BUILD_BIN" ]] || { echo "!! build did not produce $AGENT_BUILD_BIN" >&2; exit 1; }
+# The wrong slice would install fine and then never start ("bad CPU type").
+lipo -archs "$AGENT_BUILD_BIN" | grep -qx "$MAC_ARCH" || {
+    echo "!! $AGENT_BUILD_BIN is $(lipo -archs "$AGENT_BUILD_BIN"), expected $MAC_ARCH" >&2; exit 1; }
 
 # ─── 2. Assemble the .app bundle ──────────────────────────────────────────────
 # A real bundle, not a bare Mach-O binary: macOS's TCC privacy system (Screen
@@ -217,18 +230,57 @@ chmod +x "$BUILD_DIR/scripts/postinstall"
 
 # ─── 6. Build the package ──────────────────────────────────────────────────────
 PKG_RAW="$BUILD_DIR/$IDENTIFIER-raw.pkg"
-PKG_OUT="$OUT_DIR/aavishield-agent-$VERSION.pkg"
+PKG_OUT="$OUT_DIR/aavishield-agent-$VERSION$PKG_SUFFIX.pkg"
 
 echo "==> pkgbuild"
 pkgbuild --root "$ROOT_DIR" --scripts "$BUILD_DIR/scripts" \
     --identifier "$IDENTIFIER" --version "$VERSION" \
     --install-location / "$PKG_RAW"
 
+# A distribution that refuses the wrong kind of Mac with a clear message,
+# instead of installing an agent that cannot run there (Intel) or one that
+# only runs through Rosetta and then follows the wrong update line (Apple
+# Silicon). hw.optional.arm64 is 1 only on Apple Silicon, also when the
+# Installer itself runs under Rosetta.
+echo "==> distribution (for $MAC_KIND Macs only)"
+DIST="$BUILD_DIR/distribution.xml"
+productbuild --synthesize --package "$PKG_RAW" "$DIST"
+if [[ "$MAC_ARCH" == "arm64" ]]; then
+    WANT_ARM=1
+    WRONG_MSG="This Mac has an Intel processor, and this installer is for Macs with Apple silicon. Download the Intel version of Aavishield from your employee portal."
+else
+    WANT_ARM=0
+    WRONG_MSG="This Mac has Apple silicon, and this installer is for Macs with an Intel processor. Download the Apple Silicon version of Aavishield from your employee portal."
+fi
+python3 - "$DIST" "$MAC_ARCH" "$WANT_ARM" "$WRONG_MSG" <<'PY'
+import re, sys
+path, arch, want_arm, msg = sys.argv[1:]
+s = open(path).read()
+s = re.sub(r'hostArchitectures="[^"]*"', f'hostArchitectures="{arch}"', s)
+check = f"""    <installation-check script="aavishieldArchCheck()"/>
+    <script><![CDATA[
+function aavishieldArchCheck() {{
+    var arm = system.sysctl('hw.optional.arm64') == 1 ? 1 : 0;
+    if (arm != {want_arm}) {{
+        my.result.type = 'Fatal';
+        my.result.title = 'Wrong installer for this Mac';
+        my.result.message = '{msg}';
+        return false;
+    }}
+    return true;
+}}
+]]></script>
+"""
+s = s.replace("<choices-outline>", check + "    <choices-outline>", 1)
+open(path, "w").write(s)
+PY
+grep -q "aavishieldArchCheck" "$DIST" || { echo "!! architecture check missing from $DIST" >&2; exit 1; }
+
 echo "==> productbuild"
 if [[ -n "${DEVELOPER_ID_INSTALLER:-}" ]]; then
-    productbuild --package "$PKG_RAW" --sign "$DEVELOPER_ID_INSTALLER" "$PKG_OUT"
+    productbuild --distribution "$DIST" --package-path "$BUILD_DIR" --sign "$DEVELOPER_ID_INSTALLER" "$PKG_OUT"
 else
-    productbuild --package "$PKG_RAW" "$PKG_OUT"
+    productbuild --distribution "$DIST" --package-path "$BUILD_DIR" "$PKG_OUT"
 fi
 
 # ─── 7. Notarize ────────────────────────────────────────────────────────────────
