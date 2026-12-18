@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { AlertTriangle, AppWindow, Ban, Loader2, Plus, Search, ShieldAlert, Sparkles, LayoutGrid } from "lucide-react";
 import { appControlApi, employeeApi, teamApi } from "@/lib/api";
@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils";
 import { BlockDrawer, AppIcon, type DrawerTarget } from "@/components/appcontrol/BlockDrawer";
 import { ByEmployeeView } from "@/components/appcontrol/ByEmployeeView";
 import { MetricCard, MetricRow } from "@/components/ui/MetricCard";
+import { Pagination } from "@/components/ui/Pagination";
 import {
   blockStatus, categoryLabel, groupInstalls, isHighRisk, riskBadge,
   type AppGroup, type AppRule, type CatalogApp, type InstalledApp,
@@ -49,15 +50,23 @@ export default function ApplicationsPage() {
   const [category, setCategory] = useState("");
   const [showSystem, setShowSystem] = useState(false);
   const [drawer, setDrawer] = useState<DrawerTarget | null>(null);
+  const [page, setPage] = useState(1);
+  const [limit, setLimit] = useState(20);
 
   const installed = useQuery({ queryKey: ["app-control", "installed"], queryFn: fetchAllInstalled });
   const rulesQ = useQuery({ queryKey: ["app-control", "rules"], queryFn: async () => ((await appControlApi.listRules()).data?.rules ?? []) as AppRule[] });
   const catalogQ = useQuery({ queryKey: ["app-control", "catalog"], queryFn: async () => ((await appControlApi.catalog()).data?.applications ?? []) as CatalogApp[] });
-  const teamsQ = useQuery({ queryKey: ["teams-lite"], queryFn: async () => ((await teamApi.list()).data?.data ?? []) as any[] });
-  const empQ = useQuery({ queryKey: ["employees-lite"], queryFn: () => employeeApi.list({ limit: 500 }) });
+  // Same key and the same cached shape (the whole response) as the Web
+  // gateway page. This key used to cache a bare array here and the whole
+  // response there, so opening Application Control after Web gateway found a
+  // response object where it expected an array and the page crashed
+  // ("T.map is not a function") until a reload. Under "teams" it also
+  // refreshes when a team is added or renamed.
+  const teamsQ = useQuery({ queryKey: ["teams", "lite"], queryFn: () => teamApi.list() });
+  const empQ = useQuery({ queryKey: ["employees-lite"], queryFn: () => employeeApi.listAll() });
 
   const employees: any[] = empQ.data?.data?.data ?? [];
-  const teams: any[] = teamsQ.data ?? [];
+  const teams: any[] = teamsQ.data?.data?.data ?? [];
   const teamNames = useMemo(() => new Map(teams.map(t => [t.id as string, t.name as string])), [teams]);
   const groups = useMemo(() => groupInstalls(installed.data ?? [], rulesQ.data ?? []), [installed.data, rulesQ.data]);
   const visible = useMemo(() => groups.filter(g => showSystem || !g.system), [groups, showSystem]);
@@ -93,6 +102,12 @@ export default function ApplicationsPage() {
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [visible, filter, category, search, teamNames]);
+
+  // A company with a few dozen devices reports hundreds of apps; the table
+  // used to render every one of them. Any change of filter starts at page 1.
+  useEffect(() => { setPage(1); }, [filter, category, search, showSystem]);
+  const totalPages = Math.max(1, Math.ceil(rows.length / limit));
+  const pageRows = useMemo(() => rows.slice((page - 1) * limit, page * limit), [rows, page, limit]);
 
   const loading = installed.isLoading || rulesQ.isLoading;
 
@@ -187,7 +202,7 @@ export default function ApplicationsPage() {
                   </tr>
                 ) : rows.length === 0 ? (
                   <tr><td colSpan={5} className="py-12 text-center text-sm text-muted-foreground">No apps match. Try another filter or clear the search.</td></tr>
-                ) : rows.map(g => {
+                ) : pageRows.map(g => {
                   const r = riskBadge(g.risk);
                   const st = statusOf(g);
                   const people = [...g.people.values()];
@@ -233,6 +248,10 @@ export default function ApplicationsPage() {
               </tbody>
             </table>
           </div>
+          {!loading && rows.length > 0 && (
+            <Pagination page={page} totalPages={totalPages} total={rows.length} limit={limit}
+              onPageChange={setPage} onLimitChange={n => { setLimit(n); setPage(1); }} />
+          )}
           {!loading && rows.length > 0 && (
             <p className="border-t border-border px-4 py-2.5 text-xs text-subtle">
               {rows.length} of {visible.length} apps{!showSystem && stats.hidden > 0 ? ` · ${stats.hidden} system apps hidden` : ""} · click an app to see who has it
