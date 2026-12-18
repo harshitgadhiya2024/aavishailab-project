@@ -34,7 +34,7 @@ const GOALS: { id: string; label: string; categories: string[] }[] = [
   { id: "ai", label: "Unapproved AI tools", categories: ["ai_tools"] },
   { id: "risky", label: "Risky and distracting sites", categories: ["social_media", "gambling", "adult_content", "torrent", "dating"] },
   { id: "vpn", label: "VPNs and proxies", categories: ["vpn_proxy"] },
-  { id: "uploads", label: "Files sent to personal email and cloud", categories: ["webmail_personal_email", "cloud_storage"] },
+  { id: "uploads", label: "Personal email and cloud storage sites", categories: ["webmail_personal_email", "cloud_storage"] },
   { id: "time", label: "Streaming and gaming at work", categories: ["streaming", "gaming"] },
 ];
 
@@ -312,7 +312,7 @@ function InstallStep({ ob, email, onNext, onBack }: { ob: Onboarding; email: str
         </Item>
         <Item n={2} done={connected}>Download the installer for your computer and run it. It connects to your organization on its own.</Item>
         <Item n={3} done={firstEvent}>
-          Try it: open a site you blocked in step 2, or upload a test file with a sample card number to Gmail or ChatGPT.
+          Try it: open a site you blocked in step 2. You will see the block page, and the visit shows up in your console within a minute.
         </Item>
       </ol>
 
