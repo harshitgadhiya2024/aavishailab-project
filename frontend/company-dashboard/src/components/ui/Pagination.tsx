@@ -54,6 +54,13 @@ export function Pagination({
   if (total === 0) return null;
   if (totalPages <= 1 && !onLimitChange) return null;
 
+  // The selector must always list the page size actually in use. A <select>
+  // whose value isn't one of its options shows the first option instead, so a
+  // page loading 25 rows used to read "Rows 10" while showing 25.
+  const options = limitOptions.includes(limit)
+    ? limitOptions
+    : [...limitOptions, limit].sort((x, y) => x - y);
+
   const first = (page - 1) * limit + 1;
   const last = Math.min(page * limit, total);
   const arrow =
@@ -81,7 +88,7 @@ export function Pagination({
               aria-label="Rows per page"
               className="bg-background border border-border rounded px-1.5 py-1 text-xs text-body focus:outline-none focus:ring-2 focus:ring-brand-500"
             >
-              {limitOptions.map(option => (
+              {options.map(option => (
                 <option key={option} value={option}>
                   {option}
                 </option>
