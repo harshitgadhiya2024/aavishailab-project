@@ -91,7 +91,30 @@ diag() {
     ps -axo user,pid,command | grep -i '[a]avishield' || echo "no agent process"
     ls -la "$STATE" /tmp/aavishield-agent.* 2>&1
     sed 's/\x1b\[[0-9;]*m//g; s/[0-9a-f]\{8\}-[0-9a-f-]\{27\}/<uuid>/g' "$LOG" 2>/dev/null | tail -40
-    cat /tmp/aavishield-agent.err 2>/dev/null | tail -10
+    tail -5 /tmp/aavishield-agent.err 2>/dev/null
+    crash_report
+}
+
+# The crashing thread of the newest agent crash report, symbols only.
+crash_report() {
+    local ips
+    ips=$(ls -t "$HOME"/Library/Logs/DiagnosticReports/aavishield-agent*.ips /Library/Logs/DiagnosticReports/aavishield-agent*.ips 2>/dev/null | head -1)
+    [ -z "$ips" ] && { echo "no crash report"; return; }
+    echo "crash report: $(basename "$ips")"
+    python3 - "$ips" <<'PY'
+import json, sys
+raw = open(sys.argv[1]).read()
+body = json.loads(raw[raw.index("\n") + 1:])
+images = body.get("usedImages", [])
+print("exception:", body.get("exception", {}).get("type"), body.get("exception", {}).get("signal"))
+for t in body.get("threads", []):
+    if not t.get("triggered"):
+        continue
+    print("thread:", t.get("name") or t.get("queue") or "?")
+    for f in t.get("frames", [])[:30]:
+        img = images[f["imageIndex"]].get("name", "?") if f.get("imageIndex") is not None and f["imageIndex"] < len(images) else "?"
+        print(f"  {img:<28} {f.get('symbol', '?')}")
+PY
 }
 
 install_and_enroll() {  # $1 = token, $2 = label
@@ -100,7 +123,17 @@ install_and_enroll() {  # $1 = token, $2 = label
     chmod 600 "$STATE/enroll.json"
     if sudo installer -pkg "$WORK/agent.pkg" -target / >/dev/null; then pass "$2: installer finished"; else fail "$2: installer failed"; return 1; fi
     if wait_for 60 agent_running; then pass "$2: agent started (${WAITED}s)"; else fail "$2: agent did not start"; return 1; fi
-    if wait_for 90 enrolled; then pass "$2: enrolled (${WAITED}s)"; else fail "$2: not enrolled"; diag; return 1; fi
+    if wait_for 90 enrolled; then
+        pass "$2: enrolled (${WAITED}s)"
+    else
+        fail "$2: not enrolled when started by launchd"; diag
+        echo "--- retry: start the app through LaunchServices (open -a) instead of launchd"
+        launchctl bootout "gui/$(id -u)/com.aavishield.agent" 2>/dev/null
+        pkill -x aavishield-agent 2>/dev/null; sleep 2
+        : >"$LOG"
+        open -a "$APP" 2>&1
+        if wait_for 90 enrolled; then note "$2: enrolled only when opened with open -a (${WAITED}s)"; else fail "$2: not enrolled with open -a either"; diag; return 1; fi
+    fi
     if [ ! -e "$STATE/enroll.json" ]; then pass "$2: one-time token file removed"; else fail "$2: token file left behind"; fi
     if wait_for 60 listening; then pass "$2: proxy listening on $PROXY (${WAITED}s)"; else fail "$2: proxy not listening"; fi
     if wait_for 120 proxy_on; then pass "$2: system proxy set to the agent (${WAITED}s)"; else fail "$2: system proxy not set"; fi
