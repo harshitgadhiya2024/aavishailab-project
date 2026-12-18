@@ -114,27 +114,37 @@ export function ConsoleShowcase({ screens }: { screens: ConsoleScreen[] }) {
               <span className="w-10" />
             </div>
             <div className="skeleton relative overflow-hidden" style={{ aspectRatio: `${s.shot.w * (1 - side)} / ${s.shot.h * VISIBLE_H}` }}>
-              <AnimatePresence initial={false}>
-                <motion.div
-                  key={s.id}
-                  initial={{ opacity: 0, scale: 1.03 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  exit={{ opacity: 0 }}
-                  transition={{ duration: 0.6, ease: EASE }}
-                  className="absolute inset-0"
-                >
-                  <Image
-                    src={s.shot.src}
-                    alt={s.shot.alt}
-                    width={s.shot.w}
-                    height={s.shot.h}
-                    sizes="(max-width: 1024px) 125vw, 1400px"
-                    quality={90}
-                    className="absolute right-0 top-0 h-auto max-w-none"
-                    style={{ width: `${100 / (1 - side)}%` }}
-                  />
-                </motion.div>
-              </AnimatePresence>
+              {/* Every screen stays mounted and stacked; only the active one is
+                  visible. Mounting just the active image made each switch start
+                  a fresh download, so the skeleton showed before the picture.
+                  Now all of them load as the block nears the viewport (still
+                  lazy) and switching is a cross-fade with no wait. */}
+              {screens.map((x, i) => {
+                const on = i === active;
+                const xSide = sidebarShare(x.shot);
+                return (
+                  <motion.div
+                    key={x.id}
+                    initial={false}
+                    animate={{ opacity: on ? 1 : 0, scale: on ? 1 : 1.03 }}
+                    transition={{ duration: 0.6, ease: EASE }}
+                    className="absolute inset-0"
+                    aria-hidden={!on}
+                    style={{ zIndex: on ? 1 : 0 }}
+                  >
+                    <Image
+                      src={x.shot.src}
+                      alt={on ? x.shot.alt : ""}
+                      width={x.shot.w}
+                      height={x.shot.h}
+                      sizes="(max-width: 1024px) 125vw, 1400px"
+                      quality={90}
+                      className="absolute right-0 top-0 h-auto max-w-none"
+                      style={{ width: `${100 / (1 - xSide)}%` }}
+                    />
+                  </motion.div>
+                );
+              })}
             </div>
             <figcaption className="sr-only">{s.title}</figcaption>
           </figure>

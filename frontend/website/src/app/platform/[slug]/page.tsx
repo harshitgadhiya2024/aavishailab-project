@@ -32,6 +32,10 @@ export function generateStaticParams() {
 export const dynamicParams = false;
 
 /** Guides and explainers about each control, linked under its FAQ. */
+// Literal class names so Tailwind generates them.
+const READING_COLS: Record<number, string> = { 1: "md:grid-cols-1", 2: "md:grid-cols-2", 3: "md:grid-cols-3" };
+const READING_SPAN: Record<number, string> = { 2: "md:col-span-2", 3: "md:col-span-3" };
+
 const READING: Record<ModuleSlug, { href: string; title: string; kind: string }[]> = {
   "web-gateway": [
     { href: "/knowledge-hub/web-filtering", title: "Block websites by category or domain", kind: "Guide" },
@@ -266,9 +270,11 @@ export default async function ModulePage(props: PageProps<"/platform/[slug]">) {
       {READING[m.slug].length > 0 && (
         <section aria-labelledby="reading" className="grid-band px-5 py-16 sm:px-8 md:px-12 md:py-20">
           <h2 id="reading" className="text-2xl font-normal tracking-tight text-fg">Read more about {m.name}</h2>
-          <ul className="mt-8 grid grid-cols-1 gap-px overflow-hidden rounded-[6px] border border-line bg-line md:grid-cols-3">
-            {READING[m.slug].map((r) => (
-              <li key={r.href} className="bg-bg">
+          {/* As many columns as links (up to 3), and the last card stretches
+              across a part-filled row, so no empty grey cell shows. */}
+          <ul className={`mt-8 grid grid-cols-1 gap-px overflow-hidden rounded-[6px] border border-line bg-line ${READING_COLS[Math.min(READING[m.slug].length, 3)]}`}>
+            {READING[m.slug].map((r, i, all) => (
+              <li key={r.href} className={`bg-bg ${i === all.length - 1 && all.length > 3 ? READING_SPAN[3 - ((all.length - 1) % 3)] ?? "" : ""}`}>
                 <Link href={r.href} className="group flex h-full flex-col p-6 transition-shadow duration-300 hover:shadow-[inset_0_0_0_1px_rgb(255_112_0/0.45)]">
                   <span className="font-mono text-[11px] uppercase tracking-[0.1em] text-muted">{r.kind}</span>
                   <span className="mt-3 text-[1.05rem] leading-snug tracking-[-0.015em] text-fg">{r.title}</span>
