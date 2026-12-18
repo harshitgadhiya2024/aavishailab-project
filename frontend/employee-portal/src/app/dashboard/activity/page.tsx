@@ -3,7 +3,7 @@
 import { createPortal } from "react-dom";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useSession } from "next-auth/react";
 import {
   Activity as ActivityIcon, AppWindow, Bug, CheckCircle2, Clock, Download, Globe,
@@ -182,6 +182,8 @@ function ActivityContent() {
       search: search || undefined,
     }),
     refetchInterval: wsConnected ? 60_000 : 15_000,
+    // Keep the current rows (and the pager) on screen while the next page loads.
+    placeholderData: keepPreviousData,
   });
   const events: ActivityEvent[] = Array.isArray(data?.data?.data) ? data.data.data : [];
   const total = data?.data?.total ?? 0;
@@ -537,6 +539,9 @@ function RequestDialog({ ev, onClose, onSent }: { ev: ActivityEvent; onClose: ()
 function RequestsList({ requests, loading, onWithdraw, withdrawing }: {
   requests: AccessRequest[]; loading: boolean; onWithdraw: (id: string) => void; withdrawing: boolean;
 }) {
+  // Up to 200 requests come back at once; show them a page at a time.
+  const [page, setPage] = useState(1);
+  const [limit, setLimit] = useState(10);
   if (loading) {
     return <div className="bg-card rounded-xl border border-border p-10 grid place-items-center"><Loader2 className="w-5 h-5 animate-spin text-brand-500" /></div>;
   }
@@ -548,9 +553,12 @@ function RequestsList({ requests, loading, onWithdraw, withdrawing }: {
       </div>
     );
   }
+  const totalPages = Math.max(1, Math.ceil(requests.length / limit));
+  const pageRequests = requests.slice((page - 1) * limit, page * limit);
   return (
-    <div className="bg-card rounded-xl border border-border divide-y divide-border">
-      {requests.map(r => {
+    <div className="bg-card rounded-xl border border-border">
+    <div className="divide-y divide-border">
+      {pageRequests.map(r => {
         const kind = KIND[r.kind] ?? KIND.website;
         const b = STATUS_BADGE[r.status] ?? STATUS_BADGE.pending;
         return (
@@ -586,6 +594,9 @@ function RequestsList({ requests, loading, onWithdraw, withdrawing }: {
           </div>
         );
       })}
+    </div>
+    <Pagination page={page} totalPages={totalPages} total={requests.length} limit={limit}
+      onPageChange={setPage} onLimitChange={n => { setLimit(n); setPage(1); }} />
     </div>
   );
 }

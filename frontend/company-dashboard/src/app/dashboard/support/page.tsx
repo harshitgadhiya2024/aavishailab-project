@@ -9,6 +9,7 @@ import { ticketApi } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { TOPICS, timeAgo, priorityTone } from "@/lib/support";
 import { StatusBadge } from "@/components/support/StatusBadge";
+import { Pagination } from "@/components/ui/Pagination";
 
 const VIEWS = [
   { id: "open", label: "Open" },
@@ -28,6 +29,8 @@ export default function SupportCenterPage() {
   const { data: session } = useSession();
   const first = ((session as any)?.user?.first_name as string) || "";
   const [view, setView] = useState<string>("open");
+  const [page, setPage] = useState(1);
+  const [limit, setLimit] = useState(10);
 
   const { data, isLoading } = useQuery({
     queryKey: ["tickets", view],
@@ -36,6 +39,9 @@ export default function SupportCenterPage() {
   });
   const tickets: any[] = data?.data?.tickets ?? [];
   const counts: Record<string, number> = data?.data?.counts ?? {};
+  // The server returns up to 200 requests; show them a page at a time.
+  const totalPages = Math.max(1, Math.ceil(tickets.length / limit));
+  const pageTickets = tickets.slice((page - 1) * limit, page * limit);
 
   return (
     <div className="mx-auto max-w-6xl space-y-8">
@@ -89,7 +95,7 @@ export default function SupportCenterPage() {
             <h3 className="pb-3 text-sm font-semibold text-foreground">Your requests</h3>
             <div role="tablist" className="-mb-px flex gap-1 overflow-x-auto">
               {VIEWS.map((v) => (
-                <button key={v.id} role="tab" aria-selected={view === v.id} onClick={() => setView(v.id)}
+                <button key={v.id} role="tab" aria-selected={view === v.id} onClick={() => { setView(v.id); setPage(1); }}
                   className={cn("whitespace-nowrap border-b-2 px-3 pb-3 text-sm transition-colors",
                     view === v.id ? "border-brand-500 font-medium text-foreground" : "border-transparent text-muted-foreground hover:text-foreground")}>
                   {v.label}
@@ -116,7 +122,7 @@ export default function SupportCenterPage() {
             </div>
           ) : (
             <ul className="divide-y divide-border">
-              {tickets.map((t) => (
+              {pageTickets.map((t) => (
                 <li key={t.id}>
                   <Link href={`/dashboard/support/${t.id}`} className="flex gap-3 px-5 py-4 transition-colors hover:bg-elevated">
                     <span className={cn("mt-2 h-2 w-2 flex-shrink-0 rounded-full", t.unread ? "bg-brand-500" : "bg-transparent")} aria-label={t.unread ? "New reply" : undefined} />
@@ -141,6 +147,10 @@ export default function SupportCenterPage() {
                 </li>
               ))}
             </ul>
+          )}
+          {!isLoading && (
+            <Pagination page={page} totalPages={totalPages} total={tickets.length} limit={limit}
+              onPageChange={setPage} onLimitChange={n => { setLimit(n); setPage(1); }} />
           )}
         </section>
 

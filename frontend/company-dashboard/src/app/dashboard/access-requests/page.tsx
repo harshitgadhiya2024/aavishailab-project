@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   AppWindow, Check, Download, Globe, Inbox, Loader2, Puzzle, RotateCcw, Search, X, XCircle,
 } from "lucide-react";
@@ -82,6 +82,8 @@ export default function AccessRequestsPage() {
       status: status || undefined, kind: kind || undefined, search: debounced || undefined, page, limit,
     }),
     refetchInterval: 15_000,
+    // Keep the current rows (and the pager) on screen while the next page loads.
+    placeholderData: keepPreviousData,
   });
 
   const requests: AccessRequest[] = data?.data?.data || [];

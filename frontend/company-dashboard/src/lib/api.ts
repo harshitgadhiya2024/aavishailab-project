@@ -155,6 +155,27 @@ export const demoApi = {
 // ─── Employees ───────────────────────────────────────────────────────────────
 export const employeeApi = {
   list: (params?: Record<string, any>) => api.get("/api/v1/employees", { params }),
+  /**
+   * Every employee, for pickers and lookups. The endpoint serves at most 100
+   * a page and answers a bigger limit with its default of 20, so asking for
+   * limit 500 in one go silently returned the first 20 employees. Pages are
+   * fetched 100 at a time; the result keeps list()'s shape.
+   */
+  listAll: async (params?: Record<string, any>) => {
+    const PAGE = 100;
+    const first = await api.get("/api/v1/employees", { params: { ...params, page: 1, limit: PAGE } });
+    const rows: any[] = [...(first.data?.data ?? [])];
+    const total: number = first.data?.total ?? rows.length;
+    const pages = Math.min(Math.ceil(total / PAGE), 100);
+    if (pages > 1) {
+      const rest = await Promise.all(
+        Array.from({ length: pages - 1 }, (_, i) =>
+          api.get("/api/v1/employees", { params: { ...params, page: i + 2, limit: PAGE } })),
+      );
+      for (const r of rest) rows.push(...(r.data?.data ?? []));
+    }
+    return { ...first, data: { ...first.data, data: rows, total, page: 1, limit: rows.length } };
+  },
   get: (id: string) => api.get(`/api/v1/employees/${id}`),
   create: (data: any) => api.post("/api/v1/employees", data),
   update: (id: string, data: any) => api.put(`/api/v1/employees/${id}`, data),

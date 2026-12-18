@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -48,6 +49,14 @@ export function Pagination({
   limitOptions = [10, 20, 50],
   className,
 }: PaginationProps) {
+  // A page past the end (the last row of the last page was deleted, a refresh
+  // brought back fewer rows, rows per page went up) showed an empty table
+  // under "Showing 21–20 of 20". Step back to the last page that has rows.
+  // total 0 is left alone: while a page loads its total reads 0 too.
+  useEffect(() => {
+    if (total > 0 && totalPages >= 1 && page > totalPages) onPageChange(totalPages);
+  }, [page, totalPages, total, onPageChange]);
+
   // With a rows-per-page selector the bar stays useful on a single page —
   // that's how you switch from 10 rows to 50. Without one, a single page has
   // nothing to offer, so it stays hidden as before.

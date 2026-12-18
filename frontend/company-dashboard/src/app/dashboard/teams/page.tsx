@@ -45,7 +45,7 @@ export default function TeamsPage() {
 
   const { data: empsData } = useQuery({
     queryKey: ["all-employees-assign"],
-    queryFn: () => employeeApi.list({ limit: 200, status: "active" }),
+    queryFn: () => employeeApi.listAll({ status: "active" }),
     enabled: !!assignModal,
   });
 
