@@ -1,0 +1,28 @@
+# Installs the PUBLISHED Intel Mac agent on a GitHub Intel Mac and tests it
+# end to end (packaging/macos/qa-intel.sh). Run it by hand after an Intel
+# release. It builds and publishes nothing.
+#
+# Before each run, put two fresh enrollment tokens (space separated) in the
+# INTEL_QA_ENROLL_TOKENS secret: each token works once.
+name: Agent — macOS (Intel) QA
+
+on:
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: agent-macos-intel-qa
+  cancel-in-progress: false
+
+jobs:
+  qa:
+    runs-on: macos-15-intel
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install and test the Intel agent
+        env:
+          ENROLL_TOKENS: ${{ secrets.INTEL_QA_ENROLL_TOKENS }}
+        run: bash packaging/macos/qa-intel.sh
