@@ -102,8 +102,8 @@ pub fn escape(s: &str) -> String {
     out
 }
 
-/// The page's stylesheet, in the Aavishield console style: off-white page on a
-/// faint grid, white card with hairline borders, orange (#FF7000) accent, mono
+/// The page's stylesheet, in the Aavishield console style: off-white page with
+/// the website's faded dot field behind the card, white card with hairline borders, orange (#FF7000) accent, mono
 /// uppercase labels with the square "pixel" marker, light heavy-tracked
 /// heading. Follows the OS dark mode with the console's dark palette.
 ///
@@ -111,11 +111,12 @@ pub fn escape(s: &str) -> String {
 /// blocked site's own origin, so it must not fetch fonts or styles from
 /// anywhere (those requests could themselves be blocked, or leak).
 const STYLE: &str = r#"
-:root{--bg:#FAFAFA;--card:#FFFFFF;--sunken:#F4F4F5;--line:#E7E7E8;--ink:#0B0B0D;--body:#3F3F46;--muted:#71717A;--faint:#A1A1AA;--brand:#FF7000;--brand-dark:#E56400;--brand-ink:#E56400;--tint:#FFF1E5;--grid:rgba(11,11,13,.05);color-scheme:light dark}
-@media (prefers-color-scheme:dark){:root{--bg:#09090B;--card:#121215;--sunken:#0E0E11;--line:#262629;--ink:#F4F4F5;--body:#D4D4D8;--muted:#A1A1AA;--faint:#71717A;--brand-ink:#FF8B33;--tint:#3A2312;--grid:rgba(244,244,245,.045)}}
+:root{--bg:#FAFAFA;--card:#FFFFFF;--sunken:#F4F4F5;--line:#E7E7E8;--ink:#0B0B0D;--body:#3F3F46;--muted:#71717A;--faint:#A1A1AA;--brand:#FF7000;--brand-dark:#E56400;--brand-ink:#E56400;--tint:#FFF1E5;--dot:rgba(11,11,13,.13);color-scheme:light dark}
+@media (prefers-color-scheme:dark){:root{--bg:#09090B;--card:#121215;--sunken:#0E0E11;--line:#262629;--ink:#F4F4F5;--body:#D4D4D8;--muted:#A1A1AA;--faint:#71717A;--brand-ink:#FF8B33;--tint:#3A2312;--dot:rgba(255,255,255,.12)}}
 *{box-sizing:border-box}
 html,body{margin:0}
-body{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:32px 16px;background-color:var(--bg);background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:32px 32px;background-position:-1px -1px;font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--body);-webkit-font-smoothing:antialiased}
+body{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:32px 16px;background:var(--bg);font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--body);-webkit-font-smoothing:antialiased}
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background-image:radial-gradient(var(--dot) 1px,transparent 1px);background-size:22px 22px;-webkit-mask-image:radial-gradient(ellipse 70% 60% at 50% 45%,#000 30%,transparent 75%);mask-image:radial-gradient(ellipse 70% 60% at 50% 45%,#000 30%,transparent 75%)}
 .mono{font-family:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace}
 main{width:100%;max-width:520px;background:var(--card);border:1px solid var(--line);border-radius:8px;box-shadow:0 1px 2px rgba(0,0,0,.04),0 16px 40px -16px rgba(0,0,0,.16);overflow:hidden}
 .inner{padding:36px 36px 30px}
@@ -131,17 +132,41 @@ dl{margin:0 0 24px;border:1px solid var(--line);border-radius:6px;background:var
 dt{flex:0 0 84px;padding-top:2px;font-size:10.5px;font-weight:500;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
 dd{margin:0;flex:1;min-width:0;font-size:14px;line-height:1.45;color:var(--ink);overflow-wrap:anywhere}
 .note{margin:0;font-size:14px;line-height:1.6}
-.contact{margin:12px 0 0;font-size:14px;color:var(--ink)}
-.actions{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:20px}
-.btn{display:inline-flex;align-items:center;padding:10px 16px;border-radius:6px;background:var(--brand);color:#fff;text-decoration:none;font-size:12px;font-weight:500;letter-spacing:.06em;text-transform:uppercase}
+.help{display:flex;align-items:center;gap:14px;margin-top:18px;padding:14px;border:1px solid var(--line);border-radius:6px}
+.help-icon{flex:none;width:36px;height:36px;border-radius:6px;background:var(--tint);display:flex;align-items:center;justify-content:center}
+.help-text{flex:1;min-width:0}
+.help-label{margin:0 0 3px;font-size:10.5px;font-weight:500;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.help-value{margin:0;font-size:14px;line-height:1.45;color:var(--ink);overflow-wrap:anywhere}
+.btn{flex:none;display:inline-flex;align-items:center;gap:8px;padding:10px 14px;border-radius:6px;background:var(--brand);color:#fff;text-decoration:none;font-size:12px;font-weight:500;letter-spacing:.06em;text-transform:uppercase;white-space:nowrap}
 .btn:hover{background:var(--brand-dark)}
-.addr{font-size:12px;color:var(--muted);overflow-wrap:anywhere}
+.btn:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
 footer{padding:14px 36px;border-top:1px solid var(--line);font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--faint)}
-@media (max-width:480px){.inner{padding:28px 22px 24px}footer{padding:14px 22px}h1{font-size:25px}.row{flex-direction:column;gap:4px}dt{flex:none}}
+@media (max-width:480px){.inner{padding:28px 22px 24px}footer{padding:14px 22px}h1{font-size:25px}.row{flex-direction:column;gap:4px}dt{flex:none}.help{flex-wrap:wrap}.btn{width:100%;justify-content:center}}
 "#;
 
 /// The "no entry" mark shown when the company has no logo.
 const ICON: &str = r##"<div class="icon" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#FF7000" stroke-width="2.2" stroke-linecap="square"><circle cx="12" cy="12" r="9"/><path d="M5.7 5.7l12.6 12.6"/></svg></div>"##;
+
+/// Envelope shown in the IT support panel.
+const MAIL_ICON: &str = r##"<div class="help-icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FF7000" stroke-width="2" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="1"/><path d="M3 7l9 6 9-6"/></svg></div>"##;
+
+/// Percent-encodes a value for a mailto query (RFC 6068). Everything outside
+/// the unreserved set is encoded, so the result is also safe inside an HTML
+/// attribute without further escaping.
+fn mailto_encode(s: &str) -> String {
+    const HEX: &[u8; 16] = b"0123456789ABCDEF";
+    let mut out = String::with_capacity(s.len() * 3);
+    for b in s.bytes() {
+        if b.is_ascii_alphanumeric() || matches!(b, b'-' | b'.' | b'_' | b'~') {
+            out.push(char::from(b));
+        } else {
+            out.push('%');
+            out.push(char::from(HEX[usize::from(b >> 4)]));
+            out.push(char::from(HEX[usize::from(b & 0x0F)]));
+        }
+    }
+    out
+}
 
 /// Renders the block page.
 ///
@@ -151,6 +176,8 @@ const ICON: &str = r##"<div class="icon" aria-hidden="true"><svg width="22" heig
 /// not "which subsystem stopped it".
 pub fn render(branding: &Branding, domain: &str, reason: &str, category: &str) -> String {
     let company = escape(&branding.company_name);
+    // The pre-filled email names the blocked site so IT knows what is asked.
+    let subject = mailto_encode(&format!("Access request: {domain}"));
     let domain = escape(domain);
     let reason = escape(reason);
     let category = escape(category);
@@ -183,11 +210,15 @@ pub fn render(branding: &Branding, domain: &str, reason: &str, category: &str) -
         let c = escape(&branding.support_contact);
         if branding.support_contact.contains('@') && !branding.support_contact.contains(' ') {
             format!(
-                "<div class=\"actions\"><a class=\"btn mono\" href=\"mailto:{c}\">Contact IT</a>\
-<span class=\"addr mono\">{c}</span></div>"
+                "<div class=\"help\">{MAIL_ICON}<div class=\"help-text\">\
+<p class=\"help-label mono\">IT support</p><p class=\"help-value\">{c}</p></div>\
+<a class=\"btn mono\" href=\"mailto:{c}?subject={subject}\">Request access</a></div>"
             )
         } else {
-            format!("<p class=\"contact\">{c}</p>")
+            format!(
+                "<div class=\"help\">{MAIL_ICON}<div class=\"help-text\">\
+<p class=\"help-label mono\">IT support</p><p class=\"help-value\">{c}</p></div></div>"
+            )
         }
     };
 
@@ -270,6 +301,17 @@ mod tests {
         let html = render(&b, "x.com", "r", "c");
         assert!(!html.contains("mailto:"));
         assert!(html.contains("Ask the IT desk on floor 3"));
+    }
+
+    #[test]
+    fn test_request_access_email_names_the_blocked_site() {
+        let html = render(&branded(), "chatgpt.com", "r", "c");
+        assert!(html.contains("mailto:it@acme.com?subject=Access%20request%3A%20chatgpt.com"));
+
+        // A hostile host can't break out of the href or add mailto fields.
+        let html = render(&branded(), "x.com\"&bcc=a@b.c<", "r", "c");
+        assert!(html.contains("subject=Access%20request%3A%20x.com%22%26bcc%3Da%40b.c%3C"));
+        assert!(!html.contains("&bcc="));
     }
 
     #[test]
