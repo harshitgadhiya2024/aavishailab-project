@@ -68,7 +68,7 @@ export default function AccessRequestsPage() {
   const [search, setSearch] = useState("");
   const [debounced, setDebounced] = useState("");
   const [page, setPage] = useState(1);
-  const [limit, setLimit] = useState(25);
+  const [limit, setLimit] = useState(10);
   const [decision, setDecision] = useState<Decision | null>(null);
 
   useEffect(() => {

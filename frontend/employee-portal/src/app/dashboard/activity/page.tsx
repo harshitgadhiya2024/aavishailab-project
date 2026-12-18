@@ -145,7 +145,7 @@ function ActivityContent() {
   const view = params.get("view") === "requests" ? "requests" : "activity";
 
   const [page, setPage] = useState(1);
-  const [limit, setLimit] = useState(25);
+  const [limit, setLimit] = useState(10);
   const [days, setDays] = useState(7);
   const [search, setSearch] = useState("");
   // Deep links from the dashboard (?source=web_gateway, ?action=blocked) open the

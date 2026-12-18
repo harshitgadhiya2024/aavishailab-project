@@ -40,7 +40,7 @@ export function Switch({ checked, onChange, disabled, label }: {
 export function ByEmployeeView({ employees, viewSwitch }: { employees: any[]; viewSwitch?: React.ReactNode }) {
   const qc = useQueryClient();
   const [page, setPage] = useState(1);
-  const [limit, setLimit] = useState(25);
+  const [limit, setLimit] = useState(10);
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("");
   const [employeeId, setEmployeeId] = useState("");
