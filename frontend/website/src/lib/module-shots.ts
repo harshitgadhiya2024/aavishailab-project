@@ -17,7 +17,7 @@ export const moduleShots: Record<
     hero: "webGateway",
     gallery: [
       { shot: "webGateway", title: "Policies in plain language", body: "Each policy lists the categories or domains it matches, the action and who it applies to. Blocked and logged counts update live.", points: ["Block, allow or alert per policy", "Apply to everyone, a team or one person", "Enable or pause without deleting"] },
-      { shot: "urlChecker", title: "Ask before it happens", body: "The URL checker tells you what would happen to any address before an employee ever visits it, and which policy decides.", points: ["Test any URL instantly", "See the matching policy", "Great for answering 'why is this blocked?'"], crop: { x: 0, y: 12, scale: 1.55 } },
+      { shot: "urlChecker", title: "Ask before it happens", body: "The URL checker tells you what would happen to any address before an employee ever visits it, and which policy decides.", points: ["Test any URL instantly", "See the matching policy", "Great for answering 'why is this blocked?'"], crop: { x: 40, y: 12, scale: 1.55 } },
       { shot: "categories", title: "27 ready-made categories", body: "Social media, AI tools, gambling, torrents, VPN and proxy, phishing and more, each with its risk level and domain count. Add your own domains to any category.", points: ["Curated domain lists", "Custom domains per category", "Hide categories you never use"] },
     ],
     detail: [
@@ -30,11 +30,11 @@ export const moduleShots: Record<
     hero: "applications",
     gallery: [
       { shot: "applications", title: "Every installed app, every device", body: "The inventory lists each application with the employee, device, category, risk level and install date, across macOS, Windows and Linux.", points: ["Search by app, vendor or path", "Filter by employee and category", "Show uninstalled apps too"] },
-      { shot: "applications", title: "Two switches per app", body: "Network block cuts an app off from its servers. App block terminates it whenever it runs and tells the employee why.", points: ["Network block or app block", "Scope to one employee", "Changes apply on the next policy pull"], crop: { x: 100, y: 30, scale: 1.6 } },
+      { shot: "applications", title: "Two switches per app", body: "Cut internet stops an app reaching its servers. Close app shuts it whenever it runs and tells the employee why.", points: ["Cut internet or close the app", "Scope to one employee", "Changes apply on the next policy pull"], crop: { x: 100, y: 30, scale: 1.6 } },
       { shot: "activity", title: "Attempts are recorded", body: "When someone tries to open a blocked app, the attempt appears in the activity feed with the device.", points: ["Blocked launches logged", "Tied to the employee", "Visible in reports"] },
     ],
     detail: [
-      { shot: "applications", crop: { x: 20, y: 20, scale: 1.7 }, caption: "Two ways to block, explained in the console" },
+      { shot: "applications", crop: { x: 20, y: 20, scale: 1.7 }, caption: "Cut internet or close the app, per employee" },
       { shot: "overview", crop: { x: 30, y: 75, scale: 1.8 }, caption: "App control incidents on the overview" },
     ],
     setup: ["Review the inventory reported by your devices", "Flip network block or app block on risky apps", "Optionally target one employee", "Watch blocked attempts in the activity feed"],
@@ -47,7 +47,7 @@ export const moduleShots: Record<
       { shot: "activity", title: "Every attempt recorded", body: "Blocked VPN apps, installers and proxy sites appear in the activity feed tied to the person and device.", points: ["Filter by application control", "Search by app or domain", "Export for HR follow-up"] },
     ],
     detail: [
-      { shot: "applications", crop: { x: 40, y: 50, scale: 1.7 }, caption: "VPN clients found in the app inventory" },
+      { shot: "applicationsByApp", crop: { x: 45, y: 45, scale: 1.7 }, caption: "VPN clients found in the app inventory" },
       { shot: "overviewDark", crop: { x: 30, y: 72, scale: 1.8 }, caption: "Bypass tile in dark mode" },
     ],
     setup: ["Nothing: it is on from the moment a device enrolls", "Optionally allow a company-approved VPN", "Review attempts in the activity feed"],
@@ -61,7 +61,7 @@ export const moduleShots: Record<
     ],
     detail: [
       { shot: "activityDownloads", crop: { x: 60, y: 40, scale: 1.7 }, caption: "Signature names and risk scores" },
-      { shot: "overviewScroll", crop: { x: 90, y: 20, scale: 1.7 }, caption: "Malware detections in needs attention" },
+      { shot: "overview", crop: { x: 30, y: 78, scale: 1.8 }, caption: "Malware and threats on the security overview" },
     ],
     setup: ["On by default for every enrolled device", "Downloads stream through the scanner as they transfer", "Malicious files never reach disk", "Admins are alerted with the reason"],
   },
@@ -73,8 +73,8 @@ export const moduleShots: Record<
       { shot: "activityPosture", title: "Alerts when something changes", body: "When a firewall is switched off or updates fall behind, a posture alert appears with how to fix it.", points: ["Plain-language fixes", "Tied to the device owner", "Shown in needs attention"] },
     ],
     detail: [
-      { shot: "overview", crop: { x: 95, y: 60, scale: 1.7 }, caption: "Laptops that need a fix, with instructions" },
-      { shot: "devices", crop: { x: 60, y: 30, scale: 1.6 }, caption: "Posture score and enforcement per device" },
+      { shot: "overview", crop: { x: 100, y: 40, scale: 1.7 }, caption: "Laptops that need a fix, with instructions" },
+      { shot: "devices", crop: { x: 90, y: 30, scale: 1.6 }, caption: "Posture score and enforcement per device" },
     ],
     setup: ["Install the agent; posture checks start immediately", "Review devices that need a fix", "Share fix instructions with the owner", "Export the compliance report"],
   },
@@ -87,7 +87,7 @@ export const moduleShots: Record<
     ],
     detail: [
       { shot: "screenshots", crop: { x: 50, y: 62, scale: 1.7 }, caption: "Colour-coded activity timeline" },
-      { shot: "settings", crop: { x: 15, y: 50, scale: 1.6 }, caption: "Monitoring and working-hours settings" },
+      { shot: "settings", crop: { x: 15, y: 50, scale: 1.6 }, caption: "Working hours, monitoring and block page settings" },
     ],
     setup: ["Choose which devices are monitored", "Set the screenshot interval, blur and retention", "Tell employees what is monitored", "Review activity per employee"],
   },

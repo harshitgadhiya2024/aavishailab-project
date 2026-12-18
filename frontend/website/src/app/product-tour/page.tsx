@@ -31,7 +31,7 @@ const chapters: { id: string; label: string; title: string; body: string; stops:
       { shot: "webGateway", title: "Web gateway policies", body: "Each policy shows what it matches, the action, who it applies to and whether it is enabled. Counts of blocked and logged requests sit above.", points: ["Category and domain policies", "Everyone, a team or one person", "Edit, pause or delete"] },
       { shot: "urlChecker", title: "URL checker", body: "Type any address to see what would happen to it and which policy decides, before an employee asks.", points: ["Instant verdict", "Names the matching policy", "Handy for support questions"], crop: { x: 0, y: 12, scale: 1.55 } },
       { shot: "categories", title: "Policy categories", body: "27 ready-made categories with their risk level and domain count. Add your own domains or hide categories you never use.", points: ["AI tools, social, gambling, VPN and more", "Custom domains per category", "Risk levels at a glance"] },
-      { shot: "applications", title: "Application control", body: "Every installed application across the fleet, with a network block and an app block switch for each.", points: ["macOS, Windows and Linux", "Filter by employee or category", "Scope rules to one person"] },
+      { shot: "applications", title: "Application control", body: "Every installed application across the fleet, with a Cut internet and a Close app switch for each.", points: ["macOS, Windows and Linux", "Filter by employee or category", "Scope rules to one person"] },
     ],
   },
   {
@@ -51,7 +51,7 @@ const chapters: { id: string; label: string; title: string; body: string; stops:
     body: "Everything the agents report, together, with the context to act.",
     stops: [
       { shot: "overview", title: "Security overview", body: "Protection status, incidents by control and a needs-attention list, for any date range.", points: ["Compared with the previous period", "Refreshes every minute", "Click through to detail"] },
-      { shot: "overviewScroll", title: "Incidents over time", body: "A daily chart of incidents per control and the open items that need someone's attention.", points: ["Spot spikes quickly", "Every control, stacked", "Needs-attention list"] },
+      { shot: "overviewScroll", title: "Incidents over time", body: "A daily chart of incidents per control and the people with the most incidents, each with a breakdown by control.", points: ["Spot spikes quickly", "Every control, stacked", "Who had the most incidents"] },
       { shot: "activity", title: "Activity feed", body: "Every blocked and alerted event from every control, filterable by source, time and outcome.", points: ["Web, apps, downloads, posture, devices", "24 hours to 30 days", "Blocked, alerted, incidents"] },
       { shot: "screenshots", title: "Activity monitoring", body: "For monitored devices: tracked and active time, a colour-coded timeline, work sessions and periodic screenshots.", points: ["Opt-in per device", "Blur and retention settings", "Permission-based deletion"] },
     ],

@@ -45,7 +45,7 @@ const groups: { id: string; title: string; items: { q: string; a: string }[] }[]
     items: [
       { q: "How does web filtering work?", a: "The agent applies your category and domain policy to every request on the device, in every browser and on any network." },
       { q: "Can I test a URL before it is visited?", a: "Yes. The URL checker in the console shows what would happen and which policy decides." },
-      { q: "Can I block a desktop application?", a: "Yes. Block it by name or from the inventory, for everyone or one person, with a network block or an app block." },
+      { q: "Can I block a desktop application?", a: "Yes. Block it by name or from the inventory, for everyone or one person, by cutting its internet access or closing it whenever it runs." },
       { q: "Are VPNs blocked by default?", a: "Yes. Known VPN apps and VPN installer downloads are blocked by default on every enrolled device, and known VPN browser extensions are flagged in the console. To block proxy websites too, add a web policy for the VPN & Proxy category." },
     ],
   },
