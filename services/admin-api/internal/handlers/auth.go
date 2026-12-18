@@ -463,7 +463,9 @@ func (h *AuthHandler) Me(c *gin.Context) {
 func (h *AuthHandler) ChangePassword(c *gin.Context) {
 	type ChangePassReq struct {
 		CurrentPassword string `json:"current_password" binding:"required"`
-		NewPassword     string `json:"new_password" binding:"required,min=8"`
+		// Length is left to authpolicy below, so a short password gets its
+		// readable message rather than a validator dump.
+		NewPassword string `json:"new_password" binding:"required"`
 	}
 	var req ChangePassReq
 	if err := c.ShouldBindJSON(&req); err != nil {
@@ -486,6 +488,10 @@ func (h *AuthHandler) ChangePassword(c *gin.Context) {
 	}
 	if reason := authpolicy.ValidatePassword(req.NewPassword, user.Email); reason != "" {
 		c.JSON(http.StatusBadRequest, gin.H{"error": reason})
+		return
+	}
+	if req.NewPassword == req.CurrentPassword {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Choose a new password that is different from your current one."})
 		return
 	}
 

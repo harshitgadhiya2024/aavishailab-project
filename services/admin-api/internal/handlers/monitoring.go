@@ -495,7 +495,8 @@ func (h *MonitoringHandler) UpdateSettings(c *gin.Context) {
 		s.Blur = *in.Blur
 	}
 	if in.RetentionDays != nil {
-		s.RetentionDays = *in.RetentionDays
+		// 0 means keep forever; a negative number means nothing sensible.
+		s.RetentionDays = max(0, *in.RetentionDays)
 	}
 	if in.PortalHidden != nil {
 		s.PortalHidden = *in.PortalHidden
