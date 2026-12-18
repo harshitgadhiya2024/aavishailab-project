@@ -544,6 +544,21 @@ Items a, b, c and f are Linux-only; d also affects Windows.
   application ... stopped=true". A copy of `notepad.exe` run the same way
   stays open.
 
+### 18. Branded block page and app-blocked notification (2026-12-18)
+
+- [ ] **a. Block page carries the Aavishield logo.** Open a blocked site over
+  https and over plain http. **Expected:** the same page both times: the
+  Aavishield logo and "Secure web gateway" (or the company's logo) at the
+  top, an orange line above the card, "Blocked by <company>", and
+  "Protected by Aavishield" in the footer. Nothing on the page is loaded
+  from the internet.
+- [ ] **b. The toast says which app and shows the logo.** Start a blocked
+  app. **Expected:** a toast from Aavishield with the Aavishield mark,
+  "<App> was blocked", then "<Company> does not allow <App> on this
+  device…", and "Aavishield" underneath. Before this fix the body line was
+  always empty: PowerShell's `$x[1]` on a WinRT node list is `$null`, so the
+  body was never added (verified on the QA VM; now `.Item(1)`).
+
 ### Earlier fixes (2026-09-29 → 09-30)
 - [ ] Run the full Windows checklist in [platform-verification.md](platform-verification.md#windows--not-yet-tested):
   - Web Gateway;
