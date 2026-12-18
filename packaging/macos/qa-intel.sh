@@ -122,7 +122,7 @@ install_and_enroll() {  # $1 = token, $2 = label
     printf '{"token":"%s"}' "$1" >"$STATE/enroll.json"
     chmod 600 "$STATE/enroll.json"
     if sudo installer -pkg "$WORK/agent.pkg" -target / >/dev/null; then pass "$2: installer finished"; else fail "$2: installer failed"; return 1; fi
-    if wait_for 60 agent_running; then pass "$2: agent started (${WAITED}s)"; else fail "$2: agent did not start"; return 1; fi
+    if wait_for 60 agent_running; then pass "$2: agent started (${WAITED}s)"; else fail "$2: agent not running after 60s (crash loop?)"; fi
     if wait_for 90 enrolled; then
         pass "$2: enrolled (${WAITED}s)"
     else
