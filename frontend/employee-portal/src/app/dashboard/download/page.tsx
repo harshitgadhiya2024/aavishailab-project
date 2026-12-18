@@ -177,7 +177,10 @@ export default function DownloadPage() {
   // slowly otherwise.
   const { data: devicesData } = useQuery({
     queryKey: ["portal-devices"],
-    queryFn: () => portalApi.devices().then((r) => r.data),
+    // The whole response, as My Devices caches under this same key. Caching
+    // only r.data here meant whichever page opened second read the other's
+    // shape and showed no devices until its next refetch.
+    queryFn: () => portalApi.devices(),
     refetchInterval: startedAt ? 5_000 : 60_000,
   });
 
@@ -190,7 +193,7 @@ export default function DownloadPage() {
   const downloadLabel = selected === "macos" && macKind ? `Mac (${MAC_KINDS[macKind].label})` : platform.label;
 
   const devices: any[] = useMemo(() => {
-    const all: any[] = Array.isArray(devicesData?.data) ? devicesData.data : [];
+    const all: any[] = Array.isArray(devicesData?.data?.data) ? devicesData.data.data : [];
     return all
       .filter((d) => d.status !== "revoked" && platform.deviceOs.includes(String(d.os_type).toLowerCase()))
       .sort((a, b) => new Date(b.last_seen_at || b.enrolled_at || 0).getTime() - new Date(a.last_seen_at || a.enrolled_at || 0).getTime());

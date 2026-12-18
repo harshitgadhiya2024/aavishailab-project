@@ -56,11 +56,17 @@ export default function ApplicationsPage() {
   const installed = useQuery({ queryKey: ["app-control", "installed"], queryFn: fetchAllInstalled });
   const rulesQ = useQuery({ queryKey: ["app-control", "rules"], queryFn: async () => ((await appControlApi.listRules()).data?.rules ?? []) as AppRule[] });
   const catalogQ = useQuery({ queryKey: ["app-control", "catalog"], queryFn: async () => ((await appControlApi.catalog()).data?.applications ?? []) as CatalogApp[] });
-  const teamsQ = useQuery({ queryKey: ["teams-lite"], queryFn: async () => ((await teamApi.list()).data?.data ?? []) as any[] });
+  // Same key and the same cached shape (the whole response) as the Web
+  // gateway page. This key used to cache a bare array here and the whole
+  // response there, so opening Application Control after Web gateway found a
+  // response object where it expected an array and the page crashed
+  // ("T.map is not a function") until a reload. Under "teams" it also
+  // refreshes when a team is added or renamed.
+  const teamsQ = useQuery({ queryKey: ["teams", "lite"], queryFn: () => teamApi.list() });
   const empQ = useQuery({ queryKey: ["employees-lite"], queryFn: () => employeeApi.listAll() });
 
   const employees: any[] = empQ.data?.data?.data ?? [];
-  const teams: any[] = teamsQ.data ?? [];
+  const teams: any[] = teamsQ.data?.data?.data ?? [];
   const teamNames = useMemo(() => new Map(teams.map(t => [t.id as string, t.name as string])), [teams]);
   const groups = useMemo(() => groupInstalls(installed.data ?? [], rulesQ.data ?? []), [installed.data, rulesQ.data]);
   const visible = useMemo(() => groups.filter(g => showSystem || !g.system), [groups, showSystem]);
