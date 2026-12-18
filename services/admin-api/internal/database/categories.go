@@ -58,23 +58,36 @@ func SeedDomainCategories(db *gorm.DB) error {
 			return fmt.Errorf("failed to look up category %q: %w", cfg.Slug, err)
 		}
 
+		// One read of what is already there and one batched insert per
+		// category: the lists run to a hundred or more domains each, and a
+		// query per domain made every boot slow.
+		var existing []string
+		if err := db.Model(&models.CategoryDomain{}).
+			Where("category_id = ? AND org_id IS NULL", category.ID).
+			Pluck("domain", &existing).Error; err != nil {
+			return fmt.Errorf("failed to load domains of category %q: %w", cfg.Slug, err)
+		}
+		have := make(map[string]bool, len(existing))
+		for _, d := range existing {
+			have[d] = true
+		}
+		var missing []models.CategoryDomain
 		for _, domain := range cfg.Domains {
-			var count int64
-			if err := db.Model(&models.CategoryDomain{}).
-				Where("category_id = ? AND domain = ? AND org_id IS NULL", category.ID, domain).
-				Count(&count).Error; err != nil {
-				return fmt.Errorf("failed to check category domain %q: %w", domain, err)
+			if have[domain] {
+				continue
 			}
-			if count == 0 {
-				if err := db.Create(&models.CategoryDomain{
-					CategoryID: category.ID,
-					Domain:     domain,
-					Source:     "seed",
-				}).Error; err != nil {
-					return fmt.Errorf("failed to seed category domain %q: %w", domain, err)
-				}
-				domainCount++
+			have[domain] = true
+			missing = append(missing, models.CategoryDomain{
+				CategoryID: category.ID,
+				Domain:     domain,
+				Source:     "seed",
+			})
+		}
+		if len(missing) > 0 {
+			if err := db.CreateInBatches(missing, 200).Error; err != nil {
+				return fmt.Errorf("failed to seed domains of category %q: %w", cfg.Slug, err)
 			}
+			domainCount += len(missing)
 		}
 	}
 
