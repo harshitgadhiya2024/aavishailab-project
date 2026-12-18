@@ -1,5 +1,6 @@
 "use client";
 
+import { createPortal } from "react-dom";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -480,7 +481,9 @@ function RequestDialog({ ev, onClose, onSent }: { ev: ActivityEvent; onClose: ()
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
 
-  return (
+  // Rendered straight into <body>: inside the page, the parent's space-y-*
+  // margin pushed this fixed overlay 24px down and left the header uncovered.
+  return createPortal(
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm" onClick={onClose}>
       <div role="dialog" aria-modal="true" aria-labelledby="request-title"
         className="bg-card rounded-lg border border-border shadow-2xl w-full max-w-md p-6" onClick={e => e.stopPropagation()}>
@@ -526,7 +529,8 @@ function RequestDialog({ ev, onClose, onSent }: { ev: ActivityEvent; onClose: ()
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 
