@@ -29,6 +29,9 @@ const EMPTY_FORM: EmpFormData = {
   job_title: "", phone: "", team_id: "", status: "active",
 };
 
+// Sentinel value for the "+ Create new team" option in the Team dropdown.
+const NEW_TEAM = "__new_team__";
+
 const STATUS_COLORS: Record<string, string> = {
   active: "bg-green-500/10 text-success",
   inactive: "bg-elevated text-body",
@@ -55,6 +58,9 @@ export default function EmployeesPage() {
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [viewEmp, setViewEmp] = useState<any>(null);
   const [portalEmp, setPortalEmp] = useState<any>(null);
+  const [creatingTeam, setCreatingTeam] = useState(false);
+  const [newTeamName, setNewTeamName] = useState("");
+  const canCreateTeam = can(PERMISSIONS.teamsWrite);
 
   const openPortalPassword = (emp: any) => setPortalEmp(emp);
   const closePortalPassword = () => setPortalEmp(null);
@@ -135,7 +141,32 @@ export default function EmployeesPage() {
   const teams = Array.isArray(teamsData?.data?.data) ? teamsData.data.data : (teamsData?.data?.teams ?? []);
   const departments = Array.isArray(deptData?.data) ? deptData.data : (deptData?.data?.departments ?? []);
 
-  const closeForm = () => { setShowForm(false); setEditEmp(null); setForm(EMPTY_FORM); };
+  const createTeamMut = useMutation({
+    mutationFn: (name: string) => teamApi.create({ name }),
+    onSuccess: async (res) => {
+      const team = res.data;
+      // Wait for the teams list to refetch so the new team is an <option>
+      // before the select's value points at it.
+      await qc.invalidateQueries({ queryKey: ["teams"] });
+      if (team?.id) setForm(f => ({ ...f, team_id: team.id }));
+      setCreatingTeam(false);
+      setNewTeamName("");
+      toast.success(`Team "${team?.name ?? "new team"}" created`);
+    },
+    onError: (e: any) => toast.error(e.response?.data?.error ?? "Failed to create team"),
+  });
+
+  const submitNewTeam = () => {
+    const name = newTeamName.trim();
+    if (!name || createTeamMut.isPending) return;
+    createTeamMut.mutate(name);
+  };
+  const cancelNewTeam = () => { setCreatingTeam(false); setNewTeamName(""); };
+
+  const closeForm = () => {
+    setShowForm(false); setEditEmp(null); setForm(EMPTY_FORM);
+    setCreatingTeam(false); setNewTeamName("");
+  };
 
   const openCreate = () => { setEditEmp(null); setForm(EMPTY_FORM); setShowForm(true); };
   const openEdit = (emp: any) => {
@@ -466,17 +497,61 @@ export default function EmployeesPage() {
                 </div>
                 <div>
                   <label className="block text-xs font-medium text-body mb-1">Team{!editEmp && " *"}</label>
-                  <select
-                    value={form.team_id}
-                    onChange={e => setForm(f => ({ ...f, team_id: e.target.value }))}
-                    className="w-full bg-background border border-border rounded-lg px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-brand-500"
-                    required={!editEmp}
-                  >
-                    <option value="">{editEmp ? "No team" : "Select a team"}</option>
-                    {teams.map((t: any) => <option key={t.id} value={t.id}>{t.name}</option>)}
-                  </select>
-                  {!editEmp && teams.length === 0 && (
-                    <p className="text-xs text-muted-foreground mt-1">Create a team first (Teams page) to add employees.</p>
+                  {creatingTeam ? (
+                    <div className="space-y-2">
+                      <input
+                        autoFocus
+                        value={newTeamName}
+                        onChange={e => setNewTeamName(e.target.value)}
+                        onKeyDown={e => {
+                          // Enter must create the team, not submit the employee form.
+                          if (e.key === "Enter") { e.preventDefault(); submitNewTeam(); }
+                          if (e.key === "Escape") { e.preventDefault(); cancelNewTeam(); }
+                        }}
+                        placeholder="New team name"
+                        maxLength={100}
+                        className="w-full bg-background border border-border rounded-lg px-3 py-2 text-sm text-foreground placeholder:text-subtle focus:outline-none focus:ring-2 focus:ring-brand-500"
+                      />
+                      <div className="flex gap-2">
+                        <button
+                          type="button"
+                          onClick={cancelNewTeam}
+                          className="flex-1 border border-border text-body py-1.5 rounded-lg text-xs hover:bg-elevated"
+                        >
+                          Cancel
+                        </button>
+                        <button
+                          type="button"
+                          onClick={submitNewTeam}
+                          disabled={!newTeamName.trim() || createTeamMut.isPending}
+                          className="flex-1 bg-brand-500 text-on-brand py-1.5 rounded-lg text-xs font-medium flex items-center justify-center gap-1.5 disabled:opacity-60"
+                        >
+                          {createTeamMut.isPending && <Loader2 className="w-3 h-3 animate-spin" />}
+                          Create team
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <select
+                      value={form.team_id}
+                      onChange={e => {
+                        if (e.target.value === NEW_TEAM) { setNewTeamName(""); setCreatingTeam(true); return; }
+                        setForm(f => ({ ...f, team_id: e.target.value }));
+                      }}
+                      className="w-full bg-background border border-border rounded-lg px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-brand-500"
+                      required={!editEmp}
+                    >
+                      <option value="">{editEmp ? "No team" : "Select a team"}</option>
+                      {teams.map((t: any) => <option key={t.id} value={t.id}>{t.name}</option>)}
+                      {canCreateTeam && <option value={NEW_TEAM}>+ Create new team</option>}
+                    </select>
+                  )}
+                  {!editEmp && !creatingTeam && teams.length === 0 && (
+                    <p className="text-xs text-muted-foreground mt-1">
+                      {canCreateTeam
+                        ? "No teams yet. Choose “+ Create new team” above."
+                        : "Ask an admin to create a team first."}
+                    </p>
                   )}
                 </div>
                 {editEmp && (
