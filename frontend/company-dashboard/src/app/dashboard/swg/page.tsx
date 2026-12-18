@@ -156,7 +156,7 @@ export default function SWGPage() {
     queryFn: () => categoryApi.list(),
   });
   const { data: teamsData } = useQuery({ queryKey: ["teams-lite"], queryFn: () => teamApi.list({ limit: 200 }) });
-  const { data: empData } = useQuery({ queryKey: ["employees-lite"], queryFn: () => employeeApi.list({ limit: 500 }) });
+  const { data: empData } = useQuery({ queryKey: ["employees-lite"], queryFn: () => employeeApi.listAll() });
 
   const stats = statsData?.data ?? {};
   const policies: PolicyRow[] = policyData?.data?.data ?? [];

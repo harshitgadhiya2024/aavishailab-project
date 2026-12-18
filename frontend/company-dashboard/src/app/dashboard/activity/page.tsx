@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useSession } from "next-auth/react";
 import { activityApi } from "@/lib/api";
 import {
@@ -135,6 +135,9 @@ export default function ActivityPage() {
       days,
     }),
     refetchInterval: wsConnected ? undefined : 15_000,
+    // Keep the current rows (and the pager) on screen while the next page
+    // loads, instead of blanking the table on every page change.
+    placeholderData: keepPreviousData,
   });
 
   // WebSocket live feed — blocked events only
