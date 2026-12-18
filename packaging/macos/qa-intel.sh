@@ -85,13 +85,22 @@ block_page() { curl -sk -m 20 -x "http://$PROXY" "$BLOCKED_SITE" 2>/dev/null | g
 app_rules() { grep -q 'application control rules updated' "$LOG" 2>/dev/null; }
 device_id() { python3 -c 'import json,sys;print(json.load(open(sys.argv[1]))["device_id"])' "$STATE/config.json" 2>/dev/null; }
 
+# What the agent is doing, for a failed step. UUIDs are masked: the log is public.
+diag() {
+    echo "console user: $(stat -f%Su /dev/console); me: $(id -un) ($(id -u))"
+    ps -axo user,pid,command | grep -i '[a]avishield' || echo "no agent process"
+    ls -la "$STATE" /tmp/aavishield-agent.* 2>&1
+    sed 's/\x1b\[[0-9;]*m//g; s/[0-9a-f]\{8\}-[0-9a-f-]\{27\}/<uuid>/g' "$LOG" 2>/dev/null | tail -40
+    cat /tmp/aavishield-agent.err 2>/dev/null | tail -10
+}
+
 install_and_enroll() {  # $1 = token, $2 = label
     mkdir -p "$STATE"
     printf '{"token":"%s"}' "$1" >"$STATE/enroll.json"
     chmod 600 "$STATE/enroll.json"
     if sudo installer -pkg "$WORK/agent.pkg" -target / >/dev/null; then pass "$2: installer finished"; else fail "$2: installer failed"; return 1; fi
     if wait_for 60 agent_running; then pass "$2: agent started (${WAITED}s)"; else fail "$2: agent did not start"; return 1; fi
-    if wait_for 90 enrolled; then pass "$2: enrolled (${WAITED}s)"; else fail "$2: not enrolled"; grep -a -iE 'enroll' "$LOG" | tail -3; return 1; fi
+    if wait_for 90 enrolled; then pass "$2: enrolled (${WAITED}s)"; else fail "$2: not enrolled"; diag; return 1; fi
     if [ ! -e "$STATE/enroll.json" ]; then pass "$2: one-time token file removed"; else fail "$2: token file left behind"; fi
     if wait_for 60 listening; then pass "$2: proxy listening on $PROXY (${WAITED}s)"; else fail "$2: proxy not listening"; fi
     if wait_for 120 proxy_on; then pass "$2: system proxy set to the agent (${WAITED}s)"; else fail "$2: system proxy not set"; fi
@@ -112,7 +121,8 @@ echo "package: $PKG"
 if curl -fsSL -o "$WORK/agent.pkg" "$API/agent/packages/$PKG"; then pass "downloaded $PKG"; else fail "download $PKG"; exit 1; fi
 pkgutil --check-signature "$WORK/agent.pkg" | head -3
 pkgutil --check-signature "$WORK/agent.pkg" | grep -q 'issued by Apple for distribution' && pass "pkg signed with Developer ID" || fail "pkg not Developer ID signed"
-spctl -a -t install "$WORK/agent.pkg" 2>&1 | grep -q accepted && pass "Gatekeeper accepts the pkg (notarized)" || fail "Gatekeeper rejects the pkg"
+pkgutil --check-signature "$WORK/agent.pkg" | grep -q 'Notarization: trusted' && pass "pkg notarized by Apple" || fail "pkg not notarized"
+echo "spctl: $(spctl --status 2>&1); $(spctl -a -vv -t install "$WORK/agent.pkg" 2>&1 | tr '\n' ' ')"
 endgroup
 
 # ─── Install + enroll ─────────────────────────────────────────────────────────
